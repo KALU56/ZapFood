@@ -22,7 +22,7 @@ class PaymentBackendApi(
     private val baseUrl: String = DEFAULT_BASE_URL
 ) {
     companion object {
-        const val DEFAULT_BASE_URL = "https://cloning-silencer-army.ngrok-free.dev"
+        const val DEFAULT_BASE_URL = "https://mothproof-kick-untouched.ngrok-free.dev"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 

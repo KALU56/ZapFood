@@ -276,7 +276,7 @@ fun AppNavigation(
                 LoginScreen(
                     onNavigateToHome = {
                         navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Welcome.route) { inclusive = true }
+                            popUpTo(0) { inclusive = true }
                         }
                     },
                     onNavigateToSignUp = { navController.navigate(Screen.SignUp.route) },
@@ -308,11 +308,11 @@ fun AppNavigation(
                     onNavigateToOnboarding = { role ->
                         if (role == com.example.food.data.model.UserRole.VENDOR) {
                             navController.navigate(Screen.VendorRegistration.route) {
-                                popUpTo(Screen.Welcome.route) { inclusive = true }
+                                popUpTo(0) { inclusive = true }
                             }
                         } else {
                             navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Welcome.route) { inclusive = true }
+                                popUpTo(0) { inclusive = true }
                             }
                         }
                     },
