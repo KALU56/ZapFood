@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import com.example.food.data.datastore.AppTheme
 import com.example.food.data.datastore.SettingsRepository
+import com.example.food.localization.LocalizationManager
+import com.example.food.localization.LocalizationProvider
 import com.example.food.ui.theme.ThemeManager
 
 class MainActivity : ComponentActivity() {
@@ -75,24 +77,29 @@ class MainActivity : ComponentActivity() {
         // Check if launched via notification or deep link
         handleIntent(intent)
 
+        // Initialize localization before rendering UI
+        LocalizationManager.init(applicationContext)
+
         setContent {
             val settingsRepo = remember { SettingsRepository(applicationContext) }
             val appTheme by settingsRepo.theme.collectAsState(initial = AppTheme.DARK)
             val isDark = ThemeManager.shouldUserDarkTheme(appTheme)
-            FoodTheme(darkTheme = isDark) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        val navController = rememberNavController()
-                        AppNavigation(navController = navController)
-                        
-                        com.example.food.ui.components.BroadcastBanner(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .statusBarsPadding()
-                        )
+            LocalizationProvider {
+                FoodTheme(darkTheme = isDark) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            val navController = rememberNavController()
+                            AppNavigation(navController = navController)
+
+                            com.example.food.ui.components.BroadcastBanner(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .statusBarsPadding()
+                            )
+                        }
                     }
                 }
             }
@@ -107,17 +114,17 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        
+
         // Handle Notification Click
         val type = intent.getStringExtra("notification_type")
         val notificationId = intent.getStringExtra("notification_id")
-        
+
         if (type != null) {
             Log.i(TAG, "Notification clicked: type=$type, id=$notificationId")
-            
+
             // Capture the notification ID if present
             pendingNotificationId = notificationId
-            
+
             // All notification clicks now lead to the Notifications Screen as requested
             pendingNotificationRoute = Screen.Notifications.route
         }
