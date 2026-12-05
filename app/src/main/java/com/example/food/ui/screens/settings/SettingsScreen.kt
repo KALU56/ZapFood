@@ -23,9 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.food.data.datastore.AppLanguage
 import com.example.food.data.datastore.AppTheme
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.components.LanguageSettingRow
+import com.example.food.ui.components.LanguageSelectionDialog
 import com.example.food.ui.viewmodel.SettingsViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 
@@ -38,7 +39,6 @@ fun SettingsScreen(
     userViewModel: UserViewModel
 ) {
     val theme by settingsViewModel.theme.collectAsState()
-    val language by settingsViewModel.language.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -115,11 +115,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
 
             SettingsCard {
-                ActionRow(
-                    icon = Icons.Default.Language,
-                    title = "App Language",
-                    subtitle = language.displayName,
-                    trailingIcon = Icons.Default.ChevronRight,
+                LanguageSettingRow(
                     onClick = { showLanguagePicker = true }
                 )
             }
@@ -164,42 +160,8 @@ fun SettingsScreen(
 
     // Language Picker Dialog
     if (showLanguagePicker) {
-        AlertDialog(
-            onDismissRequest = { showLanguagePicker = false },
-            containerColor = colorScheme.surface,
-            title = {
-                Text("Select Language", color = colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Column {
-                    AppLanguage.entries.forEach { lang ->
-                        val isSelected = lang == language
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSelected) colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
-                                .clickable {
-                                    settingsViewModel.setLanguage(lang)
-                                    showLanguagePicker = false
-                                }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = lang.displayName,
-                                color = if (isSelected) colorScheme.primary else colorScheme.onSurface,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (isSelected) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {}
+        LanguageSelectionDialog(
+            onDismiss = { showLanguagePicker = false }
         )
     }
 
