@@ -20,21 +20,32 @@ import kotlinx.coroutines.flow.first
 fun SplashScreen(
     onNavigateToHome: () -> Unit,
     onNavigateToWelcome: () -> Unit,
-    onNavigateToOnboarding: () -> Unit
+    onNavigateToOnboarding: () -> Unit,
+    onNavigateToLanguageSelection: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val onboardingDataStore = remember { com.example.food.data.datastore.OnboardingDataStore(context) }
+    val settingsRepository = remember { com.example.food.data.datastore.SettingsRepository(context) }
     
     LaunchedEffect(key1 = true) {
         delay(2000L) // 2 second delay for splash
         
-        val completed = onboardingDataStore.readOnboardingState().first()
-        if (!completed) {
-            onNavigateToOnboarding()
-        } else if (FirebaseAuth.getInstance().currentUser != null) {
-            onNavigateToHome()
+        // Check if language has been selected (first launch detection)
+        val savedLanguageCode = settingsRepository.getSavedLanguageCode()
+        
+        if (savedLanguageCode == null) {
+            // First launch - show language selection
+            onNavigateToLanguageSelection()
         } else {
-            onNavigateToWelcome()
+            // Language already selected - continue with existing flow
+            val completed = onboardingDataStore.readOnboardingState().first()
+            if (!completed) {
+                onNavigateToOnboarding()
+            } else if (FirebaseAuth.getInstance().currentUser != null) {
+                onNavigateToHome()
+            } else {
+                onNavigateToWelcome()
+            }
         }
     }
 
