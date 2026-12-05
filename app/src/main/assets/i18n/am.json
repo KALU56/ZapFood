@@ -1,0 +1,13 @@
+{
+  "common.ok": "እሺ",
+  "common.cancel": "ሰርዝ",
+  "common.continue": "ቀጥል",
+  "common.retry": "እንደገና ሞክር",
+  "error.network": "የኢንተርኔት ግንኙነት የለም",
+  "onboarding.language.title": "ቋንቋዎን ይምረጡ",
+  "onboarding.language.subtitle": "በኋላ በቅንብሮች ውስጥ መቀየር ይችላሉ",
+  "settings.language": "ቋንቋ",
+  "settings.language.choose": "ቋንቋ ይምረጡ",
+  "orders.status.on_the_way": "በመንገድ ላይ",
+  "orders.count": "{count} ትዕዛዞች አሉዎት"
+}
