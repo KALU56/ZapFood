@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.food.localization.t
 import com.example.food.ui.components.CustomTextField
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
@@ -25,12 +26,21 @@ fun ForgotPasswordScreen(
     var email by remember { mutableStateOf("") }
     val authState by authViewModel.authState.collectAsState()
 
+    // Translate messages in Composable context
+    val recoveryMessage = if (authState is AdvancedAuthState.RecoverySent) {
+        t((authState as AdvancedAuthState.RecoverySent).message)
+    } else null
+    
+    val errorMessage = if (authState is AdvancedAuthState.Error) {
+        t((authState as AdvancedAuthState.Error).message)
+    } else null
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0F0F0F))
     ) {
-        TopNavBar(title = "Forgot Password", onBackClick = onNavigateBack)
+        TopNavBar(title = t("auth.forgot_password_title"), onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
@@ -39,14 +49,14 @@ fun ForgotPasswordScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Recover your password",
+                text = t("auth.forgot_password_title"),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Enter your email address to receive a recovery link.",
+                text = t("auth.forgot_password_subtitle"),
                 fontSize = 14.sp,
                 color = Color.Gray,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -57,14 +67,14 @@ fun ForgotPasswordScreen(
             CustomTextField(
                 value = email,
                 onValueChange = { email = it },
-                placeholder = "Email Address",
+                placeholder = t("auth.email"),
                 leadingIcon = Icons.Default.Email
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
             PrimaryButton(
-                text = "Send Reset Link",
+                text = t("auth.send_reset_link"),
                 onClick = { authViewModel.requestPasswordReset(email) },
                 enabled = email.isNotEmpty() && authState !is AdvancedAuthState.Loading,
                 backgroundColor = Color(0xFFF16B24)
@@ -75,20 +85,24 @@ fun ForgotPasswordScreen(
             when (authState) {
                 is AdvancedAuthState.Loading -> CircularProgressIndicator(color = Color(0xFFF16B24))
                 is AdvancedAuthState.RecoverySent -> {
-                    Text(
-                        text = (authState as AdvancedAuthState.RecoverySent).message,
-                        color = Color(0xFF4CAF50),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    if (recoveryMessage != null) {
+                        Text(
+                            text = recoveryMessage,
+                            color = Color(0xFF4CAF50),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
                 is AdvancedAuthState.Error -> {
-                    Text(
-                        text = (authState as AdvancedAuthState.Error).message,
-                        color = Color(0xFFE57373),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    if (errorMessage != null) {
+                        Text(
+                            text = errorMessage,
+                            color = Color(0xFFE57373),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
                 else -> {}
             }

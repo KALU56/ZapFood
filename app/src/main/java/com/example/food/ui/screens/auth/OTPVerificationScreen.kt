@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.food.localization.t
 import com.example.food.ui.components.CustomTextField
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
@@ -57,12 +58,17 @@ fun OTPVerificationScreen(
         }
     }
 
+    // Translate error message in Composable context
+    val errorMessage = if (phoneState is PhoneAuthState.Error) {
+        t((phoneState as PhoneAuthState.Error).message)
+    } else null
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0F0F0F))
     ) {
-        TopNavBar(title = "Verify OTP", onBackClick = onNavigateBack)
+        TopNavBar(title = t("auth.phone_verification"), onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
@@ -72,13 +78,13 @@ fun OTPVerificationScreen(
         ) {
             Spacer(modifier = Modifier.height(32.dp))
             Text(
-                text = "Verification Code",
+                text = t("auth.phone_verification"),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                text = "Enter the 6-digit code sent to $phoneNumber",
+                text = t("auth.otp_sent", "phone" to phoneNumber),
                 fontSize = 14.sp,
                 color = Color.Gray,
                 modifier = Modifier.padding(top = 8.dp)
@@ -103,7 +109,7 @@ fun OTPVerificationScreen(
             ) {
                 if (canResend) {
                     Text(
-                        text = "Resend Code",
+                        text = t("auth.resend_code"),
                         color = Color(0xFFF16B24),
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable {
@@ -117,7 +123,7 @@ fun OTPVerificationScreen(
                     )
                 } else {
                     Text(
-                        text = "Resend in ${timer}s",
+                        text = t("auth.didnt_receive"),
                         color = Color.Gray
                     )
                 }
@@ -126,7 +132,7 @@ fun OTPVerificationScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             PrimaryButton(
-                text = if (phoneState is PhoneAuthState.Loading) "Verifying..." else "Verify",
+                text = if (phoneState is PhoneAuthState.Loading) t("auth.loading") else t("auth.verify"),
                 onClick = { 
                     val currentState = phoneState
                     if (currentState is PhoneAuthState.CodeSent && otpCode.length == 6) {
@@ -137,10 +143,9 @@ fun OTPVerificationScreen(
                 backgroundColor = Color(0xFFF16B24)
             )
 
-            val currentState = phoneState
-            if (currentState is PhoneAuthState.Error) {
+            if (errorMessage != null) {
                 Text(
-                    text = currentState.message,
+                    text = errorMessage,
                     color = Color.Red,
                     modifier = Modifier.padding(top = 16.dp),
                     fontSize = 14.sp

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.food.localization.t
 import com.example.food.ui.components.CustomTextField
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
@@ -38,12 +39,17 @@ fun PhoneLoginScreen(
         }
     }
 
+    // Translate error message in Composable context
+    val errorMessage = if (phoneState is PhoneAuthState.Error) {
+        t((phoneState as PhoneAuthState.Error).message)
+    } else null
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0F0F0F))
     ) {
-        TopNavBar(title = if (isLinking) "Link Phone" else "Phone Login", onBackClick = onNavigateBack)
+        TopNavBar(title = if (isLinking) t("auth.phone_verification") else t("auth.sign_in_phone"), onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
@@ -53,13 +59,13 @@ fun PhoneLoginScreen(
         ) {
             Spacer(modifier = Modifier.height(32.dp))
             Text(
-                text = if (isLinking) "Link Your Number" else "Enter Phone Number",
+                text = t("auth.phone_verification"),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                text = "We'll send a 6-digit verification code",
+                text = t("auth.enter_otp"),
                 fontSize = 14.sp,
                 color = Color.Gray,
                 modifier = Modifier.padding(top = 8.dp)
@@ -70,7 +76,7 @@ fun PhoneLoginScreen(
             CustomTextField(
                 value = phoneNumber,
                 onValueChange = { phoneNumber = it },
-                placeholder = "09xxxxxxxx or 07xxxxxxxx",
+                placeholder = t("auth.phone_number"),
                 leadingIcon = Icons.Default.Phone,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
             )
@@ -78,7 +84,7 @@ fun PhoneLoginScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             PrimaryButton(
-                text = if (phoneState is PhoneAuthState.Loading) "Sending..." else "Send Code",
+                text = if (phoneState is PhoneAuthState.Loading) t("auth.loading") else t("auth.verify"),
                 onClick = { 
                     if (phoneNumber.isNotEmpty()) {
                         viewModel.sendOtp(context as Activity, phoneNumber)
@@ -88,9 +94,9 @@ fun PhoneLoginScreen(
                 backgroundColor = Color(0xFFF16B24)
             )
 
-            if (phoneState is PhoneAuthState.Error) {
+            if (errorMessage != null) {
                 Text(
-                    text = (phoneState as PhoneAuthState.Error).message,
+                    text = errorMessage,
                     color = Color.Red,
                     modifier = Modifier.padding(top = 16.dp),
                     fontSize = 14.sp
