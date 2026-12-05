@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.components.LanguageSettingRow
+import com.example.food.ui.components.LanguageSelectionDialog
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.VendorStateManager
 
@@ -32,6 +34,7 @@ fun VendorStoreScreen(
     val vendor by vendorStateManager.vendor.collectAsState()
     
     val isStoreOpen = vendor?.isActive == true
+    var showLanguagePicker by remember { mutableStateOf(false) }
     
     Scaffold(
         containerColor = Color(0xFF0F0F0F),
@@ -57,6 +60,19 @@ fun VendorStoreScreen(
                 )
             }
 
+            // Language Section
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF1A1A1A),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    LanguageSettingRow(
+                        onClick = { showLanguagePicker = true }
+                    )
+                }
+            }
+
             // Logout Button
             item {
                 Spacer(Modifier.height(32.dp))
@@ -72,6 +88,13 @@ fun VendorStoreScreen(
                 }
             }
         }
+    }
+
+    // Language Picker Dialog
+    if (showLanguagePicker) {
+        LanguageSelectionDialog(
+            onDismiss = { showLanguagePicker = false }
+        )
     }
 }
 
