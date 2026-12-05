@@ -68,7 +68,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onConfirmPasswordChanged(confirm: String, password: String) {
-        _confirmPasswordError.value = if (confirm != password) "Passwords do not match" else null
+        _confirmPasswordError.value = ValidationMapper.getPasswordMatchErrorMessage(password, confirm)
     }
 
     fun clearValidationErrors() {
@@ -100,7 +100,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     is Resource.Error -> {
                         loginAttempts++
                         lastAttemptTime = System.currentTimeMillis()
-                        _authState.value = AdvancedAuthState.Error(resource.message ?: "Login failed")
+                        _authState.value = AdvancedAuthState.Error(mapFirebaseErrorToKey(resource.message ?: "auth.error.login_failed"))
                     }
                 }
             }
@@ -117,7 +117,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         _authState.value = AdvancedAuthState.Success(resource.data!!.userId, resource.data.role)
                     }
                     is Resource.Error -> {
-                        _authState.value = AdvancedAuthState.Error(resource.message ?: "Registration failed")
+                        _authState.value = AdvancedAuthState.Error(mapFirebaseErrorToKey(resource.message ?: "auth.error.registration_failed"))
                     }
                 }
             }
@@ -129,8 +129,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             authUseCase.requestPasswordReset(email).collect { resource ->
                 when (resource) {
                     is Resource.Loading -> _authState.value = AdvancedAuthState.Loading
-                    is Resource.Success -> _authState.value = AdvancedAuthState.RecoverySent(resource.data!!)
-                    is Resource.Error -> _authState.value = AdvancedAuthState.Error(resource.message ?: "Failed to send reset link")
+                    is Resource.Success -> _authState.value = AdvancedAuthState.RecoverySent("auth.success.reset_sent")
+                    is Resource.Error -> _authState.value = AdvancedAuthState.Error(mapFirebaseErrorToKey(resource.message ?: "auth.error.reset_failed"))
                 }
             }
         }
@@ -142,7 +142,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 when (resource) {
                     is Resource.Loading -> _authState.value = AdvancedAuthState.Loading
                     is Resource.Success -> _authState.value = AdvancedAuthState.Idle
-                    is Resource.Error -> _authState.value = AdvancedAuthState.Error(resource.message ?: "Failed to reset password")
+                    is Resource.Error -> _authState.value = AdvancedAuthState.Error(mapFirebaseErrorToKey(resource.message ?: "auth.error.reset_failed"))
                 }
             }
         }
@@ -165,7 +165,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     verifyPhoneWithCredential(credential)
                 },
                 onVerificationFailed = { e ->
-                    _phoneAuthState.value = PhoneAuthState.Error(e.localizedMessage ?: "Verification failed")
+                    _phoneAuthState.value = PhoneAuthState.Error(mapFirebaseErrorToKey(e.localizedMessage ?: "auth.error.verification_failed"))
                 }
             )
         }
@@ -183,7 +183,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     _phoneAuthState.value = PhoneAuthState.CodeSent(verificationId, token)
                 },
                 onVerificationFailed = { e ->
-                    _phoneAuthState.value = PhoneAuthState.Error(e.localizedMessage ?: "Resend failed")
+                    _phoneAuthState.value = PhoneAuthState.Error(mapFirebaseErrorToKey(e.localizedMessage ?: "auth.error.verification_failed"))
                 }
             )
         }
@@ -209,7 +209,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         // Update UserViewModel if needed (usually happens via flow)
                     }
                     is Resource.Error -> {
-                        _phoneAuthState.value = PhoneAuthState.Error(resource.message ?: "Linking failed")
+                        _phoneAuthState.value = PhoneAuthState.Error(mapFirebaseErrorToKey(resource.message ?: "auth.error.verification_failed"))
                     }
                 }
             }
@@ -228,7 +228,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         _authState.value = AdvancedAuthState.Success(resource.data!!.userId, resource.data.role)
                     }
                     is Resource.Error -> {
-                        _phoneAuthState.value = PhoneAuthState.Error(resource.message ?: "Verification failed")
+                        _phoneAuthState.value = PhoneAuthState.Error(mapFirebaseErrorToKey(resource.message ?: "auth.error.verification_failed"))
                     }
                 }
             }
@@ -277,7 +277,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             FCMTokenManager().syncToken()
                             _authState.value = AdvancedAuthState.Success(user.uid, UserRole.CUSTOMER)
                         } else {
-                            _authState.value = AdvancedAuthState.Error("Google Sign-In failed: No user returned")
+                            _authState.value = AdvancedAuthState.Error("auth.error.login_failed")
                         }
                     }
                     else -> {
@@ -291,15 +291,15 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             if (user != null) {
                                 _authState.value = AdvancedAuthState.Success(user.uid, UserRole.CUSTOMER)
                             } else {
-                                _authState.value = AdvancedAuthState.Error("Google Sign-In failed: No user returned")
+                                _authState.value = AdvancedAuthState.Error("auth.error.login_failed")
                             }
                         } catch (e: Exception) {
-                            _authState.value = AdvancedAuthState.Error("Unexpected credential type: ${credential.type}")
+                            _authState.value = AdvancedAuthState.Error(mapFirebaseErrorToKey(e.localizedMessage ?: "auth.error.login_failed"))
                         }
                     }
                 }
             } catch (e: Exception) {
-                _authState.value = AdvancedAuthState.Error(e.localizedMessage ?: "Google Sign-In failed")
+                _authState.value = AdvancedAuthState.Error(mapFirebaseErrorToKey(e.localizedMessage ?: "auth.error.login_failed"))
             }
         }
     }
@@ -328,7 +328,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         if (loginAttempts >= 5) {
             val waitTime = (System.currentTimeMillis() - lastAttemptTime) / 1000
             if (waitTime < 60) {
-                _authState.value = AdvancedAuthState.Error("Too many failed attempts. Try again in ${60 - waitTime} seconds.")
+                _authState.value = AdvancedAuthState.Error("auth.error.too_many_requests")
                 return true
             } else {
                 loginAttempts = 0 // Reset after wait
@@ -340,5 +340,42 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun resetState() {
         _authState.value = AdvancedAuthState.Idle
         clearValidationErrors()
+    }
+
+    /**
+     * Maps Firebase error messages to translation keys.
+     * Provides fallback for unknown errors.
+     */
+    private fun mapFirebaseErrorToKey(errorMessage: String): String {
+        return when {
+            errorMessage.contains("user not found", ignoreCase = true) ||
+            errorMessage.contains("no user record", ignoreCase = true) -> "auth.error.user_not_found"
+            
+            errorMessage.contains("wrong password", ignoreCase = true) ||
+            errorMessage.contains("invalid credentials", ignoreCase = true) ||
+            errorMessage.contains("invalid-credential", ignoreCase = true) -> "auth.error.invalid_credentials"
+            
+            errorMessage.contains("email already", ignoreCase = true) ||
+            errorMessage.contains("already in use", ignoreCase = true) -> "auth.error.email_already_exists"
+            
+            errorMessage.contains("weak password", ignoreCase = true) ||
+            errorMessage.contains("password should be at least", ignoreCase = true) -> "auth.error.weak_password"
+            
+            errorMessage.contains("network", ignoreCase = true) ||
+            errorMessage.contains("connection", ignoreCase = true) -> "auth.error.network_error"
+            
+            errorMessage.contains("too many", ignoreCase = true) ||
+            errorMessage.contains("requests", ignoreCase = true) -> "auth.error.too_many_requests"
+            
+            errorMessage.contains("invalid verification", ignoreCase = true) ||
+            errorMessage.contains("invalid code", ignoreCase = true) -> "auth.error.invalid_code"
+            
+            errorMessage.contains("expired", ignoreCase = true) -> "auth.error.code_expired"
+            
+            errorMessage.startsWith("auth.error.") -> errorMessage // Already a key
+            errorMessage.startsWith("auth.") -> errorMessage // Already a key
+            
+            else -> "auth.error.unknown"
+        }
     }
 }
