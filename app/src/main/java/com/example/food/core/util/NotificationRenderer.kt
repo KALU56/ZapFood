@@ -11,6 +11,7 @@ import com.example.food.MainActivity
 import com.example.food.R
 
 import com.example.food.data.datastore.SettingsRepository
+import com.example.food.localization.LocalizationManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -48,6 +49,7 @@ class NotificationRenderer(private val context: Context) {
         payload: Map<String, String> = emptyMap()
     ) {
         // 1. Check if user has enabled this category
+        LocalizationManager.init(context)
         val isEnabled = runBlocking {
             when (type) {
                 "ORDER" -> settingsRepository.notificationsOrder.first()

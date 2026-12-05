@@ -2,6 +2,7 @@ package com.example.food.data.remote
 
 import android.util.Log
 import com.example.food.core.util.NotificationRenderer
+import com.example.food.localization.LocalizationManager
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -18,6 +19,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
+        LocalizationManager.init(applicationContext)
         Log.d("FCMService", "Message received from: ${remoteMessage.from}")
 
         // 1. Handle notification payload (sent via Firebase Console or simple API)

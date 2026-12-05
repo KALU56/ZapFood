@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.example.food.MainActivity
 import com.example.food.R
+import com.example.food.localization.LocalizationManager
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 object LocalNotificationHelper {
 
     fun showOrderNotification(context: Context, userId: String, title: String, message: String) {
+        LocalizationManager.init(context)
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         
         // 1. Persist to Firestore so it appears in the Notification Screen list
