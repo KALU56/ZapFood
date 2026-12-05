@@ -3,14 +3,17 @@ package com.example.food.data.datastore
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.io.IOException
 
 private val Context.settingsDataStore by preferencesDataStore(name = "app_settings")
 
@@ -113,6 +116,23 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLanguage(language: AppLanguage) {
         context.settingsDataStore.edit { it[KEY_LANGUAGE] = language.code }
+    }
+
+    suspend fun getSavedLanguageCode(): String? {
+        return context.settingsDataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }
+            .map { prefs -> prefs[KEY_LANGUAGE] }
+            .first()
+    }
+
+    suspend fun saveLanguageCode(code: String) {
+        context.settingsDataStore.edit { it[KEY_LANGUAGE] = code }
     }
 
     private suspend fun syncToFirestore() {
