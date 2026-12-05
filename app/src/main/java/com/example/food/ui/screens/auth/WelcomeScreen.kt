@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.food.localization.t
 import com.example.food.ui.components.PrimaryButton
 
 @Composable
@@ -89,7 +90,7 @@ fun WelcomeScreen(
 
             // Log in Button (Solid Orange)
             PrimaryButton(
-                text = "Log In",
+                text = t("auth.login"),
                 onClick = onNavigateToLogin,
                 backgroundColor = Color(0xFFF16B24)
             )
@@ -109,7 +110,7 @@ fun WelcomeScreen(
                 )
             ) {
                 Text(
-                    text = "Sign Up",
+                    text = t("auth.register"),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -123,7 +124,7 @@ fun WelcomeScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(
-                    text = "Continue with Phone Number",
+                    text = t("auth.sign_in_phone"),
                     color = Color.White,
                     fontWeight = FontWeight.Medium
                 )
