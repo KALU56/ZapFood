@@ -55,6 +55,7 @@ import com.example.food.ui.screens.support.SupportTicketScreen
 import com.example.food.ui.screens.admin.AdminSupportDashboardScreen
 import com.example.food.ui.screens.feedback.FeedbackScreen
 import com.example.food.ui.screens.onboarding.OnboardingScreen
+import com.example.food.ui.screens.onboarding.LanguageSelectionScreen
 import com.example.food.ui.viewmodel.OnboardingViewModel
 import com.example.food.data.datastore.OnboardingDataStore
 import com.example.food.ui.screens.settings.SettingsScreen
@@ -234,6 +235,21 @@ fun AppNavigation(
                     onNavigateToOnboarding = {
                         navController.navigate(Screen.Onboarding.route) {
                             popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToLanguageSelection = {
+                        navController.navigate(Screen.LanguageSelection.route) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(route = Screen.LanguageSelection.route) {
+                LanguageSelectionScreen(
+                    onContinue = {
+                        navController.navigate(Screen.Onboarding.route) {
+                            popUpTo(Screen.LanguageSelection.route) { inclusive = true }
                         }
                     }
                 )
