@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.data.model.UserRole
+import com.example.food.localization.t
 import com.example.food.ui.components.CustomTextField
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
@@ -66,7 +67,7 @@ fun SignUpScreen(
             .fillMaxSize()
             .background(Color(0xFF0F0F0F))
     ) {
-        TopNavBar(title = "Sign Up", onBackClick = onNavigateToLogin)
+        TopNavBar(title = t("auth.register"), onBackClick = onNavigateToLogin)
 
         Column(
             modifier = Modifier
@@ -77,14 +78,14 @@ fun SignUpScreen(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Create Account",
+                text = t("auth.create_account"),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Join ZapFood today",
+                text = t("auth.signup_subtitle"),
                 fontSize = 16.sp,
                 color = Color.Gray
             )
@@ -99,13 +100,13 @@ fun SignUpScreen(
                     .padding(4.dp)
             ) {
                 RoleTab(
-                    text = "Customer",
+                    text = t("auth.customer"),
                     isSelected = selectedRole == UserRole.CUSTOMER,
                     onClick = { selectedRole = UserRole.CUSTOMER },
                     modifier = Modifier.weight(1f)
                 )
                 RoleTab(
-                    text = "Vendor",
+                    text = t("auth.vendor"),
                     isSelected = selectedRole == UserRole.VENDOR,
                     onClick = { selectedRole = UserRole.VENDOR },
                     modifier = Modifier.weight(1f)
@@ -120,9 +121,9 @@ fun SignUpScreen(
                     fullName = it
                     viewModel.onFullNameChanged(it)
                 },
-                placeholder = "Full Name",
+                placeholder = t("auth.full_name"),
                 leadingIcon = Icons.Default.Person,
-                errorText = fullNameError
+                errorText = fullNameError?.let { t(it) }
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -132,10 +133,10 @@ fun SignUpScreen(
                     email = it
                     viewModel.onEmailChanged(it)
                 },
-                placeholder = "Email Address",
+                placeholder = t("auth.email"),
                 leadingIcon = Icons.Default.Email,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                errorText = emailError
+                errorText = emailError?.let { t(it) }
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -148,15 +149,15 @@ fun SignUpScreen(
                         viewModel.onConfirmPasswordChanged(confirmPassword, it)
                     }
                 },
-                placeholder = "Password",
+                placeholder = t("auth.password"),
                 leadingIcon = Icons.Default.Lock,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                errorText = passwordError,
+                errorText = passwordError?.let { t(it) },
                 trailingIcon = {
                     val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = Color.Gray)
+                        Icon(imageVector = image, contentDescription = t("auth.toggle_password"), tint = Color.Gray)
                     }
                 }
             )
@@ -168,15 +169,15 @@ fun SignUpScreen(
                     confirmPassword = it
                     viewModel.onConfirmPasswordChanged(it, password)
                 },
-                placeholder = "Confirm Password",
+                placeholder = t("auth.confirm_password"),
                 leadingIcon = Icons.Default.Lock,
                 visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                errorText = confirmPasswordError,
+                errorText = confirmPasswordError?.let { t(it) },
                 trailingIcon = {
                     val image = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = Color.Gray)
+                        Icon(imageVector = image, contentDescription = t("auth.toggle_password"), tint = Color.Gray)
                     }
                 }
             )
@@ -184,7 +185,7 @@ fun SignUpScreen(
             Spacer(modifier = Modifier.height(32.dp))
             
             PrimaryButton(
-                text = "Create Account",
+                text = t("auth.create_account"),
                 onClick = { viewModel.register(fullName, email, password, selectedRole) },
                 enabled = isFormValid && authState !is AdvancedAuthState.Loading,
                 isLoading = authState is AdvancedAuthState.Loading,
@@ -209,12 +210,17 @@ fun SignUpScreen(
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(text = "Sign Up with Google", fontWeight = FontWeight.Bold)
+                Text(text = t("auth.sign_in_google"), fontWeight = FontWeight.Bold)
             }
 
-            if (authState is AdvancedAuthState.Error) {
+            // Translate error message
+            val errorKey = if (authState is AdvancedAuthState.Error) {
+                (authState as AdvancedAuthState.Error).message
+            } else null
+            
+            if (errorKey != null) {
                 Text(
-                    text = (authState as AdvancedAuthState.Error).message,
+                    text = t(errorKey),
                     color = Color(0xFFE57373),
                     modifier = Modifier.padding(top = 16.dp)
                 )
@@ -225,9 +231,9 @@ fun SignUpScreen(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(text = "Already have an account? ", color = Color.Gray)
+                Text(text = t("auth.already_have_account") + " ", color = Color.Gray)
                 Text(
-                    text = "Log In",
+                    text = t("auth.login"),
                     color = Color(0xFFF16B24),
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onNavigateToLogin() }
