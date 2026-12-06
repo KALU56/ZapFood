@@ -22,6 +22,7 @@ import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.core.util.Resource
 import kotlinx.coroutines.launch
+import com.example.food.localization.t
 
 @Composable
 fun AdminControlCenterScreen(
@@ -49,7 +50,7 @@ fun AdminControlCenterScreen(
 
     Scaffold(
         containerColor = Color(0xFF0A0A0A), // Premium Dark
-        topBar = { TopNavBar(title = "Control Center") },
+        topBar = { TopNavBar(title = t("admin.control.title")) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(

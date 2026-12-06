@@ -23,6 +23,7 @@ import com.example.food.core.util.Resource
 import com.example.food.data.model.*
 import com.example.food.ui.viewmodel.AdminViewModel
 import kotlinx.coroutines.launch
+import com.example.food.localization.t
 
 @Composable
 fun AdminDashboardScreen(
@@ -39,6 +40,9 @@ fun AdminDashboardScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showBroadcastDialog by remember { mutableStateOf(false) }
+    
+    // Capture translations
+    val seedDisabled = t("admin.dashboard.seed_disabled")
 
     LaunchedEffect(Unit) {
         viewModel.fetchUsers(role = UserRole.VENDOR)
@@ -63,7 +67,7 @@ fun AdminDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("System Overview", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                        Text(t("admin.dashboard.title"), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -74,7 +78,7 @@ fun AdminDashboardScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                if (health.errorRate < 1.0) "All Systems Operational" else "System Warning", 
+                                if (health.errorRate < 1.0) t("admin.dashboard.operational") else t("admin.dashboard.warning"), 
                                 color = Color.Gray, 
                                 fontSize = 14.sp
                             )
@@ -101,25 +105,25 @@ fun AdminDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    QuickActionChip("Approvals", Icons.Default.CheckCircle, Color(0xFFE91E63), onNavigateToVendors, Modifier.weight(1f))
-                    QuickActionChip("Broadcast", Icons.Default.Campaign, Color(0xFF2196F3), { showBroadcastDialog = true }, Modifier.weight(1f))
-                    QuickActionChip("Users", Icons.Default.People, Color(0xFFFF9800), onNavigateToUsers, Modifier.weight(1f))
+                    QuickActionChip(t("admin.dashboard.approvals"), Icons.Default.CheckCircle, Color(0xFFE91E63), onNavigateToVendors, Modifier.weight(1f))
+                    QuickActionChip(t("admin.dashboard.broadcast"), Icons.Default.Campaign, Color(0xFF2196F3), { showBroadcastDialog = true }, Modifier.weight(1f))
+                    QuickActionChip(t("admin.dashboard.users"), Icons.Default.People, Color(0xFFFF9800), onNavigateToUsers, Modifier.weight(1f))
                 }
             }
 
             // Vendor Operations Card
             item {
                 DashboardSectionCard(
-                    title = "Vendor Operations",
+                    title = t("admin.dashboard.vendor_operations"),
                     icon = Icons.Default.Storefront,
                     color = Color(0xFFE91E63),
                     onClick = onNavigateToVendors
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         val data = (dashboardData as? Resource.Success)?.data
-                        MetricItem("Pending", "${data?.pendingVendors ?: 0}", Color(0xFFE91E63))
-                        MetricItem("Active", "${data?.activeVendors ?: 0}", Color.White)
-                        MetricItem("Suspended", "${data?.suspendedVendors ?: 0}", Color.Red)
+                        MetricItem(t("admin.dashboard.pending"), "${data?.pendingVendors ?: 0}", Color(0xFFE91E63))
+                        MetricItem(t("admin.dashboard.active"), "${data?.activeVendors ?: 0}", Color.White)
+                        MetricItem(t("admin.dashboard.suspended"), "${data?.suspendedVendors ?: 0}", Color.Red)
                     }
                 }
             }
@@ -127,16 +131,16 @@ fun AdminDashboardScreen(
             // Order Operations Card
             item {
                 DashboardSectionCard(
-                    title = "Order Monitoring",
+                    title = t("admin.dashboard.order_monitoring"),
                     icon = Icons.Default.ShoppingCart,
                     color = Color(0xFF2196F3),
                     onClick = onNavigateToOrders
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         val data = (dashboardData as? Resource.Success)?.data
-                        MetricItem("Live", "${data?.liveOrders ?: 0}", Color(0xFF2196F3))
-                        MetricItem("Total Today", "${data?.todayOrders ?: 0}", Color.White)
-                        MetricItem("Failed", "${data?.failedOrders ?: 0}", Color.Red)
+                        MetricItem(t("admin.dashboard.live"), "${data?.liveOrders ?: 0}", Color(0xFF2196F3))
+                        MetricItem(t("admin.dashboard.total_today"), "${data?.todayOrders ?: 0}", Color.White)
+                        MetricItem(t("admin.dashboard.failed"), "${data?.failedOrders ?: 0}", Color.Red)
                     }
                 }
             }
@@ -144,16 +148,16 @@ fun AdminDashboardScreen(
             // Revenue Engine Card
             item {
                 DashboardSectionCard(
-                    title = "Revenue Engine",
+                    title = t("admin.dashboard.revenue_engine"),
                     icon = Icons.Default.MonetizationOn,
                     color = Color(0xFF4CAF50),
                     onClick = {}
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         val data = (dashboardData as? Resource.Success)?.data
-                        MetricItem("Today", "ETB ${"%,.0f".format(data?.totalRevenue ?: 0.0)}", Color(0xFF4CAF50))
-                        MetricItem("Commission", "ETB ${"%,.0f".format(data?.commission ?: 0.0)}", Color.White)
-                        MetricItem("Pending Payout", "ETB ${"%,.0f".format(data?.pendingPayout ?: 0.0)}", Color.Gray)
+                        MetricItem(t("admin.dashboard.today"), "ETB ${"%,.0f".format(data?.totalRevenue ?: 0.0)}", Color(0xFF4CAF50))
+                        MetricItem(t("admin.dashboard.commission"), "ETB ${"%,.0f".format(data?.commission ?: 0.0)}", Color.White)
+                        MetricItem(t("admin.dashboard.pending_payout"), "ETB ${"%,.0f".format(data?.pendingPayout ?: 0.0)}", Color.Gray)
                     }
                 }
             }
@@ -162,7 +166,7 @@ fun AdminDashboardScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable {
-                        scope.launch { snackbarHostState.showSnackbar("Seeding disabled in Control Center demo.") }
+                        scope.launch { snackbarHostState.showSnackbar(seedDisabled) }
                     },
                     shape = RoundedCornerShape(16.dp),
                     color = Color(0xFF1A1A1A)
@@ -170,7 +174,7 @@ fun AdminDashboardScreen(
                     Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, tint = Color.Gray)
                         Spacer(modifier = Modifier.width(16.dp))
-                        Text("Seed System Data", color = Color.Gray, fontSize = 14.sp)
+                        Text(t("admin.dashboard.seed_data"), color = Color.Gray, fontSize = 14.sp)
                     }
                 }
                 Spacer(modifier = Modifier.height(32.dp))
@@ -179,15 +183,16 @@ fun AdminDashboardScreen(
 
         if (showBroadcastDialog) {
             var broadcastMessage by remember { mutableStateOf("") }
+            
             AlertDialog(
                 onDismissRequest = { showBroadcastDialog = false },
                 containerColor = Color(0xFF1A1A1A),
-                title = { Text("Broadcast Notification", color = Color.White) },
+                title = { Text(t("admin.broadcast.title"), color = Color.White) },
                 text = {
                     OutlinedTextField(
                         value = broadcastMessage,
                         onValueChange = { broadcastMessage = it },
-                        label = { Text("Message", color = Color.Gray) },
+                        label = { Text(t("admin.broadcast.message"), color = Color.Gray) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
@@ -214,12 +219,12 @@ fun AdminDashboardScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
                     ) {
-                        Text("Send")
+                        Text(t("admin.broadcast.send"))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showBroadcastDialog = false }) {
-                        Text("Cancel", color = Color.Gray)
+                        Text(t("admin.broadcast.cancel"), color = Color.Gray)
                     }
                 }
             )
