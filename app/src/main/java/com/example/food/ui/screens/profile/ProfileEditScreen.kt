@@ -24,6 +24,7 @@ import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.ProfileState
 import com.example.food.ui.viewmodel.ProfileViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import com.example.food.localization.t
 
 @Composable
 fun ProfileEditScreen(
@@ -49,7 +50,7 @@ fun ProfileEditScreen(
             .fillMaxSize()
             .background(Color(0xFF0F0F0F))
     ) {
-        TopNavBar(title = "Edit Profile", onBackClick = onNavigateBack)
+        TopNavBar(title = t("profile.edit.title"), onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
@@ -59,7 +60,7 @@ fun ProfileEditScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "General Information",
+                text = t("profile.edit.general_info"),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -70,7 +71,7 @@ fun ProfileEditScreen(
             CustomTextField(
                 value = displayName,
                 onValueChange = { displayName = it },
-                placeholder = "Display Name",
+                placeholder = t("profile.edit.display_name"),
                 leadingIcon = Icons.Default.Person
             )
 
@@ -78,7 +79,7 @@ fun ProfileEditScreen(
 
             // Role Specific Section
                 Text(
-                    text = "Dietary Preferences",
+                    text = t("profile.edit.dietary_preferences"),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -89,14 +90,14 @@ fun ProfileEditScreen(
                 CustomTextField(
                     value = dietaryNeeds,
                     onValueChange = { dietaryNeeds = it },
-                    placeholder = "Dietary Needs (comma separated)",
+                    placeholder = t("profile.edit.dietary_needs"),
                     leadingIcon = Icons.Default.Restaurant
                 )
 
             Spacer(modifier = Modifier.height(48.dp))
 
             PrimaryButton(
-                text = "Save Changes",
+                text = t("profile.edit.save_changes"),
                 onClick = {
                     val updatedUser = user?.copy(
                         displayName = displayName,

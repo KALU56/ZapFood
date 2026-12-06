@@ -29,6 +29,7 @@ import com.example.food.ui.components.CustomTextField
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.UserViewModel
+import com.example.food.localization.t
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +72,7 @@ fun AdvancedProfileEditScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            TopNavBar(title = "Edit Profile", onBackClick = onNavigateBack)
+            TopNavBar(title = t("profile.edit.title"), onBackClick = onNavigateBack)
 
             Column(
                 modifier = Modifier
@@ -129,31 +130,31 @@ fun AdvancedProfileEditScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                SectionTitle("General Info")
+                SectionTitle(t("profile.edit.general_info"))
                 CustomTextField(
                     value = displayName,
                     onValueChange = { displayName = it },
-                    placeholder = "Full Name",
+                    placeholder = t("profile.edit.display_name"),
                     leadingIcon = Icons.Default.Person
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 CustomTextField(
                     value = email,
                     onValueChange = { email = it },
-                    placeholder = "Email Address",
+                    placeholder = t("profile.edit.email"),
                     leadingIcon = Icons.Default.Email
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 CustomTextField(
                     value = phoneNumber,
                     onValueChange = { phoneNumber = it },
-                    placeholder = "Phone Number",
+                    placeholder = t("profile.edit.phone"),
                     leadingIcon = Icons.Default.Phone
                 )
                 
                 Spacer(modifier = Modifier.height(24.dp))
                 
-                SectionTitle("Identity & Bio")
+                SectionTitle(t("profile.edit.bio"))
                 // Gender Selection
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -195,7 +196,7 @@ fun AdvancedProfileEditScreen(
                 Spacer(modifier = Modifier.height(48.dp))
 
                 PrimaryButton(
-                    text = "Save Profile",
+                    text = t("profile.edit.save_changes"),
                     onClick = {
                         user?.let { curr ->
                             val updated = curr.copy(

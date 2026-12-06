@@ -27,6 +27,7 @@ import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.screens.auth.AuthViewModel
 import com.example.food.data.model.UserRole
+import com.example.food.localization.t
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,7 +69,7 @@ fun ProfileScreen(
             .fillMaxSize()
             .background(colorScheme.background)
     ) {
-        TopNavBar(title = "Profile")
+        TopNavBar(title = t("profile.title"))
 
         Column(
             modifier = Modifier
@@ -87,13 +88,13 @@ fun ProfileScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = user?.displayName ?: "User Name",
+                text = user?.displayName ?: t("profile.user_name"),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onBackground
             )
             Text(
-                text = user?.email ?: "Email not available",
+                text = user?.email ?: t("profile.email_not_available"),
                 fontSize = 14.sp,
                 color = colorScheme.onSurfaceVariant
             )
@@ -114,20 +115,20 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            ProfileMenuItem(icon = Icons.Default.Edit, title = "Edit Profile", onClick = onNavigateToEdit)
+            ProfileMenuItem(icon = Icons.Default.Edit, title = t("profile.edit_profile"), onClick = onNavigateToEdit)
 
-            ProfileMenuItem(icon = Icons.Default.Receipt, title = "My Orders", onClick = onNavigateToOrders)
-            ProfileMenuItem(icon = Icons.Default.LocationOn, title = "Delivery Addresses", onClick = onNavigateToAddresses)
-            ProfileMenuItem(icon = Icons.Default.Support, title = "Help & Support", onClick = onNavigateToSupportTickets)
+            ProfileMenuItem(icon = Icons.Default.Receipt, title = t("profile.my_orders"), onClick = onNavigateToOrders)
+            ProfileMenuItem(icon = Icons.Default.LocationOn, title = t("profile.delivery_addresses"), onClick = onNavigateToAddresses)
+            ProfileMenuItem(icon = Icons.Default.Support, title = t("profile.help_support"), onClick = onNavigateToSupportTickets)
 
             if (user?.role == UserRole.ADMIN) {
-                ProfileMenuItem(icon = Icons.Default.Security, title = "Admin Panel", onClick = onNavigateToAdmin)
-                ProfileMenuItem(icon = Icons.Default.SupportAgent, title = "Support Dashboard", onClick = onNavigateToAdminSupport)
+                ProfileMenuItem(icon = Icons.Default.Security, title = t("profile.admin_panel"), onClick = onNavigateToAdmin)
+                ProfileMenuItem(icon = Icons.Default.SupportAgent, title = t("profile.support_dashboard"), onClick = onNavigateToAdminSupport)
             }
 
             if (user?.role == UserRole.VENDOR) {
-                ProfileMenuItem(icon = Icons.Default.Store, title = "Business Dashboard", onClick = onNavigateToVendorDashboard)
-                ProfileMenuItem(icon = Icons.Default.RestaurantMenu, title = "Manage Menu", onClick = onNavigateToVendorMenu)
+                ProfileMenuItem(icon = Icons.Default.Store, title = t("profile.business_dashboard"), onClick = onNavigateToVendorDashboard)
+                ProfileMenuItem(icon = Icons.Default.RestaurantMenu, title = t("profile.manage_menu"), onClick = onNavigateToVendorMenu)
             }
 
             val vendorUIState by vendorStateManager.uiState.collectAsState()
@@ -147,8 +148,8 @@ fun ProfileScreen(
                         Icon(Icons.Default.Warning, contentDescription = null, tint = colorScheme.error)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Complete Business Profile", fontWeight = FontWeight.Bold, color = colorScheme.onErrorContainer)
-                            Text("Essential info missing to start selling", fontSize = 12.sp, color = colorScheme.onErrorContainer.copy(alpha = 0.7f))
+                            Text(t("profile.complete_business_profile"), fontWeight = FontWeight.Bold, color = colorScheme.onErrorContainer)
+                            Text(t("profile.essential_info_missing"), fontSize = 12.sp, color = colorScheme.onErrorContainer.copy(alpha = 0.7f))
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colorScheme.error)
                     }
@@ -168,8 +169,8 @@ fun ProfileScreen(
                         Icon(Icons.Default.Refresh, contentDescription = null, tint = colorScheme.primary)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Verification in Progress", fontWeight = FontWeight.Bold, color = colorScheme.onPrimaryContainer)
-                            Text("We are reviewing your profile", fontSize = 12.sp, color = colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
+                            Text(t("profile.verification_in_progress"), fontWeight = FontWeight.Bold, color = colorScheme.onPrimaryContainer)
+                            Text(t("profile.reviewing_profile"), fontSize = 12.sp, color = colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colorScheme.primary)
                     }
@@ -192,8 +193,8 @@ fun ProfileScreen(
                         Icon(Icons.Default.AddBusiness, contentDescription = null, tint = colorScheme.primary)
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Become a Vendor", fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
-                            Text("Sell your food on ZapFood", fontSize = 12.sp, color = colorScheme.onSurfaceVariant)
+                            Text(t("profile.become_vendor"), fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
+                            Text(t("profile.sell_food"), fontSize = 12.sp, color = colorScheme.onSurfaceVariant)
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colorScheme.primary)
                     }
@@ -201,12 +202,12 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            ProfileMenuItem(icon = Icons.Default.Settings, title = "Settings", onClick = onNavigateToSettings)
+            ProfileMenuItem(icon = Icons.Default.Settings, title = t("profile.settings"), onClick = onNavigateToSettings)
 
             if (user?.phoneNumber.isNullOrEmpty()) {
                 ProfileMenuItem(
                     icon = Icons.Default.Phone,
-                    title = "Link Phone Number",
+                    title = t("profile.link_phone"),
                     onClick = onNavigateToLinkPhone
                 )
             }
@@ -215,7 +216,7 @@ fun ProfileScreen(
             
             ProfileMenuItem(
                 icon = Icons.AutoMirrored.Filled.ExitToApp,
-                title = "Log Out",
+                title = t("profile.logout"),
                 isDestructive = true,
                 onClick = {
                     authViewModel.logout()
