@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.food.localization.t
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.CartViewModel
@@ -55,7 +56,7 @@ fun CartScreen(
             .fillMaxSize()
             .background(colorScheme.background)
     ) {
-        TopNavBar(title = "My Cart")
+        TopNavBar(title = t("cart.title"))
 
         if (cartState.meals.isEmpty() && cartState.mealPlans.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -68,13 +69,13 @@ fun CartScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Your cart is empty",
+                        text = t("cart.empty"),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Add meals from the menu to get started",
+                        text = t("cart.empty_subtitle"),
                         fontSize = 13.sp,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.padding(top = 4.dp)
@@ -116,10 +117,10 @@ fun CartScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     HorizontalDivider(color = colorScheme.outline.copy(alpha = 0.3f))
                     Spacer(modifier = Modifier.height(16.dp))
-                    ReceiptRow("Subtotal", "ETB ${"%,.0f".format(cartState.subtotal)}")
+                    ReceiptRow(t("cart.subtotal"), t("common.etb") + " ${"%,.0f".format(cartState.subtotal)}")
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Delivery & takeaway fees calculated at checkout",
+                        text = t("cart.delivery_note"),
                         fontSize = 11.sp,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -134,7 +135,7 @@ fun CartScreen(
                     if (suggestions.isNotEmpty()) {
                         item {
                             Text(
-                                text = "Frequently Ordered Together ✨",
+                                text = t("cart.frequently_ordered"),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colorScheme.onBackground,
@@ -170,7 +171,7 @@ fun CartScreen(
 
             Box(modifier = Modifier.padding(16.dp)) {
                 PrimaryButton(
-                    text = "Proceed to Checkout  →  ETB ${"%,.0f".format(cartState.subtotal)}",
+                    text = t("cart.proceed_checkout") + "  →  " + t("common.etb") + " ${"%,.0f".format(cartState.subtotal)}",
                     onClick = onNavigateToCheckout,
                     backgroundColor = colorScheme.primary
                 )
@@ -244,7 +245,7 @@ fun CartItemCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "ETB ${"%,.0f".format(price)}",
+                        text = t("common.etb") + " ${"%,.0f".format(price)}",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary
@@ -263,7 +264,7 @@ fun CartItemCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Remove,
-                            contentDescription = "Decrease",
+                            contentDescription = t("cart.decrease"),
                             tint = colorScheme.onSurface,
                             modifier = Modifier.size(16.dp)
                         )
@@ -286,7 +287,7 @@ fun CartItemCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "Increase",
+                            contentDescription = t("cart.increase"),
                             tint = colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -305,7 +306,7 @@ fun CartItemCard(
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Remove item",
+                contentDescription = t("cart.remove"),
                 tint = colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(15.dp)
             )
@@ -385,7 +386,7 @@ fun ComboRecommendationCard(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 modifier = Modifier.height(32.dp)
             ) {
-                Text(text = "+ Add", color = colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(text = t("cart.add"), color = colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
