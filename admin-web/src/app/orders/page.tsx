@@ -57,8 +57,8 @@ export default function OrdersPage() {
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer ${
                 statusFilter === s
-                  ? "bg-[#F25C05] text-white border-[#F25C05]"
-                  : "bg-[#111318] text-[#9CA3AF] border-[#1E222B] hover:text-white"
+                  ? "bg-[#161515] text-[#F59A08] border-[#161515] dark:bg-[#F59A08] dark:text-black dark:border-[#F59A08]"
+                  : "bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900 dark:bg-[#111318] dark:text-[#9CA3AF] dark:border-[#1E222B] dark:hover:text-white"
               }`}
             >
               {s}
@@ -67,13 +67,13 @@ export default function OrdersPage() {
         </div>
 
         {error && (
-          <div className="px-4 py-3 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/25 text-xs text-[#FCA5A5]">
+          <div className="px-4 py-3 rounded-lg bg-red-50 dark:bg-[#EF4444]/10 border border-red-200 dark:border-[#EF4444]/25 text-xs text-red-700 dark:text-[#FCA5A5]">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="h-64 bg-[#111318] border border-[#1E222B] rounded-xl animate-pulse" />
+          <div className="h-64 bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl animate-pulse" />
         ) : (
           <DataTable<Order>
             data={filtered}
@@ -84,7 +84,7 @@ export default function OrdersPage() {
                 key: "orderId",
                 header: "Order ID",
                 render: (o) => (
-                  <span className="font-mono text-xs text-white">
+                  <span className="font-mono text-xs text-zinc-900 dark:text-white">
                     #{o.orderId.slice(-6)}
                   </span>
                 ),
@@ -94,11 +94,11 @@ export default function OrdersPage() {
                 header: "Customer",
                 render: (o) => (
                   <div>
-                    <p className="text-white text-xs font-medium">
+                    <p className="text-zinc-900 dark:text-white text-xs font-medium">
                       {o.customerName || o.customerId.slice(0, 8)}
                     </p>
                     {o.businessName && (
-                      <p className="text-[11px] text-[#6B7280]">
+                      <p className="text-[11px] text-zinc-500 dark:text-[#6B7280]">
                         {o.businessName}
                       </p>
                     )}
@@ -124,7 +124,7 @@ export default function OrdersPage() {
                 key: "createdAt",
                 header: "Placed",
                 render: (o) => (
-                  <span className="text-xs text-[#9CA3AF]">
+                  <span className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
                     {formatDateTime(o.createdAt)}
                   </span>
                 ),
@@ -134,7 +134,7 @@ export default function OrdersPage() {
                 header: "Total",
                 align: "right",
                 render: (o) => (
-                  <span className="font-mono font-medium text-white tabular-nums">
+                  <span className="font-mono font-medium text-zinc-900 dark:text-white tabular-nums">
                     {formatETB(o.totalAmount)}
                   </span>
                 ),

@@ -42,23 +42,24 @@ export default function AnalyticsPage() {
       subtitle="Revenue trajectory, peak ordering hours, and category breakdown"
     >
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/25 text-xs text-[#FCA5A5]">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 dark:bg-[#EF4444]/10 border border-red-200 dark:border-[#EF4444]/25 text-xs text-red-700 dark:text-[#FCA5A5]">
           {error}
         </div>
       )}
 
       {loading ? (
         <div className="space-y-4">
-          <div className="h-56 bg-[#111318] border border-[#1E222B] rounded-xl animate-pulse" />
-          <div className="h-40 bg-[#111318] border border-[#1E222B] rounded-xl animate-pulse" />
+          <div className="h-56 bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl animate-pulse" />
+          <div className="h-40 bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl animate-pulse" />
         </div>
       ) : data ? (
         <div className="space-y-6">
-          {/* Summary Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-4">
-              <p className="text-xs text-[#6B7280]">Avg Order Value</p>
-              <p className="text-xl font-semibold text-white tabular-nums mt-1">
+            <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-4 shadow-xs dark:shadow-none">
+              <p className="text-xs text-zinc-500 dark:text-[#6B7280]">
+                Avg Order Value
+              </p>
+              <p className="text-xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-1">
                 {formatETB(
                   data.totalOrders > 0
                     ? data.totalRevenue / data.totalOrders
@@ -66,29 +67,34 @@ export default function AnalyticsPage() {
                 )}
               </p>
             </div>
-            <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-4">
-              <p className="text-xs text-[#6B7280]">Active Users</p>
-              <p className="text-xl font-semibold text-white tabular-nums mt-1">
+            <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-4 shadow-xs dark:shadow-none">
+              <p className="text-xs text-zinc-500 dark:text-[#6B7280]">
+                Active Users
+              </p>
+              <p className="text-xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-1">
                 {data.activeUsers}
               </p>
             </div>
-            <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-4">
-              <p className="text-xs text-[#6B7280]">Fasting Meal Ratio</p>
-              <p className="text-xl font-semibold text-[#4ADE80] tabular-nums mt-1">
+            <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-4 shadow-xs dark:shadow-none">
+              <p className="text-xs text-zinc-500 dark:text-[#6B7280]">
+                Fasting Meal Ratio
+              </p>
+              <p className="text-xl font-semibold text-emerald-600 dark:text-[#4ADE80] tabular-nums mt-1">
                 {data.fastingRatio.toFixed(1)}%
               </p>
             </div>
-            <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-4">
-              <p className="text-xs text-[#6B7280]">Total Orders</p>
-              <p className="text-xl font-semibold text-white tabular-nums mt-1">
+            <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-4 shadow-xs dark:shadow-none">
+              <p className="text-xs text-zinc-500 dark:text-[#6B7280]">
+                Total Orders
+              </p>
+              <p className="text-xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-1">
                 {data.totalOrders}
               </p>
             </div>
           </div>
 
-          {/* 7-Day Revenue Chart */}
-          <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-5">
-            <h2 className="text-sm font-medium text-white mb-4">
+          <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-5 shadow-xs dark:shadow-none">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white mb-4">
               Revenue Trajectory (Last 7 Days)
             </h2>
             {(() => {
@@ -116,23 +122,27 @@ export default function AnalyticsPage() {
                   >
                     <polyline
                       fill="none"
-                      stroke="#22C55E"
+                      stroke="#16A34A"
                       strokeWidth="2.5"
                       points={polyline}
                     />
                     {pts.map((p) => (
-                      <g key={p.day}>
-                        <circle cx={p.x} cy={p.y} r="4" fill="#22C55E" />
-                      </g>
+                      <circle
+                        key={p.day}
+                        cx={p.x}
+                        cy={p.y}
+                        r="4"
+                        fill="#16A34A"
+                      />
                     ))}
                   </svg>
                   <div className="grid grid-cols-7 gap-2 mt-2 text-center">
                     {data.revenueByDay.map((d) => (
                       <div key={d.day}>
-                        <p className="text-[11px] font-mono text-[#6B7280]">
+                        <p className="text-[11px] font-mono text-zinc-500 dark:text-[#6B7280]">
                           {d.day}
                         </p>
-                        <p className="text-[11px] font-mono text-[#E5E7EB] tabular-nums">
+                        <p className="text-[11px] font-mono text-zinc-800 dark:text-[#E5E7EB] tabular-nums">
                           {formatETB(d.revenue)}
                         </p>
                       </div>
@@ -144,9 +154,8 @@ export default function AnalyticsPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Peak Ordering Times */}
-            <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-5">
-              <h2 className="text-sm font-medium text-white mb-4">
+            <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-5 shadow-xs dark:shadow-none">
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-white mb-4">
                 Peak Ordering Times
               </h2>
               {(() => {
@@ -164,14 +173,14 @@ export default function AnalyticsPage() {
                           key={slot.hour}
                           className="flex-1 flex flex-col items-center h-full justify-end gap-2"
                         >
-                          <span className="text-[11px] font-mono text-[#9CA3AF] tabular-nums">
+                          <span className="text-[11px] font-mono text-zinc-500 dark:text-[#9CA3AF] tabular-nums">
                             {count}
                           </span>
                           <div
-                            className="w-full max-w-[28px] bg-[#F25C05] rounded-t"
+                            className="w-full max-w-[28px] bg-[#F59A08] rounded-t"
                             style={{ height: `${pct}%` }}
                           />
-                          <span className="text-[11px] font-mono text-[#6B7280]">
+                          <span className="text-[11px] font-mono text-zinc-500 dark:text-[#6B7280]">
                             {slot.label}
                           </span>
                         </div>
@@ -182,13 +191,12 @@ export default function AnalyticsPage() {
               })()}
             </div>
 
-            {/* Top Categories */}
-            <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-5">
-              <h2 className="text-sm font-medium text-white mb-4">
+            <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-5 shadow-xs dark:shadow-none">
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-white mb-4">
                 Top Performing Categories
               </h2>
               {data.categoryDistribution.length === 0 ? (
-                <p className="text-sm text-[#6B7280]">
+                <p className="text-sm text-zinc-500 dark:text-[#6B7280]">
                   No category data available yet.
                 </p>
               ) : (
@@ -199,16 +207,16 @@ export default function AnalyticsPage() {
                     return top.map((c) => (
                       <div key={c.category} className="space-y-1.5">
                         <div className="flex justify-between text-xs">
-                          <span className="text-white font-medium">
+                          <span className="text-zinc-900 dark:text-white font-medium">
                             {c.category}
                           </span>
-                          <span className="font-mono text-[#F25C05] tabular-nums">
+                          <span className="font-mono text-[#F59A08] tabular-nums">
                             {c.count} items
                           </span>
                         </div>
-                        <div className="h-1.5 bg-[#1E222B] rounded-full overflow-hidden">
+                        <div className="h-1.5 bg-zinc-100 dark:bg-[#1E222B] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#22C55E] rounded-full"
+                            className="h-full bg-emerald-600 dark:bg-[#22C55E] rounded-full"
                             style={{ width: `${(c.count / max) * 100}%` }}
                           />
                         </div>

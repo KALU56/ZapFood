@@ -33,13 +33,13 @@ export default function PaymentsPage() {
       subtitle="Transaction records from the payments collection"
     >
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/25 text-xs text-[#FCA5A5]">
+        <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 dark:bg-[#EF4444]/10 border border-red-200 dark:border-[#EF4444]/25 text-xs text-red-700 dark:text-[#FCA5A5]">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="h-64 bg-[#111318] border border-[#1E222B] rounded-xl animate-pulse" />
+        <div className="h-64 bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl animate-pulse" />
       ) : (
         <DataTable<Payment>
           data={payments}
@@ -50,7 +50,7 @@ export default function PaymentsPage() {
               key: "paymentId",
               header: "Payment",
               render: (p) => (
-                <span className="font-mono text-xs text-white">
+                <span className="font-mono text-xs text-zinc-900 dark:text-white">
                   {p.paymentId.slice(-8)}
                 </span>
               ),
@@ -59,7 +59,7 @@ export default function PaymentsPage() {
               key: "orderId",
               header: "Order",
               render: (p) => (
-                <span className="font-mono text-xs text-[#9CA3AF]">
+                <span className="font-mono text-xs text-zinc-500 dark:text-[#9CA3AF]">
                   #{p.orderId.slice(-6)}
                 </span>
               ),
@@ -78,7 +78,7 @@ export default function PaymentsPage() {
               key: "txRef",
               header: "Reference",
               render: (p) => (
-                <span className="font-mono text-xs text-[#9CA3AF]">
+                <span className="font-mono text-xs text-zinc-500 dark:text-[#9CA3AF]">
                   {p.transactionRef || p.chapaRef || "—"}
                 </span>
               ),
@@ -87,7 +87,7 @@ export default function PaymentsPage() {
               key: "created",
               header: "Created",
               render: (p) => (
-                <span className="text-xs text-[#9CA3AF]">
+                <span className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
                   {formatDateTime(p.createdAt)}
                 </span>
               ),
@@ -97,7 +97,7 @@ export default function PaymentsPage() {
               header: "Amount",
               align: "right",
               render: (p) => (
-                <span className="font-mono font-medium text-white tabular-nums">
+                <span className="font-mono font-medium text-zinc-900 dark:text-white tabular-nums">
                   {formatETB(p.amount)}
                 </span>
               ),
