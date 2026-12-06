@@ -29,6 +29,7 @@ import com.example.food.ui.components.LanguageSettingRow
 import com.example.food.ui.components.LanguageSelectionDialog
 import com.example.food.ui.viewmodel.SettingsViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import com.example.food.localization.t
 
 @Composable
 fun SettingsScreen(
@@ -51,7 +52,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(colorScheme.background)
     ) {
-        TopNavBar(title = "Settings", onBackClick = onNavigateBack)
+        TopNavBar(title = t("settings.title"), onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
@@ -61,31 +62,31 @@ fun SettingsScreen(
         ) {
 
             // ─── APPEARANCE ───────────────────────────────────────────────
-            SectionHeader("🎨  Appearance")
+            SectionHeader(t("settings.appearance"))
             Spacer(Modifier.height(12.dp))
 
-            Text("Theme", color = colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
+            Text(t("settings.theme"), color = colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ThemeChip(
-                    label = "Dark",
+                    label = t("settings.theme.dark"),
                     icon = Icons.Default.DarkMode,
                     selected = theme == AppTheme.DARK,
                     modifier = Modifier.weight(1f)
                 ) { settingsViewModel.setTheme(AppTheme.DARK) }
 
                 ThemeChip(
-                    label = "Light",
+                    label = t("settings.theme.light"),
                     icon = Icons.Default.LightMode,
                     selected = theme == AppTheme.LIGHT,
                     modifier = Modifier.weight(1f)
                 ) { settingsViewModel.setTheme(AppTheme.LIGHT) }
 
                 ThemeChip(
-                    label = "System",
+                    label = t("settings.theme.system"),
                     icon = Icons.Default.SettingsBrightness,
                     selected = theme == AppTheme.SYSTEM,
                     modifier = Modifier.weight(1f)
@@ -95,14 +96,14 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
 
             // ─── NOTIFICATIONS ────────────────────────────────────────────
-            SectionHeader("🔔  Notifications")
+            SectionHeader(t("settings.notifications"))
             Spacer(Modifier.height(12.dp))
 
             SettingsCard {
                 ActionRow(
                     icon = Icons.Default.NotificationsActive,
-                    title = "Notification Preferences",
-                    subtitle = "Manage alerts for orders, promos, and more",
+                    title = t("settings.notification_preferences"),
+                    subtitle = t("settings.notification_subtitle"),
                     trailingIcon = Icons.Default.ChevronRight,
                     onClick = onNavigateToNotifications
                 )
@@ -111,7 +112,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
 
             // ─── LANGUAGE ─────────────────────────────────────────────────
-            SectionHeader("🌍  Language")
+            SectionHeader(t("settings.language_section"))
             Spacer(Modifier.height(12.dp))
 
             SettingsCard {
@@ -123,22 +124,22 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
 
             // ─── ACCOUNT ──────────────────────────────────────────────────
-            SectionHeader("👤  Account")
+            SectionHeader(t("settings.account"))
             Spacer(Modifier.height(12.dp))
 
             SettingsCard {
                 ActionRow(
                     icon = Icons.Default.Logout,
-                    title = "Logout",
-                    subtitle = "Sign out from your account",
+                    title = t("settings.logout"),
+                    subtitle = t("settings.logout_subtitle"),
                     trailingIcon = Icons.Default.ChevronRight,
                     onClick = { showLogoutDialog = true }
                 )
                 SettingsDivider()
                 ActionRow(
                     icon = Icons.Default.DeleteForever,
-                    title = "Delete Account",
-                    subtitle = "Permanently remove your account",
+                    title = t("settings.delete_account"),
+                    subtitle = t("settings.delete_subtitle"),
                     trailingIcon = Icons.Default.ChevronRight,
                     titleColor = colorScheme.error,
                     onClick = { showDeleteDialog = true }
@@ -149,7 +150,7 @@ fun SettingsScreen(
 
             // Version info
             Text(
-                text = "ZapFood v1.0.0",
+                text = t("settings.version"),
                 color = colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -168,9 +169,9 @@ fun SettingsScreen(
     // Logout Confirmation Dialog
     if (showLogoutDialog) {
         ConfirmDialog(
-            title = "Logout",
-            message = "Are you sure you want to sign out?",
-            confirmLabel = "Logout",
+            title = t("settings.logout_confirm_title"),
+            message = t("settings.logout_confirm_message"),
+            confirmLabel = t("settings.logout"),
             confirmColor = colorScheme.primary,
             onConfirm = { showLogoutDialog = false; onLogout() },
             onDismiss = { showLogoutDialog = false }
@@ -180,9 +181,9 @@ fun SettingsScreen(
     // Delete Account Confirmation Dialog
     if (showDeleteDialog) {
         ConfirmDialog(
-            title = "Delete Account",
-            message = "This action is permanent and cannot be undone. All your data will be lost.",
-            confirmLabel = "Delete",
+            title = t("settings.delete_confirm_title"),
+            message = t("settings.delete_confirm_message"),
+            confirmLabel = t("settings.confirm_delete"),
             confirmColor = colorScheme.error,
             onConfirm = {
                 showDeleteDialog = false
@@ -318,7 +319,7 @@ private fun ConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = colorScheme.onSurfaceVariant)
+                Text(t("common.cancel"), color = colorScheme.onSurfaceVariant)
             }
         }
     )
