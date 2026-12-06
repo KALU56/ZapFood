@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.food.localization.t
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.MealViewModel
@@ -71,9 +72,9 @@ fun HomeScreen(
     val colorScheme = MaterialTheme.colorScheme
 
     val foodFilters = listOf(
-        FoodFilter("Fasting", "🌱", com.example.food.data.model.FoodType.FASTING, null),
-        FoodFilter("Meat", "🍖", com.example.food.data.model.FoodType.NON_FASTING, com.example.food.data.model.DietType.MEAT),
-        FoodFilter("Vegan", "🥬", null, com.example.food.data.model.DietType.VEGAN)
+        FoodFilter(t("food.fasting"), "🌱", com.example.food.data.model.FoodType.FASTING, null),
+        FoodFilter(t("food.meat"), "🍖", com.example.food.data.model.FoodType.NON_FASTING, com.example.food.data.model.DietType.MEAT),
+        FoodFilter(t("food.vegan"), "🥬", null, com.example.food.data.model.DietType.VEGAN)
     )
 
     var selectedFilter by remember { mutableStateOf<FoodFilter?>(null) }
@@ -125,14 +126,14 @@ fun HomeScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 Text(
-                    text = "Discovery Center",
+                    text = t("home.discovery_center"),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 com.example.food.ui.components.onboarding.FeatureDiscoveryHint(
-                    text = "Find Nearby Restaurants",
+                    text = t("home.find_nearby"),
                     icon = "📍",
                     modifier = Modifier.fillMaxWidth().clickable { onNavigateToVendorDiscovery() }
                 )
@@ -154,7 +155,7 @@ fun HomeScreen(
                             Text("🌱", fontSize = 24.sp)
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                "Today is a fasting day",
+                                t("home.fasting_day"),
                                 color = if (isSystemInDarkTheme()) Color.White else Color(0xFF2E7D32),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
@@ -162,7 +163,7 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "Looking for the best fasting stews in the city?",
+                            t("home.fasting_question"),
                             color = if (isSystemInDarkTheme()) Color.LightGray else Color(0xFF555555),
                             fontSize = 14.sp
                         )
@@ -175,10 +176,10 @@ fun HomeScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
                             ) {
-                                Text("Show Me")
+                                Text(t("home.show_me"))
                             }
                             TextButton(onClick = { showFastingPrompt = false }) {
-                                Text("Maybe later", color = if (isSystemInDarkTheme()) Color.LightGray else Color.Gray)
+                                Text(t("home.maybe_later"), color = if (isSystemInDarkTheme()) Color.LightGray else Color.Gray)
                             }
                         }
                     }
@@ -228,7 +229,7 @@ fun HomeScreen(
             // Top Restaurants Section
             item {
                 SectionHeader(
-                    title = "Top Restaurants 🏆", 
+                    title = t("home.top_restaurants"), 
                     onActionClick = onNavigateToVendorDiscovery 
                 )
                 LazyRow(
@@ -251,8 +252,8 @@ fun HomeScreen(
                                 Icon(Icons.Default.Restaurant, contentDescription = null, tint = colorScheme.primary)
                                 Spacer(Modifier.width(12.dp))
                                 Column {
-                                    Text("Explore Local Favorites", fontWeight = FontWeight.Bold)
-                                    Text("Find the best stews & combos", fontSize = 12.sp)
+                                    Text(t("home.explore_favorites"), fontWeight = FontWeight.Bold)
+                                    Text(t("home.best_stews"), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -262,7 +263,7 @@ fun HomeScreen(
 
             if (recData.fastingMeals.isNotEmpty()) {
                 item {
-                    SectionHeader(title = "Today's Fasting Specials 🌱", onActionClick = {})
+                    SectionHeader(title = t("home.fasting_specials"), onActionClick = {})
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -275,7 +276,7 @@ fun HomeScreen(
             }
         } else {
             item {
-                SectionHeader(title = "Recommended Ethiopian Meals", onActionClick = {})
+                SectionHeader(title = t("home.recommended_meals"), onActionClick = {})
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -299,7 +300,7 @@ fun HomeScreen(
     ) {
         Icon(
             imageVector = Icons.Default.QrCode,
-            contentDescription = "Scan Vendor QR"
+            contentDescription = t("home.scan_qr")
         )
     }
     }
@@ -331,7 +332,7 @@ fun PopularMealCard(scoredMeal: ScoredMealResponse, onClick: () -> Unit) {
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "${scoredMeal.score.toInt()}% Match",
+                        text = t("home.match", "score" to scoredMeal.score.toInt()),
                         color = Color.White,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -441,7 +442,7 @@ fun HomeSearchBar(onSearchClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "Search for food or restaurants",
+                text = t("search.placeholder"),
                 color = colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
@@ -475,7 +476,7 @@ fun HomeHeader(
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
-                Text(text = "Hello,", fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
+                Text(text = t("home.hello"), fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
                 Text(
                     text = userName, 
                     fontSize = 16.sp, 
@@ -554,7 +555,7 @@ fun FeaturedPromoBanner() {
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "NEW PROMO",
+                        text = t("home.new_promo"),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -563,7 +564,7 @@ fun FeaturedPromoBanner() {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Get 30% OFF\non your first plan",
+                    text = t("home.promo_title"),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
@@ -571,7 +572,7 @@ fun FeaturedPromoBanner() {
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Order now and save big",
+                    text = t("home.promo_subtitle"),
                     fontSize = 12.sp,
                     color = Color.LightGray
                 )
@@ -597,7 +598,7 @@ fun SectionHeader(title: String, onActionClick: () -> Unit) {
             color = colorScheme.onBackground
         )
         Text(
-            text = "See all",
+            text = t("home.see_all"),
             fontSize = 14.sp,
             color = colorScheme.primary,
             fontWeight = FontWeight.Bold,
@@ -635,13 +636,13 @@ fun HotelCheckInCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "I'm at ${booking.businessName}", 
+                    text = t("home.at_location", "location" to booking.businessName), 
                     fontSize = 16.sp, 
                     fontWeight = FontWeight.Bold, 
                     color = Color.White
                 )
                 Text(
-                    text = "Scan Table QR to start your meal session", 
+                    text = t("home.scan_table"), 
                     fontSize = 12.sp, 
                     color = Color.White.copy(alpha = 0.8f)
                 )
