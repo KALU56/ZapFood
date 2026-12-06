@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.core.util.Resource
 import com.example.food.ui.viewmodel.FeedbackViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import com.example.food.localization.t
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,10 +31,10 @@ fun FeedbackScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Leave Feedback") },
+                title = { Text(t("feedback.title")) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("common.back"))
                     }
                 }
             )
@@ -47,7 +48,7 @@ fun FeedbackScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("How was your experience?", style = MaterialTheme.typography.titleLarge)
+            Text(t("feedback.question"), style = MaterialTheme.typography.titleLarge)
             
             // Star rating simulation
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,12 +64,12 @@ fun FeedbackScreen(
                     }
                 }
             }
-            Text("Rating: $rating / 5", style = MaterialTheme.typography.bodyLarge)
+            Text(t("feedback.rating_label", "rating" to rating.toString()), style = MaterialTheme.typography.bodyLarge)
 
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
-                label = { Text("Any comments or suggestions?") },
+                label = { Text(t("feedback.comment_placeholder")) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
             )
@@ -78,12 +79,12 @@ fun FeedbackScreen(
             }
             if (submitState is Resource.Error) {
                 Text(
-                    text = (submitState as Resource.Error).message ?: "Error",
+                    text = (submitState as Resource.Error).message ?: t("feedback.error"),
                     color = MaterialTheme.colorScheme.error
                 )
             }
             if (submitState is Resource.Success) {
-                Text("Feedback submitted successfully!", color = MaterialTheme.colorScheme.primary)
+                Text(t("feedback.success"), color = MaterialTheme.colorScheme.primary)
             }
 
             Button(
@@ -98,7 +99,7 @@ fun FeedbackScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = submitState !is Resource.Loading && submitState !is Resource.Success
             ) {
-                Text("Submit Feedback")
+                Text(t("feedback.submit"))
             }
         }
     }

@@ -21,6 +21,7 @@ import com.example.food.ui.viewmodel.SupportViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import java.text.SimpleDateFormat
 import java.util.*
+import com.example.food.localization.t
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,10 +49,10 @@ fun SupportTicketScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Support Tickets") },
+                title = { Text(t("support.title")) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("common.back"))
                     }
                 }
             )
@@ -68,12 +69,12 @@ fun SupportTicketScreen(
                     CircularProgressIndicator(modifier = Modifier.padding(16.dp))
                 }
                 is Resource.Error -> {
-                    Text("Error: ${state.message}", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+                    Text(t("support.error", "message" to (state.message ?: "")), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
                 }
                 is Resource.Success -> {
                     val tickets = state.data ?: emptyList()
                     if (tickets.isEmpty()) {
-                        Text("No support tickets found.", modifier = Modifier.padding(16.dp))
+                        Text(t("support.no_tickets"), modifier = Modifier.padding(16.dp))
                     } else {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(tickets) { ticket ->
@@ -88,10 +89,10 @@ fun SupportTicketScreen(
         if (showCreateDialog) {
             AlertDialog(
                 onDismissRequest = { showCreateDialog = false },
-                title = { Text("Create Support Ticket") },
+                title = { Text(t("support.create")) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Category")
+                        Text(t("support.category"))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TicketCategory.values().forEach { cat ->
                                 FilterChip(
@@ -105,7 +106,7 @@ fun SupportTicketScreen(
                         OutlinedTextField(
                             value = message,
                             onValueChange = { message = it },
-                            label = { Text("Describe your issue") },
+                            label = { Text(t("support.message")) },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 3
                         )
@@ -114,7 +115,7 @@ fun SupportTicketScreen(
                             CircularProgressIndicator()
                         }
                         if (createStatus is Resource.Error) {
-                            Text((createStatus as Resource.Error).message ?: "Error", color = MaterialTheme.colorScheme.error)
+                            Text((createStatus as Resource.Error).message ?: t("feedback.error"), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 },
@@ -133,12 +134,12 @@ fun SupportTicketScreen(
                             }
                         }
                     }) {
-                        Text("Submit")
+                        Text(t("support.submit"))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showCreateDialog = false }) {
-                        Text("Cancel")
+                        Text(t("common.cancel"))
                     }
                 }
             )
