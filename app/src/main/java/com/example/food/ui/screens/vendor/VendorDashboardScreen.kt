@@ -184,14 +184,14 @@ fun BusinessMetricsGrid(ordersState: Resource<List<com.example.food.data.model.O
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.QrCode, contentDescription = null, tint = Color(0xFFF16B24))
                         Spacer(Modifier.width(12.dp))
-                        Text("$pendingPickups order(s) awaiting QR pickup scan", color = Color.White, fontSize = 13.sp)
+                        Text(t("vendor.dashboard.pending_pickup_message", "count" to pendingPickups), color = Color.White, fontSize = 13.sp)
                     }
                     Surface(
                         color = Color(0xFFF16B24).copy(alpha = 0.15f),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            "SCAN NOW",
+                            t("vendor.dashboard.scan_now"),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             color = Color(0xFFF16B24),
                             fontSize = 10.sp,
@@ -259,9 +259,9 @@ fun PerformanceInsightCard(ordersState: Resource<List<com.example.food.data.mode
         .maxByOrNull { it.value }
 
     val insightText = if (mostPopularMeal != null) {
-        "Your \"${mostPopularMeal.key}\" is trending! It has been ordered ${mostPopularMeal.value} times. Consider increasing prep stock."
+        t("vendor.dashboard.trending_dish", "dishName" to mostPopularMeal.key, "count" to mostPopularMeal.value)
     } else {
-        "No sales data yet. Performance insights will appear automatically once you start receiving orders!"
+        t("vendor.dashboard.no_sales_data")
     }
 
     Surface(
@@ -273,7 +273,7 @@ fun PerformanceInsightCard(ordersState: Resource<List<com.example.food.data.mode
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.TrendingUp, contentDescription = null, tint = Color(0xFF4CAF50))
                 Spacer(Modifier.width(8.dp))
-                Text("Performance Insight", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(t("vendor.dashboard.performance_insight"), color = Color.White, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(16.dp))
             Text(
@@ -302,7 +302,7 @@ fun UrgentOrdersList(ordersState: Resource<List<com.example.food.data.model.Orde
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    "All caught up! No urgent orders.",
+                    t("vendor.dashboard.all_caught_up"),
                     modifier = Modifier.padding(24.dp),
                     color = Color.Gray,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -350,7 +350,10 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                 Column {
                     Text(text = order.customerName, color = Color.White, fontWeight = FontWeight.Bold)
                     Text(
-                        text = if (order.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED) "Waiting at Table ${order.dineInInfo?.tableNumber}" else "Awaiting Pickup",
+                        text = if (order.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED) 
+                            t("vendor.dashboard.waiting_at_table", "tableNumber" to (order.dineInInfo?.tableNumber ?: ""))
+                        else 
+                            t("vendor.dashboard.awaiting_pickup"),
                         color = Color.Gray,
                         fontSize = 12.sp
                     )
