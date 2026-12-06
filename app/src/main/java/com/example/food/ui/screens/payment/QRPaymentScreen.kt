@@ -1,18 +1,15 @@
 package com.example.food.ui.screens.payment
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -21,8 +18,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.ui.components.QRCodeDisplay
 import com.example.food.ui.viewmodel.OrderTrackingViewModel
 import com.example.food.core.util.Resource
-import com.example.food.data.model.PaymentStatus
 import kotlinx.coroutines.delay
+import com.example.food.localization.t
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,10 +41,10 @@ fun QRPaymentScreen(
         containerColor = Color(0xFF0F0F0F),
         topBar = {
             TopAppBar(
-                title = { Text("Scan to Pay", color = Color.White) },
+                title = { Text(t("payment.title"), color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("payment.back"), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0F0F0F))
@@ -67,12 +64,12 @@ fun QRPaymentScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Total Amount",
+                                text = t("payment.total_amount"),
                                 color = Color.Gray,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "ETB ${"%,.2f".format(150.0)}", // Mock total
+                                text = "${t("common.etb")} ${"%,.2f".format(150.0)}", // Mock total
                                 fontSize = 36.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color.White
@@ -103,7 +100,7 @@ fun QRPaymentScreen(
                             Spacer(modifier = Modifier.height(24.dp))
                             
                             Text(
-                                text = "Scan this QR with your $selectedMethod app",
+                                text = t("payment.scan_instruction", "method" to selectedMethod),
                                 color = Color.LightGray,
                                 textAlign = TextAlign.Center,
                                 fontSize = 14.sp
@@ -123,7 +120,7 @@ fun QRPaymentScreen(
                                 if (isSimulatingPayment) {
                                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                                 } else {
-                                    Text("I have paid", fontWeight = FontWeight.Bold)
+                                    Text(t("payment.paid_button"), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
