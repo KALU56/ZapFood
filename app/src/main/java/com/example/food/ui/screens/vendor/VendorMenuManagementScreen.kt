@@ -31,6 +31,7 @@ import com.example.food.data.model.OilLevel
 import com.example.food.data.model.SpiceLevel
 import com.example.food.data.model.ProteinLevel
 import kotlinx.coroutines.launch
+import com.example.food.localization.t
 
 @Composable
 fun VendorMenuManagementScreen(
@@ -48,6 +49,17 @@ fun VendorMenuManagementScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     
+    // Capture translations in Composable context
+    val errorUpdateAvailability = t("vendor.menu.update_availability_failed")
+    val errorLoading = t("vendor.menu.error_loading")
+    val noItems = t("vendor.menu.no_items")
+    val mealUpdated = t("vendor.menu.meal_updated")
+    val updateFailed = t("vendor.menu.update_failed")
+    val mealAdded = t("vendor.menu.meal_added")
+    val addFailed = t("vendor.menu.add_failed")
+    val mealDeleted = t("vendor.menu.meal_deleted")
+    val deleteFailed = t("vendor.menu.delete_failed")
+    
     LaunchedEffect(user) {
         user?.let {
             mealViewModel.updateFilters(MealFilters(vendorId = it.userId))
@@ -59,7 +71,7 @@ fun VendorMenuManagementScreen(
         containerColor = Color(0xFF0F0F0F),
         topBar = {
             TopNavBar(
-                title = "Menu Management",
+                title = t("vendor.menu.title"),
                 onBackClick = onNavigateBack
             )
         },
@@ -69,7 +81,7 @@ fun VendorMenuManagementScreen(
                 containerColor = Color(0xFFF16B24),
                 contentColor = Color.White
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Meal")
+                Icon(Icons.Default.Add, contentDescription = t("vendor.menu.add_item"))
             }
         }
     ) { padding ->
@@ -82,14 +94,14 @@ fun VendorMenuManagementScreen(
                 }
                 is Resource.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = state.message ?: "Error loading meals", color = Color.Red)
+                        Text(text = state.message ?: errorLoading, color = Color.Red)
                     }
                 }
                 is Resource.Success -> {
                     val meals = state.data ?: emptyList()
                     if (meals.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(text = "You haven't added any meals yet", color = Color.Gray)
+                            Text(text = noItems, color = Color.Gray)
                         }
                     } else {
                         LazyColumn(
@@ -104,7 +116,7 @@ fun VendorMenuManagementScreen(
                                         mealViewModel.updateMeal(meal.copy(isAvailable = isAvailable)) { result ->
                                             if (result is Resource.Error) {
                                                 scope.launch {
-                                                    snackbarHostState.showSnackbar(result.message ?: "Failed to update availability")
+                                                    snackbarHostState.showSnackbar(result.message ?: errorUpdateAvailability)
                                                 }
                                             }
                                         }
@@ -148,9 +160,9 @@ fun VendorMenuManagementScreen(
                         mealViewModel.updateMeal(updatedMeal) { result ->
                             if (result is Resource.Success) {
                                 mealToEdit = null
-                                scope.launch { snackbarHostState.showSnackbar("Meal updated successfully!") }
+                                scope.launch { snackbarHostState.showSnackbar(mealUpdated) }
                             } else if (result is Resource.Error) {
-                                scope.launch { snackbarHostState.showSnackbar(result.message ?: "Failed to update meal") }
+                                scope.launch { snackbarHostState.showSnackbar(result.message ?: updateFailed) }
                             }
                         }
                     } else {
@@ -175,9 +187,9 @@ fun VendorMenuManagementScreen(
                         mealViewModel.createMeal(vendor, newMeal) { result ->
                             if (result is Resource.Success) {
                                 showAddDialog = false
-                                scope.launch { snackbarHostState.showSnackbar("Meal added successfully!") }
+                                scope.launch { snackbarHostState.showSnackbar(mealAdded) }
                             } else if (result is Resource.Error) {
-                                scope.launch { snackbarHostState.showSnackbar(result.message ?: "Failed to add meal") }
+                                scope.launch { snackbarHostState.showSnackbar(result.message ?: addFailed) }
                             }
                         }
                     }
@@ -190,26 +202,26 @@ fun VendorMenuManagementScreen(
         AlertDialog(
             onDismissRequest = { mealToDelete = null },
             containerColor = Color(0xFF1A1A1A),
-            title = { Text("Confirm Delete", color = Color.White) },
-            text = { Text("Are you sure you want to delete '${mealToDelete!!.name}'? This action cannot be undone.", color = Color.LightGray) },
+            title = { Text(t("vendor.menu.confirm_delete"), color = Color.White) },
+            text = { Text(t("vendor.menu.delete_message", "mealName" to mealToDelete!!.name), color = Color.LightGray) },
             confirmButton = {
                 TextButton(onClick = {
                     val id = mealToDelete!!.id
                     mealToDelete = null
                     mealViewModel.deleteMeal(id) { result ->
                         if (result is Resource.Success) {
-                            scope.launch { snackbarHostState.showSnackbar("Meal deleted successfully") }
+                            scope.launch { snackbarHostState.showSnackbar(mealDeleted) }
                         } else if (result is Resource.Error) {
-                            scope.launch { snackbarHostState.showSnackbar(result.message ?: "Failed to delete meal") }
+                            scope.launch { snackbarHostState.showSnackbar(result.message ?: deleteFailed) }
                         }
                     }
                 }) {
-                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.delete"), color = Color.Red, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { mealToDelete = null }) {
-                    Text("Cancel", color = Color.Gray)
+                    Text(t("vendor.menu.cancel"), color = Color.Gray)
                 }
             }
         )
@@ -253,7 +265,7 @@ fun MealFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialMeal == null) "Add New Meal" else "Edit Meal", color = Color.White) },
+        title = { Text(if (initialMeal == null) t("vendor.menu.add_new_meal") else t("vendor.menu.edit_meal"), color = Color.White) },
         containerColor = Color(0xFF1A1A1A),
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,7 +288,7 @@ fun MealFormDialog(
                                 mealRegion = suggestion.mealRegion
                             }
                         },
-                        label = { Text("Meal Name") },
+                        label = { Text(t("vendor.menu.meal_name")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedBorderColor = Color.Gray,
@@ -286,7 +298,7 @@ fun MealFormDialog(
                     OutlinedTextField(
                         value = price,
                         onValueChange = { price = it },
-                        label = { Text("Price (in ETB)") },
+                        label = { Text(t("vendor.menu.price_etb")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedBorderColor = Color.Gray,
@@ -294,7 +306,7 @@ fun MealFormDialog(
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Category", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.category"), color = Color.LightGray, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { categoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(category.name, color = Color.White)
@@ -310,7 +322,7 @@ fun MealFormDialog(
                     }
                     
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Classification", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.classification"), color = Color.LightGray, fontWeight = FontWeight.Bold)
                     
                     Box {
                         OutlinedButton(onClick = { foodTypeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -342,19 +354,19 @@ fun MealFormDialog(
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Dietary Info", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.dietary_info"), color = Color.LightGray, fontWeight = FontWeight.Bold)
                     
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = fastingFriendly, onCheckedChange = { fastingFriendly = it })
-                        Text("Fasting Friendly", color = Color.White)
+                        Text(t("vendor.menu.fasting_friendly"), color = Color.White)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = veganFriendly, onCheckedChange = { veganFriendly = it })
-                        Text("Vegan", color = Color.White)
+                        Text(t("vendor.menu.vegan"), color = Color.White)
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Spice Level", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.spice_level"), color = Color.LightGray, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { spiceExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(spiceLevel.name, color = Color.White)
@@ -370,7 +382,7 @@ fun MealFormDialog(
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Protein Level", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.protein_level"), color = Color.LightGray, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { proteinExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(proteinLevel.name, color = Color.White)
@@ -386,7 +398,7 @@ fun MealFormDialog(
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Meal Time", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Text(t("vendor.menu.meal_time"), color = Color.LightGray, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { timeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(mealTime.name, color = Color.White)
@@ -405,7 +417,7 @@ fun MealFormDialog(
                     OutlinedTextField(
                         value = tags,
                         onValueChange = { tags = it },
-                        label = { Text("Tags (comma separated)") },
+                        label = { Text(t("vendor.menu.tags")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedBorderColor = Color.Gray,
@@ -422,12 +434,12 @@ fun MealFormDialog(
                     onConfirm(name, priceVal, category, foodType, dietType, fastingFriendly, veganFriendly, spiceLevel, proteinLevel, mealTime, tags, ingredients, mealRegion)
                 }
             ) {
-                Text(if (initialMeal == null) "Add" else "Save", color = Color(0xFFF16B24))
+                Text(if (initialMeal == null) t("vendor.menu.add") else t("vendor.menu.save"), color = Color(0xFFF16B24))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color.Gray)
+                Text(t("vendor.menu.cancel"), color = Color.Gray)
             }
         }
     )
@@ -456,7 +468,7 @@ fun VendorMealItem(
                 Text(text = meal.category, fontSize = 12.sp, color = Color(0xFFF16B24))
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (meal.isAvailable) "IN STOCK" else "OUT OF STOCK",
+                    text = if (meal.isAvailable) t("vendor.menu.in_stock") else t("vendor.menu.out_of_stock"),
                     color = if (meal.isAvailable) Color(0xFF4CAF50) else Color.Red,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -486,7 +498,7 @@ fun VendorMealItem(
                 IconButton(onClick = onEdit) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit Meal",
+                        contentDescription = t("vendor.menu.edit_item"),
                         tint = Color.Blue.copy(alpha = 0.8f)
                     )
                 }
@@ -494,7 +506,7 @@ fun VendorMealItem(
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete Meal",
+                        contentDescription = t("vendor.menu.delete_item"),
                         tint = Color.Red.copy(alpha = 0.8f)
                     )
                 }
