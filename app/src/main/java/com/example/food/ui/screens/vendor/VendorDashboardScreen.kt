@@ -24,6 +24,7 @@ import com.example.food.ui.viewmodel.UserViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.core.util.Resource
 import com.example.food.ui.components.TopNavBar
+import com.example.food.localization.t
 
 @Composable
 fun VendorDashboardScreen(
@@ -62,7 +63,7 @@ fun VendorDashboardScreen(
         topBar = {
             Column(modifier = Modifier.background(Color(0xFF1A1A1A))) {
                 TopNavBar(
-                    title = vendor?.businessName ?: "Command Center",
+                    title = vendor?.businessName ?: t("vendor.dashboard.title"),
                     actions = {
                         Switch(
                             checked = isStoreOpen,
@@ -74,7 +75,7 @@ fun VendorDashboardScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (isStoreOpen) "OPEN" else "CLOSED",
+                            text = if (isStoreOpen) t("vendor.dashboard.open") else t("vendor.dashboard.closed"),
                             color = if (isStoreOpen) Color(0xFF4CAF50) else Color.Red,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -91,7 +92,7 @@ fun VendorDashboardScreen(
                 contentColor = Color.White,
                 shape = CircleShape
             ) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Pickup")
+                Icon(Icons.Default.QrCodeScanner, contentDescription = t("vendor.dashboard.scan_pickup"))
             }
         }
     ) { padding ->
@@ -109,16 +110,16 @@ fun VendorDashboardScreen(
 
             // Quick Actions
             item {
-                Text("Quick Actions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(t("vendor.dashboard.quick_actions"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    QuickActionCard("Add Meal", Icons.Default.Add, Color(0xFFF16B24), Modifier.weight(1f), onNavigateToAddMeal)
-                    QuickActionCard("Update Stock", Icons.Default.Inventory, Color(0xFF2196F3), Modifier.weight(1f), onNavigateToAddMeal)
+                    QuickActionCard(t("vendor.dashboard.add_meal"), Icons.Default.Add, Color(0xFFF16B24), Modifier.weight(1f), onNavigateToAddMeal)
+                    QuickActionCard(t("vendor.dashboard.update_stock"), Icons.Default.Inventory, Color(0xFF2196F3), Modifier.weight(1f), onNavigateToAddMeal)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    QuickActionCard("Menu QR", Icons.Default.QrCode, Color(0xFF9C27B0), Modifier.weight(1f), onNavigateToMenuQR)
-                    QuickActionCard("Reviews & Feedback", Icons.Default.Star, Color(0xFFFFB300), Modifier.weight(1f), onNavigateToFeedback)
+                    QuickActionCard(t("vendor.dashboard.menu_qr"), Icons.Default.QrCode, Color(0xFF9C27B0), Modifier.weight(1f), onNavigateToMenuQR)
+                    QuickActionCard(t("vendor.dashboard.reviews_feedback"), Icons.Default.Star, Color(0xFFFFB300), Modifier.weight(1f), onNavigateToFeedback)
                 }
             }
 
@@ -153,14 +154,14 @@ fun BusinessMetricsGrid(ordersState: Resource<List<com.example.food.data.model.O
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             MetricCard(
-                title = "Active Orders",
+                title = t("vendor.dashboard.active_orders"),
                 value = activeOrders.toString(),
                 icon = Icons.Default.Assignment,
                 color = Color(0xFFF16B24),
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
-                title = "Today's Revenue",
+                title = t("vendor.dashboard.today_revenue"),
                 value = "ETB ${"%,.0f".format(todayRevenue)}",
                 icon = Icons.Default.Payments,
                 color = Color(0xFF4CAF50),
@@ -291,7 +292,7 @@ fun UrgentOrdersList(ordersState: Resource<List<com.example.food.data.model.Orde
     } ?: emptyList()
 
     Column {
-        Text("Urgent Attention", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(t("vendor.dashboard.urgent_orders"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         
         if (orders.isEmpty()) {
