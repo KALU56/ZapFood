@@ -24,22 +24,24 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (data.length === 0) {
     return (
-      <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-10 text-center">
-        <p className="text-sm text-[#6B7280]">{emptyMessage}</p>
+      <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl p-10 text-center">
+        <p className="text-sm text-zinc-500 dark:text-[#6B7280]">
+          {emptyMessage}
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#111318] border border-[#1E222B] rounded-xl overflow-hidden">
+    <div className="bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl overflow-hidden shadow-xs dark:shadow-none">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[#1E222B] bg-[#0D0F14]">
+            <tr className="border-b border-zinc-200 dark:border-[#1E222B] bg-zinc-50 dark:bg-[#0D0F14]">
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-[11px] font-mono uppercase tracking-wider text-[#6B7280] font-medium ${
+                  className={`px-4 py-3 text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-[#6B7280] font-medium ${
                     col.align === "right" ? "text-right" : "text-left"
                   }`}
                 >
@@ -48,21 +50,21 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1E222B]">
+          <tbody className="divide-y divide-zinc-200 dark:divide-[#1E222B]">
             {data.map((row) => (
               <tr
                 key={keyExtractor(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={
                   onRowClick
-                    ? "hover:bg-[#161920] cursor-pointer transition-colors"
-                    : "hover:bg-[#14171D] transition-colors"
+                    ? "hover:bg-zinc-50 dark:hover:bg-[#161920] cursor-pointer transition-colors"
+                    : "hover:bg-zinc-50/70 dark:hover:bg-[#14171D] transition-colors"
                 }
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3 text-[13px] text-[#E5E7EB] ${
+                    className={`px-4 py-3 text-[13px] text-zinc-800 dark:text-[#E5E7EB] ${
                       col.align === "right" ? "text-right" : "text-left"
                     }`}
                   >
