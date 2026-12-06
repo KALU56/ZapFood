@@ -36,6 +36,7 @@ import com.example.food.domain.usecase.ContextAwareRecommendationEngine
 import com.example.food.domain.usecase.EthiopianBehaviorIntelligence
 import com.example.food.domain.usecase.RecommendationResult
 import com.example.food.domain.usecase.UserInteractionTracker
+import com.example.food.localization.t
 import com.example.food.ui.components.onboarding.FeatureDiscoveryHint
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.MealViewModel
@@ -85,10 +86,11 @@ fun MenuScreen(
 
     // Tabs
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Smart Picks", "Saved Picks")
+    val tabs = listOf(t("menu.smart_picks"), t("menu.saved_picks"))
 
     // Filter Category Chip State
-    var selectedFilterCategory by remember { mutableStateOf("All Picks") }
+    val allPicksText = t("menu.all_picks")
+    var selectedFilterCategory by remember { mutableStateOf(allPicksText) }
 
     // Meal and Bookmarks States
     val mealsResource by mealViewModel.mealsState.collectAsState()
@@ -120,13 +122,13 @@ fun MenuScreen(
         ) {
             Column {
                 Text(
-                    text = "Discover Hub",
+                    text = t("menu.discover_hub"),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
                 Text(
-                    text = "Habesha Personalized Intelligence",
+                    text = t("menu.personalized_intelligence"),
                     fontSize = 12.sp,
                     color = Color(0xFFF16B24),
                     fontWeight = FontWeight.Bold
@@ -141,7 +143,7 @@ fun MenuScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Settings,
-                    contentDescription = "Preferences",
+                    contentDescription = t("menu.preferences"),
                     tint = Color(0xFFF16B24)
                 )
             }
@@ -295,6 +297,15 @@ fun SmartPicksTabContent(
         offlineMeals.map { RecommendationResult(it, 10.0, "Saved Offline Discovery Feed") }
     }
 
+    // Translate filter category strings outside LazyColumn for use in filter lambda
+    val fastingPicksKey = t("menu.fasting_picks")
+    val spicyFoodsKey = t("menu.spicy_foods")
+    val traditionalKey = t("menu.traditional")
+    val budgetMealsKey = t("menu.budget_meals")
+    val veganChoicesKey = t("menu.vegan_choices")
+    val meatLoversKey = t("menu.meat_lovers")
+    val coffeeTimeKey = t("menu.coffee_time")
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 80.dp)
@@ -329,13 +340,13 @@ fun SmartPicksTabContent(
         val filteredList = finalResults.filter { result ->
             val meal = result.meal
             when (selectedFilterCategory) {
-                "Fasting Picks" -> meal.fastingFriendly || meal.veganFriendly || meal.isFastingMeal()
-                "Spicy Foods" -> meal.spiceLevel == SpiceLevel.SPICY || meal.spiceLevel == SpiceLevel.VERY_SPICY
-                "Traditional" -> meal.cuisineType == CuisineType.ETHIOPIAN || meal.traditionalCategory.isNotEmpty()
-                "Budget Meals" -> meal.price < 200.0
-                "Vegan Choices" -> meal.veganFriendly || meal.isVeganMeal()
-                "Meat Lovers" -> meal.isMeatMeal()
-                "Coffee Time" -> meal.name.contains("coffee", ignoreCase = true) || meal.category.contains("breakfast", ignoreCase = true)
+                fastingPicksKey -> meal.fastingFriendly || meal.veganFriendly || meal.isFastingMeal()
+                spicyFoodsKey -> meal.spiceLevel == SpiceLevel.SPICY || meal.spiceLevel == SpiceLevel.VERY_SPICY
+                traditionalKey -> meal.cuisineType == CuisineType.ETHIOPIAN || meal.traditionalCategory.isNotEmpty()
+                budgetMealsKey -> meal.price < 200.0
+                veganChoicesKey -> meal.veganFriendly || meal.isVeganMeal()
+                meatLoversKey -> meal.isMeatMeal()
+                coffeeTimeKey -> meal.name.contains("coffee", ignoreCase = true) || meal.category.contains("breakfast", ignoreCase = true)
                 else -> true
             }
         }
@@ -405,19 +416,19 @@ fun SavedPicksTabContent(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     imageVector = Icons.Default.FavoriteBorder,
-                    contentDescription = "No Saved Picks",
+                    contentDescription = t("menu.no_saved_picks"),
                     tint = Color.Gray,
                     modifier = Modifier.size(64.dp)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Your Saved Habesha Picks",
+                    text = t("menu.no_saved_picks"),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Text(
-                    text = "Tap the bookmark icon on recommended meals to save them here for one-click reordering.",
+                    text = t("menu.no_saved_subtitle"),
                     fontSize = 12.sp,
                     color = Color.Gray,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
@@ -432,7 +443,7 @@ fun SavedPicksTabContent(
         ) {
             items(savedMeals) { meal ->
                 SmartMealRecommendationCard(
-                    result = RecommendationResult(meal, 10.0, "Saved Bookmark"),
+                    result = RecommendationResult(meal, 10.0, t("menu.saved_bookmark")),
                     isSaved = true,
                     onSaveToggle = { onUnsave(meal.id) },
                     onClick = { onNavigateToMeal(meal.id) },
@@ -457,9 +468,9 @@ fun SmartRecommendationHeroCard(
     val hour = calendar.get(Calendar.HOUR_OF_DAY)
     
     val timeGreeting = when (hour) {
-        in 5..11 -> "Good Morning"
-        in 12..16 -> "Good Afternoon"
-        else -> "Good Evening"
+        in 5..11 -> t("menu.good_morning")
+        in 12..16 -> t("menu.good_afternoon")
+        else -> t("menu.good_evening")
     }
 
     Surface(
@@ -502,14 +513,14 @@ fun CompactPreferenceCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Taste Profile Active",
+                    text = t("menu.taste_profile_active"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "🌶️ Spice: ${preferences.spicePreference.name.lowercase().replaceFirstChar { it.uppercase() }}  •  💰 Budget: ${preferences.budgetPreference}  •  🌱 Fasting: ${if (preferences.fastingMode) "ON" else "OFF"}",
+                    text = "🌶️ ${t("menu.spice")}: ${preferences.spicePreference.name.lowercase().replaceFirstChar { it.uppercase() }}  •  💰 ${t("menu.budget")}: ${preferences.budgetPreference}  •  🌱 ${t("menu.fasting")}: ${if (preferences.fastingMode) t("menu.on") else t("menu.off")}",
                     fontSize = 12.sp,
                     color = Color.LightGray
                 )
@@ -522,7 +533,7 @@ fun CompactPreferenceCard(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 modifier = Modifier.height(32.dp)
             ) {
-                Text("Edit", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(t("menu.edit"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -535,11 +546,21 @@ fun SmartCategoryChipRow(
     onSelectedChange: (String) -> Unit,
     isFastingDay: Boolean
 ) {
-    val items = remember(isFastingDay) {
+    // Translate filter items outside of remember to avoid Composable context error
+    val fastingPicksText = t("menu.fasting_picks")
+    val veganChoicesText = t("menu.vegan_choices")
+    val budgetMealsText = t("menu.budget_meals")
+    val traditionalText = t("menu.traditional")
+    val spicyFoodsText = t("menu.spicy_foods")
+    val allPicksText = t("menu.all_picks")
+    val meatLoversText = t("menu.meat_lovers")
+    val coffeeTimeText = t("menu.coffee_time")
+    
+    val items = remember(isFastingDay, fastingPicksText, veganChoicesText, budgetMealsText, traditionalText, spicyFoodsText, allPicksText, meatLoversText, coffeeTimeText) {
         if (isFastingDay) {
-            listOf("Fasting Picks", "Vegan Choices", "Budget Meals", "Traditional", "Spicy Foods", "All Picks")
+            listOf(fastingPicksText, veganChoicesText, budgetMealsText, traditionalText, spicyFoodsText, allPicksText)
         } else {
-            listOf("All Picks", "Traditional", "Spicy Foods", "Budget Meals", "Vegan Choices", "Meat Lovers", "Coffee Time")
+            listOf(allPicksText, traditionalText, spicyFoodsText, budgetMealsText, veganChoicesText, meatLoversText, coffeeTimeText)
         }
     }
 
@@ -609,7 +630,7 @@ fun SmartMealRecommendationCard(
                             .background(Brush.verticalGradient(listOf(Color(0xFF2A2A2A), Color(0xFF1A1A1A)))),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("🍲 ZAPFOOD Delicacy", color = Color.Gray, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(t("menu.zapfood_delicacy"), color = Color.Gray, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -645,7 +666,7 @@ fun SmartMealRecommendationCard(
                     ) {
                         Icon(
                             imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = "Save pick",
+                            contentDescription = t("menu.save_pick"),
                             tint = if (isSaved) Color(0xFFF16B24) else Color.White,
                             modifier = Modifier.size(18.dp)
                         )
@@ -661,7 +682,7 @@ fun SmartMealRecommendationCard(
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "${meal.price.toInt()} ETB",
+                        text = "${meal.price.toInt()} ${t("common.etb")}",
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp
@@ -691,7 +712,7 @@ fun SmartMealRecommendationCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Star,
-                            contentDescription = "Rating",
+                            contentDescription = t("menu.rating"),
                             tint = Color(0xFFFFB300),
                             modifier = Modifier.size(16.dp)
                         )
@@ -708,7 +729,7 @@ fun SmartMealRecommendationCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "by ${if (meal.businessName.isNotEmpty()) meal.businessName else "Addis Habesha Kitchen"}",
+                    text = t("menu.by_vendor", "vendor" to (if (meal.businessName.isNotEmpty()) meal.businessName else t("menu.default_vendor"))),
                     color = Color.Gray,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -739,13 +760,13 @@ fun SmartMealRecommendationCard(
                     // Small indicators
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "🛵 15-25 min",
+                            text = t("menu.delivery_time"),
                             fontSize = 11.sp,
                             color = Color.LightGray,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = if (meal.fastingFriendly) "🌱 Fasting" else "🥩 Non-Fasting",
+                            text = if (meal.fastingFriendly) t("menu.fasting_label") else t("menu.non_fasting_label"),
                             fontSize = 11.sp,
                             color = if (meal.fastingFriendly) Color(0xFF4CAF50) else Color(0xFFE91E63),
                             fontWeight = FontWeight.Bold
@@ -767,7 +788,7 @@ fun SmartMealRecommendationCard(
                         modifier = Modifier.height(32.dp)
                     ) {
                         Text(
-                            text = if (isAdded) "Added! ⚡" else "Quick Order ⚡",
+                            text = if (isAdded) t("menu.added") else t("menu.quick_order"),
                             color = Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -797,7 +818,7 @@ fun ColdStartFallbackView(
             .padding(16.dp)
     ) {
         Text(
-            text = "Trending Tonight in Addis Ababa 🔥",
+            text = t("menu.trending_tonight"),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -806,7 +827,7 @@ fun ColdStartFallbackView(
 
         trending.forEach { meal ->
             SmartMealRecommendationCard(
-                result = RecommendationResult(meal, 10.0, "Addis Ababa Hot Item"),
+                result = RecommendationResult(meal, 10.0, t("menu.trending_tonight")),
                 isSaved = savedMealIds.contains(meal.id),
                 onSaveToggle = { onSaveToggle(meal.id) },
                 onClick = { onNavigateToMeal(meal.id) },
