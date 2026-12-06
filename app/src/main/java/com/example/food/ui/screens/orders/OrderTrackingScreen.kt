@@ -31,6 +31,7 @@ import com.example.food.ui.viewmodel.OrderTrackingViewModel
 import com.example.food.ui.components.QRCodeDisplay
 import java.text.SimpleDateFormat
 import java.util.*
+import com.example.food.localization.t
 
 @Composable
 fun OrderTrackingScreen(
@@ -50,6 +51,13 @@ fun OrderTrackingScreen(
 
     // LEVEL 2 TEST — Real local notification trigger
     val context = androidx.compose.ui.platform.LocalContext.current
+    
+    // Translate notification strings outside LaunchedEffect
+    val notifAcceptedTitle = t("tracking.notification.accepted")
+    val notifAcceptedMsg = t("tracking.notification.accepted_msg")
+    val notifPreparingTitle = t("tracking.notification.preparing")
+    val notifPreparingMsg = t("tracking.notification.preparing_msg")
+    
     LaunchedEffect(timelineResource) {
         val resource = timelineResource
         if (resource is Resource.Success) {
@@ -61,8 +69,8 @@ fun OrderTrackingScreen(
                             com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
                                 context,
                                 uid,
-                                "Order Accepted ✓",
-                                "Your order is being prepared!"
+                                notifAcceptedTitle,
+                                notifAcceptedMsg
                             )
                         }
                     }
@@ -71,8 +79,8 @@ fun OrderTrackingScreen(
                             com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
                                 context,
                                 uid,
-                                "Preparing Your Meal 🍳",
-                                "The chef has started cooking your order."
+                                notifPreparingTitle,
+                                notifPreparingMsg
                             )
                         }
                     }
@@ -85,7 +93,7 @@ fun OrderTrackingScreen(
     Scaffold(
         containerColor = Color(0xFF0F0F0F),
         topBar = {
-            TopNavBar(title = "Track Order", onBackClick = onNavigateBack)
+            TopNavBar(title = t("tracking.title"), onBackClick = onNavigateBack)
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
@@ -97,7 +105,7 @@ fun OrderTrackingScreen(
                 }
                 is Resource.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = resource.message ?: "Failed to load tracking data", color = Color.Red)
+                        Text(text = resource.message ?: t("tracking.error"), color = Color.Red)
                     }
                 }
                 is Resource.Success -> {
@@ -110,7 +118,7 @@ fun OrderTrackingScreen(
                             
                             if (showNotifyTooltip && !hasNotifyPermission) {
                                 com.example.food.ui.components.onboarding.ContextualTooltip(
-                                    text = "Enable notifications to track your delivery in real-time!",
+                                    text = t("tracking.notify_permission"),
                                     isVisible = true,
                                     onDismiss = { showNotifyTooltip = false },
                                     modifier = Modifier.padding(16.dp)
@@ -176,7 +184,7 @@ fun OrderTrackingContent(
 
         // Vertical Timeline
         Text(
-            text = "Order Journey",
+            text = t("tracking.order_journey"),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -194,7 +202,7 @@ fun OrderTrackingContent(
                         color = Color(0xFF1A1A1A)
                     ) {
                         Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Arrived at the Hotel?", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(t("tracking.dine_in.arrived_question"), color = Color.White, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
                             Button(
                                 onClick = onNavigateToTableScan,
@@ -203,7 +211,7 @@ fun OrderTrackingContent(
                             ) {
                                 Icon(Icons.Default.QrCodeScanner, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Scan Table QR to Start")
+                                Text(t("tracking.dine_in.scan_table"))
                             }
                         }
                     }
@@ -215,14 +223,14 @@ fun OrderTrackingContent(
                         color = Color(0xFF1A1A1A)
                     ) {
                         Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Enjoy your meal!", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(t("tracking.dine_in.enjoy_meal"), color = Color.White, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
                             Button(
                                 onClick = onSettleBill,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
                             ) {
-                                Text("Settle Bill & Leave")
+                                Text(t("tracking.dine_in.settle_bill"))
                             }
                         }
                     }
@@ -251,18 +259,18 @@ fun OrderTrackingContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.VerifiedUser, contentDescription = "Paid", tint = Color(0xFF4CAF50), modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.VerifiedUser, contentDescription = t("tracking.takeaway.paid"), tint = Color(0xFF4CAF50), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("PAID", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                            Text(t("tracking.takeaway.paid"), color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
                         }
                         IconButton(onClick = onRefresh) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.Gray)
+                            Icon(Icons.Default.Refresh, contentDescription = t("tracking.takeaway.refresh"), tint = Color.Gray)
                         }
                     }
                     
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Present this secure code at pickup",
+                        text = t("tracking.takeaway.present_code"),
                         color = Color.LightGray,
                         fontSize = 14.sp
                     )
@@ -287,7 +295,7 @@ fun OrderTrackingContent(
                             ) {
                                 Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("View Full Screen QR")
+                                Text(t("tracking.takeaway.view_qr"))
                             }
                         }
                     }
@@ -295,7 +303,7 @@ fun OrderTrackingContent(
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Text(
-                        text = "Token: ${timeline.pickupToken}",
+                        text = t("tracking.takeaway.token", "token" to timeline.pickupToken),
                         color = Color(0xFFF16B24),
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp,
@@ -327,10 +335,10 @@ fun OrderTrackingContent(
 @Composable
 fun TrackingHeaderCard(timeline: OrderTimeline) {
     val headerTitle = when (timeline.orderType) {
-        com.example.food.data.model.OrderType.DELIVERY -> "Estimated Delivery"
-        com.example.food.data.model.OrderType.TAKEAWAY -> "Estimated Pickup"
-        com.example.food.data.model.OrderType.DINE_IN -> "Estimated Service"
-        else -> "Estimated Time"
+        com.example.food.data.model.OrderType.DELIVERY -> t("tracking.estimated_delivery")
+        com.example.food.data.model.OrderType.TAKEAWAY -> t("tracking.estimated_pickup")
+        com.example.food.data.model.OrderType.DINE_IN -> t("tracking.estimated_service")
+        else -> t("tracking.estimated_time")
     }
     
     val headerIcon = when (timeline.orderType) {
@@ -353,7 +361,7 @@ fun TrackingHeaderCard(timeline: OrderTimeline) {
             Column {
                 Text(text = headerTitle, fontSize = 12.sp, color = Color.Gray)
                 Text(
-                    text = if (timeline.currentStatus == OrderStatus.DELIVERED) "Arrived!" else "25 - 35 mins",
+                    text = if (timeline.currentStatus == OrderStatus.DELIVERED) t("tracking.arrived") else t("tracking.time_range"),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White
@@ -410,8 +418,8 @@ fun HorizontalProgressIndicator(currentIndex: Int, totalSteps: Int) {
         Spacer(modifier = Modifier.height(8.dp))
         
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = "Order Placed", fontSize = 10.sp, color = Color.Gray)
-            Text(text = "Enjoy!", fontSize = 10.sp, color = Color.Gray)
+            Text(text = t("tracking.order_placed"), fontSize = 10.sp, color = Color.Gray)
+            Text(text = t("tracking.enjoy"), fontSize = 10.sp, color = Color.Gray)
         }
     }
 }
@@ -491,13 +499,29 @@ fun TimelineItem(
                 val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(history.timestamp))
                 Text(text = time, fontSize = 12.sp, color = Color.Gray)
             } else if (isCurrent) {
-                Text(text = "In progress...", fontSize = 12.sp, color = Color(0xFFF16B24))
+                Text(text = t("tracking.in_progress"), fontSize = 12.sp, color = Color(0xFFF16B24))
             }
         }
     }
 }
 
+@Composable
 private fun formatStatusName(status: OrderStatus): String {
-    return status.name.replace("_", " ").lowercase()
-        .replaceFirstChar { it.uppercase() }
+    return when (status) {
+        OrderStatus.INITIATED -> t("orders.status.initiated")
+        OrderStatus.PAYMENT_PENDING -> t("orders.status.payment_pending")
+        OrderStatus.PAYMENT_PROCESSING -> t("orders.status.payment_processing")
+        OrderStatus.PAID -> t("orders.status.paid")
+        OrderStatus.SENT_TO_VENDOR -> t("orders.status.sent_to_vendor")
+        OrderStatus.PENDING -> t("orders.status.pending")
+        OrderStatus.ACCEPTED -> t("orders.status.accepted")
+        OrderStatus.PREPARING -> t("orders.status.preparing")
+        OrderStatus.READY -> t("orders.status.ready")
+        OrderStatus.ON_THE_WAY -> t("orders.status.on_the_way")
+        OrderStatus.DELIVERED -> t("orders.status.delivered")
+        OrderStatus.COMPLETED -> t("orders.status.completed")
+        OrderStatus.CANCELLED -> t("orders.status.cancelled")
+        OrderStatus.BOOKED -> t("orders.status.booked")
+        OrderStatus.ARRIVED -> t("orders.status.arrived")
+    }
 }
