@@ -1,0 +1,405 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import {
+  MapPin,
+  FileText,
+  ExternalLink,
+  X,
+  Check,
+  Ban,
+  Flag,
+  Info,
+} from "lucide-react";
+import { Layout } from "@/components/Layout";
+import { StatusBadge } from "@/components/StatusBadge";
+import {
+  getVendorApplications,
+  updateVendorStatus,
+  logAdminActivity,
+} from "@/services/adminService";
+import { useAuth } from "@/hooks/useAuth";
+import type { VendorAction, VendorApplication } from "@/types/admin";
+
+export default function VendorsPage() {
+  const { user: adminUser } = useAuth();
+  const [applications, setApplications] = useState<VendorApplication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<VendorApplication | null>(null);
+  const [activeDoc, setActiveDoc] = useState<{
+    title: string;
+    url: string;
+  } | null>(null);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await getVendorApplications();
+      setApplications(list);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load vendors."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const handleAction = async (userId: string, action: VendorAction) => {
+    setProcessingId(userId);
+    setError(null);
+    try {
+      await updateVendorStatus(userId, action);
+      await logAdminActivity(
+        adminUser?.userId || "admin",
+        `Vendor ${action}`,
+        `Updated vendor ${userId} with action ${action}`
+      );
+      await load();
+      if (selected?.user.userId === userId) {
+        setSelected(null);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update vendor status."
+      );
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  return (
+    <Layout
+      title="Vendor Management"
+      subtitle="Review applications, inspect verification documents, and moderate stores"
+    >
+      {error && (
+        <div className="mb-4 px-4 py-3 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/25 text-xs text-[#FCA5A5]">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="h-44 bg-[#111318] border border-[#1E222B] rounded-xl animate-pulse"
+            />
+          ))}
+        </div>
+      ) : applications.length === 0 ? (
+        <div className="bg-[#111318] border border-[#1E222B] rounded-xl p-10 text-center">
+          <p className="text-sm text-[#6B7280]">
+            No vendor applications found.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {applications.map((app) => {
+            const vendor = app.vendor;
+            const status = vendor?.verificationStatus || "PENDING_REVIEW";
+            const busy = processingId === app.user.userId;
+
+            return (
+              <div
+                key={app.user.userId}
+                className="bg-[#111318] border border-[#1E222B] hover:border-[#2C3240] rounded-xl p-5 flex flex-col justify-between gap-4 transition-colors"
+              >
+                <div
+                  onClick={() => vendor && setSelected(app)}
+                  className={vendor ? "cursor-pointer" : ""}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-white">
+                        {vendor?.businessName ||
+                          app.user.displayName ||
+                          "Unnamed Vendor"}
+                      </h3>
+                      <p className="text-xs text-[#6B7280] mt-0.5">
+                        Owner: {app.user.displayName || app.user.email}
+                      </p>
+                    </div>
+                    <StatusBadge label={status} />
+                  </div>
+
+                  {vendor ? (
+                    <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#1E222B] text-xs">
+                      <div>
+                        <p className="text-[#6B7280]">Business Phone</p>
+                        <p className="text-[#E5E7EB] font-mono mt-0.5">
+                          {vendor.phoneNumber || "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[#6B7280]">Tax ID</p>
+                        <p className="text-[#E5E7EB] font-mono mt-0.5">
+                          {vendor.verificationInfo?.taxId || "N/A"}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#6B7280] mt-3">
+                      Vendor profile document not submitted yet.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  {(status === "PENDING_REVIEW" ||
+                    status === "PENDING" ||
+                    status === "REJECTED") && (
+                    <button
+                      disabled={busy}
+                      onClick={() => handleAction(app.user.userId, "APPROVE")}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Approve
+                    </button>
+                  )}
+
+                  {(status === "PENDING_REVIEW" ||
+                    status === "PENDING" ||
+                    status === "VERIFYING") && (
+                    <button
+                      disabled={busy}
+                      onClick={() => handleAction(app.user.userId, "REJECT")}
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-[#EF4444]/40 text-[#F87171] hover:bg-[#EF4444]/10 text-xs font-medium disabled:opacity-50 cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  )}
+
+                  {(status === "ACTIVE" ||
+                    status === "APPROVED" ||
+                    status === "VERIFIED") && (
+                    <button
+                      disabled={busy}
+                      onClick={() => handleAction(app.user.userId, "SUSPEND")}
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-[#EF4444]/40 text-[#F87171] hover:bg-[#EF4444]/10 text-xs font-medium disabled:opacity-50 cursor-pointer"
+                    >
+                      Suspend
+                    </button>
+                  )}
+
+                  {vendor && (
+                    <button
+                      onClick={() => setSelected(app)}
+                      className="px-3 py-1.5 rounded-lg border border-[#232732] text-[#9CA3AF] hover:text-white text-xs font-medium cursor-pointer"
+                    >
+                      Inspect
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Vendor Detail Drawer / Modal */}
+      {selected?.vendor && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#111318] border border-[#232732] rounded-xl p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-lg font-semibold text-white">
+                    {selected.vendor.businessName}
+                  </h2>
+                  <StatusBadge label={selected.vendor.verificationStatus} />
+                </div>
+                <p className="text-xs text-[#9CA3AF] mt-1">
+                  {selected.user.email} · {selected.vendor.phoneNumber}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelected(null)}
+                className="p-1.5 rounded-lg border border-[#232732] text-[#9CA3AF] hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Geotag */}
+            <div className="bg-[#0D0F14] border border-[#1E222B] rounded-lg p-4">
+              <p className="text-xs font-medium text-[#9CA3AF] mb-2">
+                Geotag Coordinates
+              </p>
+              {(() => {
+                const lat = selected.vendor.latitude ?? 9.03;
+                const lng = selected.vendor.longitude ?? 38.74;
+                return (
+                  <a
+                    href={`https://maps.google.com/?q=${lat},${lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 text-sm text-[#F25C05] hover:underline"
+                  >
+                    <MapPin className="h-4 w-4" />
+                    <span className="font-mono">
+                      {lat}, {lng}
+                    </span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                );
+              })()}
+            </div>
+
+            {/* Documents */}
+            <div className="bg-[#0D0F14] border border-[#1E222B] rounded-lg p-4 space-y-2.5">
+              <p className="text-xs font-medium text-[#9CA3AF]">
+                Verification Documents
+              </p>
+              {[
+                {
+                  title: "Business License",
+                  url: selected.vendor.verificationInfo?.businessLicenseUrl,
+                },
+                {
+                  title: "Sanitation Certificate",
+                  url: selected.vendor.verificationInfo
+                    ?.sanitationCertificateUrl,
+                },
+                {
+                  title: "National ID / Passport",
+                  url: selected.vendor.verificationInfo?.nationalIdUrl,
+                },
+              ].map((docItem) => (
+                <div
+                  key={docItem.title}
+                  className="flex items-center justify-between py-2 border-b last:border-0 border-[#1E222B]"
+                >
+                  <div className="flex items-center gap-2 text-sm text-white">
+                    <FileText className="h-4 w-4 text-[#6B7280]" />
+                    <span>{docItem.title}</span>
+                  </div>
+                  {docItem.url ? (
+                    <button
+                      onClick={() =>
+                        setActiveDoc({
+                          title: docItem.title,
+                          url: docItem.url!,
+                        })
+                      }
+                      className="text-xs text-[#F25C05] hover:underline cursor-pointer"
+                    >
+                      Preview
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[#6B7280]">Not uploaded</span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Financial & Payout */}
+            <div className="bg-[#0D0F14] border border-[#1E222B] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <p className="text-[#6B7280]">Payout Account Holder</p>
+                <p className="text-white mt-0.5">
+                  {selected.vendor.verificationInfo?.payoutAccountName || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B7280]">Bank Account Info</p>
+                <p className="text-white font-mono mt-0.5">
+                  {selected.vendor.verificationInfo?.bankAccountInfo || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B7280]">Mobile Money Number</p>
+                <p className="text-white font-mono mt-0.5">
+                  {selected.vendor.verificationInfo?.mobileMoneyNumber || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#6B7280]">Tax ID / TIN</p>
+                <p className="text-white font-mono mt-0.5">
+                  {selected.vendor.verificationInfo?.taxId || "N/A"}
+                </p>
+              </div>
+            </div>
+
+            {/* Moderation Panel */}
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-[#1E222B]">
+              <button
+                onClick={() => handleAction(selected.user.userId, "APPROVE")}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#22C55E] hover:bg-[#16A34A] text-white text-xs font-medium cursor-pointer"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Approve
+              </button>
+              <button
+                onClick={() => handleAction(selected.user.userId, "REJECT")}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#EF4444]/40 text-[#F87171] hover:bg-[#EF4444]/10 text-xs font-medium cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                Reject
+              </button>
+              <button
+                onClick={() => handleAction(selected.user.userId, "SUSPEND")}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#EF4444]/40 text-[#F87171] hover:bg-[#EF4444]/10 text-xs font-medium cursor-pointer"
+              >
+                <Ban className="h-3.5 w-3.5" />
+                Suspend
+              </button>
+              <button
+                onClick={() =>
+                  handleAction(selected.user.userId, "REQUEST_INFO")
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#232732] text-[#E5E7EB] hover:bg-[#181B22] text-xs font-medium cursor-pointer"
+              >
+                <Info className="h-3.5 w-3.5" />
+                Request Info
+              </button>
+              <button
+                onClick={() => handleAction(selected.user.userId, "FLAG")}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#F59E0B]/40 text-[#FBBF24] hover:bg-[#F59E0B]/10 text-xs font-medium cursor-pointer"
+              >
+                <Flag className="h-3.5 w-3.5" />
+                Flag
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Document Viewer Modal */}
+      {activeDoc && (
+        <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl bg-[#111318] border border-[#232732] rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">
+                {activeDoc.title}
+              </h3>
+              <button
+                onClick={() => setActiveDoc(null)}
+                className="p-1 rounded-md text-[#9CA3AF] hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="bg-[#090A0D] rounded-lg p-2 flex items-center justify-center max-h-[70vh] overflow-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activeDoc.url}
+                alt={activeDoc.title}
+                className="max-h-[65vh] object-contain rounded"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
