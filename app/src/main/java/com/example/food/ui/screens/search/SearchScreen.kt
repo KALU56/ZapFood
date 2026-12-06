@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.food.localization.t
 import com.example.food.ui.components.CustomTextField
 import com.example.food.data.model.Meal
 import java.util.UUID
@@ -87,12 +88,12 @@ fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onNavigateBack) {
-                Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(imageVector = Icons.Default.ArrowBack, contentDescription = t("search.back"), tint = Color.White)
             }
             CustomTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Search meals...",
+                placeholder = t("search.meals"),
                 leadingIcon = Icons.Default.Search,
                 modifier = Modifier.weight(1f)
             )
@@ -109,7 +110,7 @@ fun SearchScreen(
             if (filteredItems.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = "No results found", color = Color.Gray)
+                        Text(text = t("search.no_results"), color = Color.Gray)
                     }
                 }
             }
@@ -144,7 +145,7 @@ fun MealSearchItem(meal: Meal, onClick: () -> Unit) {
                 Text(text = meal.businessName, fontSize = 12.sp, color = Color.Gray)
             }
             Text(
-                text = "ETB ${"%,.0f".format(meal.price)}",
+                text = t("common.etb") + " ${"%,.0f".format(meal.price)}",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
