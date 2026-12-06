@@ -24,6 +24,7 @@ import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import java.text.SimpleDateFormat
 import java.util.*
+import com.example.food.localization.t
 
 @Composable
 fun VendorOrdersScreen(
@@ -34,7 +35,14 @@ fun VendorOrdersScreen(
     val ordersState by orderViewModel.vendorOrders.collectAsState()
     
     var selectedTab by remember { mutableStateOf(0) }
-    val tabs = listOf("New", "Preparing", "Ready", "Pickup", "Completed", "Cancelled")
+    val tabs = listOf(
+        t("vendor.orders.tab_new"),
+        t("vendor.orders.tab_preparing"),
+        t("vendor.orders.tab_ready"),
+        t("vendor.orders.tab_pickup"),
+        t("vendor.orders.tab_completed"),
+        t("vendor.orders.tab_cancelled")
+    )
 
     LaunchedEffect(user) {
         user?.let {
@@ -47,7 +55,7 @@ fun VendorOrdersScreen(
         containerColor = Color(0xFF0F0F0F),
         topBar = {
             Column(modifier = Modifier.background(Color(0xFF1A1A1A))) {
-                com.example.food.ui.components.TopNavBar(title = "Order Management")
+                com.example.food.ui.components.TopNavBar(title = t("vendor.orders.title"))
                 ScrollableTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = Color.Transparent,
@@ -97,7 +105,7 @@ fun VendorOrdersScreen(
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color(0xFFF16B24))
             } else if (filteredOrders.isEmpty()) {
                 Text(
-                    text = "No orders in this category",
+                    text = t("vendor.orders.no_orders_category"),
                     color = Color.Gray,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -136,7 +144,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "Order #${order.orderId.take(6).uppercase()}", fontWeight = FontWeight.Black, color = Color.White, fontSize = 16.sp)
+                        Text(text = t("vendor.orders.order_id", "orderId" to order.orderId.take(6).uppercase()), fontWeight = FontWeight.Black, color = Color.White, fontSize = 16.sp)
                         Spacer(Modifier.width(8.dp))
                         OrderStatusBadge(order.orderStatus)
                     }
@@ -191,7 +199,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFFF16B24), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Delivery Address", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(text = t("vendor.orders.delivery_address"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -206,7 +214,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                         )
                         if (order.deliveryInfo!!.instructions != null && order.deliveryInfo!!.instructions!!.isNotEmpty()) {
                             Text(
-                                text = "Instructions: ${order.deliveryInfo!!.instructions}",
+                                text = t("vendor.orders.instructions", "instructions" to order.deliveryInfo!!.instructions!!),
                                 fontSize = 12.sp,
                                 color = Color.Gray
                             )
@@ -229,7 +237,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                             ) {
                                 Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Open in Google Maps", fontSize = 12.sp)
+                                Text(t("vendor.orders.open_maps"), fontSize = 12.sp)
                             }
                         }
                     }
@@ -267,7 +275,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(text = "Total Amount", fontSize = 10.sp, color = Color.Gray)
+                    Text(text = t("vendor.orders.total_amount"), fontSize = 10.sp, color = Color.Gray)
                     Text(
                         text = "ETB ${"%,.0f".format(order.totalAmount)}",
                         fontSize = 20.sp,
@@ -285,7 +293,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Accept", fontSize = 12.sp)
+                                Text(t("vendor.orders.accept"), fontSize = 12.sp)
                             }
                         }
                         OrderStatus.ACCEPTED -> {
@@ -294,7 +302,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Start Prep", fontSize = 12.sp)
+                                Text(t("vendor.orders.start_prep"), fontSize = 12.sp)
                             }
                         }
                         OrderStatus.PREPARING -> {
@@ -303,7 +311,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Mark Ready", fontSize = 12.sp)
+                                Text(t("vendor.orders.mark_ready"), fontSize = 12.sp)
                             }
                         }
                         OrderStatus.READY, OrderStatus.ARRIVED -> {
@@ -312,7 +320,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Mark Delivered", fontSize = 12.sp)
+                                Text(t("vendor.orders.mark_delivered"), fontSize = 12.sp)
                             }
                         }
                         else -> {}
