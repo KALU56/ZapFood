@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.example.food.localization.t
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
@@ -59,6 +60,9 @@ fun CheckoutScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Translate strings outside callback contexts
+    val locationPermissionMsg = t("checkout.location_permission")
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -69,7 +73,7 @@ fun CheckoutScreen(
             locationViewModel.getCurrentLocation(context)
         } else {
             scope.launch {
-                snackbarHostState.showSnackbar("Location permission is required to get your current location")
+                snackbarHostState.showSnackbar(locationPermissionMsg)
             }
         }
     }
@@ -162,15 +166,18 @@ fun CheckoutScreen(
             else -> {}
         }
     }
+    
+    // Translate strings before Scaffold to use in callbacks
+    val orderFailedMsg = t("checkout.order_failed")
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Checkout", fontWeight = FontWeight.Bold) },
+                title = { Text(t("checkout.title"), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = t("checkout.back"))
                     }
                 }
             )
@@ -225,7 +232,7 @@ fun CheckoutScreen(
                                 paymentViewModel.initiatePayment(order.orderId, currentUser.userId, total, uiState.paymentMethod)
                             }
                         } else {
-                            scope.launch { snackbarHostState.showSnackbar(resource.message ?: "Failed to place order") }
+                            scope.launch { snackbarHostState.showSnackbar(resource.message ?: orderFailedMsg) }
                         }
                     }
                 }
@@ -246,7 +253,7 @@ fun CheckoutScreen(
                 )
                 if (isSessionActive) {
                     Text(
-                        text = "You are currently at Table ${smartTableState.session?.tableNumber}. Order will be served there.",
+                        text = t("checkout.table_session", "tableNumber" to (smartTableState.session?.tableNumber ?: "")),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -292,11 +299,11 @@ fun RewardSection(balance: Int, redeemed: Int, onToggle: () -> Unit) {
             Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFD700))
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Rewards", fontWeight = FontWeight.Bold)
-                Text("You have $balance points available", fontSize = 12.sp)
+                Text(t("checkout.rewards"), fontWeight = FontWeight.Bold)
+                Text(t("checkout.rewards_available", "points" to balance.toString()), fontSize = 12.sp)
             }
             TextButton(onClick = onToggle) {
-                Text(if (redeemed > 0) "Remove" else "Redeem All", color = MaterialTheme.colorScheme.primary)
+                Text(if (redeemed > 0) t("checkout.rewards_remove") else t("checkout.rewards_redeem"), color = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -305,7 +312,7 @@ fun RewardSection(balance: Int, redeemed: Int, onToggle: () -> Unit) {
 @Composable
 fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee: Double, discount: Double, total: Double) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Order Summary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(t("checkout.order_summary"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(12.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -314,15 +321,15 @@ fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee:
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 cartState.meals.forEach { pair ->
-                    SummaryRow(pair.first.name, "x${pair.second}", "ETB ${pair.first.price * pair.second}")
+                    SummaryRow(pair.first.name, "x${pair.second}", "${t("common.etb")} ${pair.first.price * pair.second}")
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                SummaryRow("Subtotal", "", "ETB ${cartState.subtotal}")
-                if (deliveryFee > 0) SummaryRow("Delivery Fee", "", "ETB $deliveryFee")
-                if (packagingFee > 0) SummaryRow("Packaging Fee", "", "ETB $packagingFee")
-                if (discount > 0) SummaryRow("Discount", "", "- ETB $discount", isNegative = true)
+                SummaryRow(t("checkout.subtotal"), "", "${t("common.etb")} ${cartState.subtotal}")
+                if (deliveryFee > 0) SummaryRow(t("checkout.delivery_fee"), "", "${t("common.etb")} $deliveryFee")
+                if (packagingFee > 0) SummaryRow(t("checkout.packaging_fee"), "", "${t("common.etb")} $packagingFee")
+                if (discount > 0) SummaryRow(t("checkout.discount"), "", "- ${t("common.etb")} $discount", isNegative = true)
                 Spacer(Modifier.height(8.dp))
-                SummaryRow("Total", "", "ETB $total", isBold = true)
+                SummaryRow(t("checkout.total"), "", "${t("common.etb")} $total", isBold = true)
             }
         }
     }
@@ -350,13 +357,13 @@ fun DeliverySection(
     val locationState by locationViewModel.locationState.collectAsState()
 
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Delivery Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(t("checkout.delivery_details"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = details.address,
             onValueChange = { onUpdate(details.copy(address = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery Address") },
+            label = { Text(t("checkout.delivery_address")) },
             shape = RoundedCornerShape(12.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -364,7 +371,7 @@ fun DeliverySection(
             value = details.instructions ?: "",
             onValueChange = { onUpdate(details.copy(instructions = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery Instructions") },
+            label = { Text(t("checkout.delivery_instructions")) },
             shape = RoundedCornerShape(12.dp),
             maxLines = 3
         )
@@ -373,7 +380,7 @@ fun DeliverySection(
             value = details.contactPhone ?: "",
             onValueChange = { onUpdate(details.copy(contactPhone = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Contact Phone Number") },
+            label = { Text(t("checkout.contact_phone")) },
             shape = RoundedCornerShape(12.dp),
             leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) }
         )
@@ -393,20 +400,20 @@ fun DeliverySection(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Current Location",
+                            text = t("checkout.current_location"),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
                         if (details.latitude != null && details.longitude != null) {
                             Text(
-                                text = "Lat: ${String.format("%.6f", details.latitude)}, Lng: ${String.format("%.6f", details.longitude)}",
+                                text = t("checkout.location_coords", "lat" to String.format("%.6f", details.latitude), "lng" to String.format("%.6f", details.longitude)),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontSize = 12.sp
                             )
                         } else {
                             Text(
-                                text = "Tap to get your current location",
+                                text = t("checkout.location_tap"),
                                 color = Color.Gray,
                                 fontSize = 12.sp
                             )
@@ -443,7 +450,7 @@ fun DeliverySection(
                         } else {
                             Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Get Location", fontSize = 12.sp)
+                            Text(t("checkout.get_location"), fontSize = 12.sp)
                         }
                     }
                 }
@@ -463,13 +470,13 @@ fun DeliverySection(
 @Composable
 fun TakeawaySection(details: TakeawayDetails, onUpdate: (TakeawayDetails) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Pickup Branch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(t("checkout.pickup_branch"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = details.pickupBranch,
             onValueChange = { onUpdate(details.copy(pickupBranch = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Select Branch") },
+            label = { Text(t("checkout.select_branch")) },
             shape = RoundedCornerShape(12.dp)
         )
     }
@@ -478,22 +485,22 @@ fun TakeawaySection(details: TakeawayDetails, onUpdate: (TakeawayDetails) -> Uni
 @Composable
 fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Table Reservation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(t("checkout.table_reservation"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = details.guestCount.toString(),
                 onValueChange = { onUpdate(details.copy(guestCount = it.toIntOrNull() ?: 1)) },
                 modifier = Modifier.weight(1f),
-                label = { Text("Guests") },
+                label = { Text(t("checkout.guests")) },
                 shape = RoundedCornerShape(12.dp)
             )
             OutlinedTextField(
                 value = details.expectedArrivalTime,
                 onValueChange = { onUpdate(details.copy(expectedArrivalTime = it)) },
                 modifier = Modifier.weight(1f),
-                label = { Text("Arrival Time") },
-                placeholder = { Text("12:30 PM") },
+                label = { Text(t("checkout.arrival_time")) },
+                placeholder = { Text(t("checkout.arrival_placeholder")) },
                 shape = RoundedCornerShape(12.dp)
             )
         }
@@ -503,12 +510,12 @@ fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
 @Composable
 fun PaymentMethodSection(selected: PaymentMethod, onSelect: (PaymentMethod) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(t("checkout.payment_method"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaymentChip(PaymentMethod.CARD, "Card", selected == PaymentMethod.CARD) { onSelect(PaymentMethod.CARD) }
-            PaymentChip(PaymentMethod.MOBILE_MONEY, "Mobile", selected == PaymentMethod.MOBILE_MONEY) { onSelect(PaymentMethod.MOBILE_MONEY) }
-            PaymentChip(PaymentMethod.CASH, "Cash", selected == PaymentMethod.CASH) { onSelect(PaymentMethod.CASH) }
+            PaymentChip(PaymentMethod.CARD, t("checkout.payment_card"), selected == PaymentMethod.CARD) { onSelect(PaymentMethod.CARD) }
+            PaymentChip(PaymentMethod.MOBILE_MONEY, t("checkout.payment_mobile"), selected == PaymentMethod.MOBILE_MONEY) { onSelect(PaymentMethod.MOBILE_MONEY) }
+            PaymentChip(PaymentMethod.CASH, t("checkout.payment_cash"), selected == PaymentMethod.CASH) { onSelect(PaymentMethod.CASH) }
         }
     }
 }
@@ -528,8 +535,8 @@ fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, isDineIn: Boolean
     Surface(modifier = Modifier.fillMaxWidth(), shadowElevation = 16.dp) {
         Row(modifier = Modifier.padding(16.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("Total Payable", style = MaterialTheme.typography.labelSmall)
-                Text("ETB $totalAmount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                Text(t("checkout.total_payable"), style = MaterialTheme.typography.labelSmall)
+                Text("${t("common.etb")} $totalAmount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             }
             Button(
                 onClick = onPlaceOrder,
@@ -538,7 +545,7 @@ fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, isDineIn: Boolean
                 shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
-                else Text(if (isDineIn) "Book Table" else "Place Order", fontWeight = FontWeight.Bold)
+                else Text(if (isDineIn) t("checkout.book_table") else t("checkout.place_order"), fontWeight = FontWeight.Bold)
             }
         }
     }
