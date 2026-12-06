@@ -27,6 +27,7 @@ import com.example.food.data.model.PaymentStatus
 import com.example.food.data.model.PaymentMethod
 import com.example.food.ui.viewmodel.PaymentViewModel
 import com.example.food.ui.viewmodel.PaymentState
+import com.example.food.localization.t
 
 private val notifiedOrderStates = mutableSetOf<String>()
 
@@ -78,7 +79,7 @@ fun OrderHistoryScreen(
             .fillMaxSize()
             .background(colorScheme.background)
     ) {
-        TopNavBar(title = "Order History", onBackClick = onNavigateBack)
+        TopNavBar(title = t("orders.title"), onBackClick = onNavigateBack)
 
         when (val state = ordersState) {
             is Resource.Loading -> {
@@ -88,14 +89,14 @@ fun OrderHistoryScreen(
             }
             is Resource.Error -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = state.message ?: "An error occurred", color = colorScheme.error)
+                    Text(text = state.message ?: t("orders.error"), color = colorScheme.error)
                 }
             }
             is Resource.Success -> {
                 val orders = state.data ?: emptyList()
                 if (orders.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = "No orders found", color = colorScheme.onSurfaceVariant)
+                        Text(text = t("orders.no_orders"), color = colorScheme.onSurfaceVariant)
                     }
                 } else {
                     LazyColumn(
@@ -153,7 +154,7 @@ fun OrderHistoryCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    text = "Order #${(order.orderId ?: "id").take(8).uppercase()}",
+                    text = t("orders.order_number", "orderId" to (order.orderId ?: "id").take(8).uppercase()),
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface,
                     fontSize = 14.sp
@@ -182,9 +183,9 @@ fun OrderHistoryCard(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(text = "Total Amount", fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
+                    Text(text = t("orders.total_amount"), fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
                     Text(
-                        text = "ETB ${order.totalAmount}",
+                        text = "${t("common.etb")} ${order.totalAmount}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary
@@ -206,7 +207,7 @@ fun OrderHistoryCard(
                     colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Retry Payment", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(t("orders.retry_payment"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -219,7 +220,7 @@ fun OrderHistoryCard(
                     border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.error.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Cancel Order", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(t("orders.cancel_order"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
             
@@ -236,7 +237,7 @@ fun OrderHistoryCard(
                 ) {
                     Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Track Order", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(t("orders.track_order"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -248,7 +249,7 @@ fun OrderHistoryCard(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF32CD32)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Leave Feedback", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(t("orders.leave_feedback"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
@@ -264,13 +265,21 @@ fun PaymentBadge(status: PaymentStatus) {
         PaymentStatus.REFUNDED -> Color(0xFF00BFFF)
     }
     
+    val statusText = when (status) {
+        PaymentStatus.INITIATED -> t("orders.payment.initiated")
+        PaymentStatus.PROCESSING -> t("orders.payment.processing")
+        PaymentStatus.SUCCESS -> t("orders.payment.success")
+        PaymentStatus.FAILED -> t("orders.payment.failed")
+        PaymentStatus.REFUNDED -> t("orders.payment.refunded")
+    }
+    
     Surface(
         color = color.copy(alpha = 0.1f),
         shape = RoundedCornerShape(8.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, color)
     ) {
         Text(
-            text = "PAY: ${status.name}",
+            text = t("orders.payment.label", "status" to statusText),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             color = color,
             fontSize = 9.sp,
@@ -292,13 +301,31 @@ fun StatusBadge(status: OrderStatus) {
         OrderStatus.CANCELLED -> Color(0xFFFF0000)
     }
     
+    val statusText = when (status) {
+        OrderStatus.INITIATED -> t("orders.status.initiated")
+        OrderStatus.PAYMENT_PENDING -> t("orders.status.payment_pending")
+        OrderStatus.PAYMENT_PROCESSING -> t("orders.status.payment_processing")
+        OrderStatus.PAID -> t("orders.status.paid")
+        OrderStatus.SENT_TO_VENDOR -> t("orders.status.sent_to_vendor")
+        OrderStatus.PENDING -> t("orders.status.pending")
+        OrderStatus.ACCEPTED -> t("orders.status.accepted")
+        OrderStatus.PREPARING -> t("orders.status.preparing")
+        OrderStatus.READY -> t("orders.status.ready")
+        OrderStatus.ON_THE_WAY -> t("orders.status.on_the_way")
+        OrderStatus.DELIVERED -> t("orders.status.delivered")
+        OrderStatus.COMPLETED -> t("orders.status.completed")
+        OrderStatus.CANCELLED -> t("orders.status.cancelled")
+        OrderStatus.BOOKED -> t("orders.status.booked")
+        OrderStatus.ARRIVED -> t("orders.status.arrived")
+    }
+    
     Surface(
         color = color.copy(alpha = 0.1f),
         shape = RoundedCornerShape(8.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, color)
     ) {
         Text(
-            text = status.name,
+            text = statusText,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             color = color,
             fontSize = 10.sp,
