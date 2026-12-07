@@ -1,4 +1,10 @@
-Team 5 Version --2
+# ZapFood Admin Web
+
+Standalone Next.js (App Router + TypeScript) administration console for ZapFood, connected directly to the shared Firebase Auth and Cloud Firestore project (`zapfood-3e913`).
+
+- **Live Deployment**: [https://admin-web-six-gilt.vercel.app](https://admin-web-six-gilt.vercel.app)
+ 
+ 
 # 🍽️ ZapFood — A Real-Time Food Discovery and Flexible Ordering Platform for the Ethiopian Market
 
 > A next-generation Ethiopian food delivery ecosystem combining intelligent meal discovery, smart dine-in experiences, real-time order management, and AI-ready culinary intelligence.
