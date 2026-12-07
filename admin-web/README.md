@@ -2,6 +2,8 @@
 
 Standalone Next.js (App Router + TypeScript) administration console for ZapFood, connected directly to the shared Firebase Auth and Cloud Firestore project (`zapfood-3e913`).
 
+- **Live Deployment**: [https://admin-web-six-gilt.vercel.app](https://admin-web-six-gilt.vercel.app)
+
 ## Setup
 
 1. Install dependencies:
