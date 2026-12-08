@@ -326,7 +326,11 @@ export async function updateVendorStatus(
     },
   };
 
-  await updateDoc(doc(db, "vendors", userId), updateMap[action]);
+  await setDoc(
+    doc(db, "vendors", userId),
+    { userId, ...updateMap[action] },
+    { merge: true }
+  );
   await updateDoc(doc(db, "users", userId), {
     isActive: action === "APPROVE",
   });
