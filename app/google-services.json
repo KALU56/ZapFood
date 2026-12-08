@@ -1,26 +1,36 @@
 {
   "project_info": {
-    "project_number": "992931927786",
-    "project_id": "zapfood-a2be2",
-    "storage_bucket": "zapfood-a2be2.firebasestorage.app"
+    "project_number": "841612571005",
+    "project_id": "zapfood-36ba7",
+    "storage_bucket": "zapfood-36ba7.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:992931927786:android:6ba5fcd2ab4d357882a993",
+        "mobilesdk_app_id": "1:841612571005:android:c30a2fe175492949d69c14",
         "android_client_info": {
           "package_name": "com.example.food"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "841612571005-2sqfhk5t41hpflq73pss4s7ao70t0et7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyDRLSvl7BaaWn97RIKRp3jlwCZ1KCaCNUM"
+          "current_key": "AIzaSyAAyDDaua-03lyuW7F-l3-naAeyzb1G_Z4"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841612571005-2sqfhk5t41hpflq73pss4s7ao70t0et7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

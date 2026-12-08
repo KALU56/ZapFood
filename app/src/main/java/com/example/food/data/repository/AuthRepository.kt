@@ -22,6 +22,7 @@ open class AuthRepository {
             // Step 2: Build the Firestore document with the real Firebase UID
             val userToSave = user.copy(userId = firebaseUid)
 
+
             // Step 3: Save profile to Firestore
             firestore.collection("users").document(firebaseUid).set(userToSave).await()
             Resource.Success(userToSave)
