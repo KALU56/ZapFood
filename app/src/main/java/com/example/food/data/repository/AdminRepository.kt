@@ -407,4 +407,39 @@ class AdminRepository {
             }
         awaitClose { listener.remove() }
     }
+
+    suspend fun getAllDrivers(): Resource<List<Driver>> {
+        return try {
+            val snapshot = firestore.collection("drivers").get().await()
+            val drivers = snapshot.documents.mapNotNull { it.toObject(Driver::class.java) }
+            Resource.Success(drivers)
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Failed to fetch drivers")
+        }
+    }
+
+    suspend fun updateDriverStatus(driverId: String, action: VendorAction): Resource<Unit> {
+        return try {
+            val status = when (action) {
+                VendorAction.APPROVE -> "APPROVED"
+                VendorAction.REJECT -> "REJECTED"
+                VendorAction.SUSPEND -> "SUSPENDED"
+                else -> "PENDING"
+            }
+            val driverRef = firestore.collection("drivers").document(driverId)
+            val batch = firestore.batch()
+            batch.update(driverRef, "verificationStatus", status)
+            if (action == VendorAction.APPROVE) {
+                batch.update(
+                    firestore.collection("users").document(driverId),
+                    "role",
+                    UserRole.DRIVER.name
+                )
+            }
+            batch.commit().await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Failed to update driver status")
+        }
+    }
 }
