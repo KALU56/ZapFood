@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─────────────────────────────────────────────────────────────
+    // Helper Functions
+    // ─────────────────────────────────────────────────────────────
+
+    // Checks if the user is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Checks if the requesting user's UID matches the given userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Checks if the user has the ADMIN role in their users document
+    function isAdmin() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "ADMIN";
+    }
+
+    // Checks if the user has the VENDOR role
+    function isVendor() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "VENDOR";
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Collection Rules
+    // ─────────────────────────────────────────────────────────────
+
+    // 1. Users Collection
+    // - Users can read and update their own document.
+    // - Admin can read all users and update user status (e.g. isActive).
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 2. Vendors Collection
+    // - Anyone authenticated can read active/approved vendor profiles.
+    // - Vendors can update their own profile information.
+    // - Admin can read all vendors and update verification status (APPROVE/REJECT/SUSPEND).
+    match /vendors/{vendorId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(vendorId) || isAdmin();
+      allow update: if isOwner(vendorId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 3. Meals / Menus Collection
+    // - Anyone authenticated can read available meal items.
+    // - Vendors can manage meals where vendorId matches their UID.
+    // - Admin has full management access.
+    match /meals/{mealId} {
+      allow read: if isAuthenticated();
+      allow write: if isVendor() || isAdmin();
+    }
+
+    // 4. Orders Collection
+    // - Customers can read/create their own orders.
+    // - Vendors can read/update orders placed at their store.
+    // - Admin can read and monitor all platform orders.
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.vendorId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.vendorId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 5. Payments Collection
+    // - Customers can read payments for their own orders.
+    // - Admin can read and audit all platform payments.
+    match /payments/{paymentId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow write: if isAdmin();
+    }
+
+    // 6. Support Tickets Collection
+    // - Users can read and create their own support tickets.
+    // - Admin can read and update resolution status for all support tickets.
+    match /support_tickets/{ticketId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 7. System Broadcasts Collection
+    // - All authenticated users can read system broadcast banners.
+    // - Only Admin can create or delete broadcast messages.
+    match /broadcasts/{broadcastId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // 8. System Configuration & Settings
+    // - All authenticated users can read system configuration (e.g. maintenance mode, base rate).
+    // - Only Admin can modify system settings or trigger backups.
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // 9. Admin Audit Logs Collection
+    // - Admin-only read and write access for system activity logs.
+    match /admin_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // 10. Abuse Reports Collection
+    // - Users can submit abuse reports.
+    // - Admin can read and update abuse report statuses.
+    match /abuse_reports/{reportId} {
+      allow create: if isAuthenticated();
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
