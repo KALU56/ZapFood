@@ -67,6 +67,7 @@ sealed class Screen(val route: String) {
     object AdminDashboard        : Screen("admin_dashboard_screen")
     object AdminUserManagement   : Screen("admin_user_management_screen")
     object AdminVendorManagement : Screen("admin_vendor_management_screen")
+    object AdminDriverManagement : Screen("admin_driver_management_screen")
     object AdminOrderMonitoring  : Screen("admin_order_monitoring_screen")
     object AdminOrders           : Screen("admin_order_monitoring_screen") // alias for nav bar
     object AdminAnalytics        : Screen("admin_analytics_screen")
@@ -105,5 +106,12 @@ sealed class Screen(val route: String) {
     object VendorMenuQRScanner : Screen("vendor_menu_qr_scanner")
     object VendorMenuFromQR : Screen("vendor_menu_from_qr/{vendorId}/{vendorName}") {
         fun createRoute(vendorId: String, vendorName: String) = "vendor_menu_from_qr/$vendorId/${vendorName.replace(" ", "_")}"
+    }
+
+    // Driver Flow
+    object DriverDashboard : Screen("driver_dashboard")
+    object DriverRequests : Screen("driver_requests")
+    object VendorOrderDetail : Screen("vendor_order_detail/{orderId}") {
+        fun createRoute(orderId: String) = "vendor_order_detail/$orderId"
     }
 }
