@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     # ── Currency ─────────────────────────────────────────────
     default_currency: str = "ETB"
 
+    # ── Delivery Auto-Assignment (Delivery 9) ──────────────────
+    offer_timeout_seconds: int = 45
+    max_assignment_attempts: int = 5
+    max_location_age_seconds: int = 120
+    assignment_deadline_seconds: int = 300
+    assignment_scan_interval_seconds: int = 10
+
     @property
     def is_chapa_configured(self) -> bool:
         """Check if Chapa secret key has been set to a real value."""
