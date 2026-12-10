@@ -121,18 +121,20 @@ fun AppNavigation(
         Screen.AdminControlCenter.route
     )
 
-    // Handle Notification Navigation
-    LaunchedEffect(MainActivity.pendingNotificationRoute) {
-        MainActivity.pendingNotificationRoute?.let { route ->
+    // Handle Notification Navigation (role-guarded; ignores mismatched routes safely)
+    LaunchedEffect(MainActivity.pendingNotificationRoute, user) {
+        val route = MainActivity.pendingNotificationRoute ?: return@LaunchedEffect
+        val loadedUser = user ?: return@LaunchedEffect
+        val canOpen = com.example.food.domain.delivery.DeliveryNotificationBuilder.canRoleOpenRoute(
+            route = route,
+            roleName = loadedUser.role.name
+        )
+        if (canOpen) {
             navController.navigate(route) {
-                // Ensure we don't build up a large stack
-                popUpTo(Screen.Home.route) { saveState = true }
                 launchSingleTop = true
-                restoreState = true
             }
-            MainActivity.clearNotificationRoute()
-            // Note: notificationId clearing is handled within NotificationScreen
         }
+        MainActivity.clearNotificationRoute()
     }
 
     // REACTIVE REDIRECT — fixes the Firestore race condition.
@@ -145,6 +147,11 @@ fun AppNavigation(
         
         if (loadedUser.role == com.example.food.data.model.UserRole.VENDOR && (isOnCustomerScreen || isOnSplash)) {
             navController.navigate(Screen.VendorDashboard.route) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (loadedUser.role == com.example.food.data.model.UserRole.DRIVER && (isOnCustomerScreen || isOnSplash)) {
+            navController.navigate(Screen.DriverDashboard.route) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
@@ -533,7 +540,8 @@ fun AppNavigation(
 
             composable(route = Screen.Notifications.route) {
                 NotificationScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToRoute = { route -> navController.navigate(route) }
                 )
             }
 
@@ -708,6 +716,7 @@ fun AppNavigation(
                 com.example.food.ui.screens.admin.AdminDashboardScreen(
                     onNavigateToUsers = { navController.navigate(Screen.AdminUserManagement.route) },
                     onNavigateToVendors = { navController.navigate(Screen.AdminVendorManagement.route) },
+                    onNavigateToDrivers = { navController.navigate(Screen.AdminDriverManagement.route) },
                     onNavigateToOrders = { navController.navigate(Screen.AdminOrderMonitoring.route) },
                     onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) },
                     viewModel = adminViewModel,
@@ -727,6 +736,13 @@ fun AppNavigation(
             composable(route = Screen.AdminVendorManagement.route) {
                 val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
                 com.example.food.ui.screens.admin.VendorManagementScreen(
+                    viewModel = adminViewModel
+                )
+            }
+
+            composable(route = Screen.AdminDriverManagement.route) {
+                val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
+                com.example.food.ui.screens.admin.DriverManagementScreen(
                     viewModel = adminViewModel
                 )
             }
@@ -980,6 +996,42 @@ fun AppNavigation(
                     },
                     meals = mealList,
                     isLoading = isLoading
+                )
+            }
+
+            composable(route = Screen.DriverDashboard.route) {
+                com.example.food.ui.screens.driver.DriverDashboardScreen(
+                    onLogout = {
+                        authViewModel.logout()
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(route = Screen.DriverRequests.route) {
+                com.example.food.ui.screens.driver.DriverDashboardScreen(
+                    initialTab = 0,
+                    onLogout = {
+                        authViewModel.logout()
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = Screen.VendorOrderDetail.route,
+                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
+                VendorOrdersScreen(
+                    userViewModel = userViewModel,
+                    orderViewModel = orderViewModel,
+                    highlightOrderId = orderId,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }
