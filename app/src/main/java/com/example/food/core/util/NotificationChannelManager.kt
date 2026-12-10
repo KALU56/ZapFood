@@ -15,6 +15,7 @@ object NotificationChannelManager {
     const val CHANNEL_PROMO_ID = "promo_channel"
     const val CHANNEL_VENDOR_ID = "vendor_channel"
     const val CHANNEL_CHEF_ID = "chef_channel"
+    const val CHANNEL_DELIVERY_ID = "delivery_channel"
 
     /**
      * Initializes all notification channels for the app.
@@ -65,6 +66,13 @@ object NotificationChannelManager {
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Notifications for private chef sessions"
+                },
+                NotificationChannel(
+                    CHANNEL_DELIVERY_ID,
+                    "Delivery",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Notifications for delivery events and tracking"
                 }
             )
 
