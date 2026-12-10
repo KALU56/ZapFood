@@ -94,6 +94,14 @@ class AdminUseCase(
     fun observeLastBackupTime(): Flow<Long> {
         return adminRepository.observeLastBackupTime()
     }
+
+    suspend fun getDrivers(): Resource<List<Driver>> {
+        return adminRepository.getAllDrivers()
+    }
+
+    suspend fun manageDriver(driverId: String, action: VendorAction): Resource<Unit> {
+        return adminRepository.updateDriverStatus(driverId, action)
+    }
 }
 
 enum class VendorAction {
