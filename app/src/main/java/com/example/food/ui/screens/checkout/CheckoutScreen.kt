@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.core.util.Resource
 import com.example.food.data.model.*
+import com.example.food.domain.delivery.EtaCalculator
 import com.example.food.ui.components.OrderTypeSelector
 import com.example.food.ui.viewmodel.*
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -163,6 +164,25 @@ fun CheckoutScreen(
         }
     }
 
+    val cartVendorId = remember(cartState.meals) { cartState.meals.firstOrNull()?.first?.vendorId ?: "" }
+    LaunchedEffect(cartVendorId) {
+        if (cartVendorId.isNotEmpty()) {
+            checkoutViewModel.loadVendor(cartVendorId)
+        }
+    }
+
+    val vendor = uiState.vendor
+    val deliveryEtaText = remember(vendor, uiState.deliveryInfo.latitude, uiState.deliveryInfo.longitude) {
+        val range = EtaCalculator.estimateBeforePickup(
+            prepMin = null,
+            pickupLat = vendor?.latitude,
+            pickupLon = vendor?.longitude,
+            dropoffLat = uiState.deliveryInfo.latitude,
+            dropoffLon = uiState.deliveryInfo.longitude
+        )
+        range?.let { EtaCalculator.format(it) }
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -242,7 +262,8 @@ fun CheckoutScreen(
                 OrderTypeSelector(
                     selectedType = uiState.orderType, 
                     onTypeSelected = checkoutViewModel::setOrderType,
-                    enabled = !isSessionActive
+                    enabled = !isSessionActive,
+                    deliveryEtaText = deliveryEtaText
                 )
                 if (isSessionActive) {
                     Text(
