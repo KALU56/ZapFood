@@ -37,6 +37,7 @@ import com.example.food.ui.viewmodel.UserViewModel
 @Composable
 fun NotificationScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToRoute: ((String) -> Unit)? = null,
     notificationViewModel: NotificationViewModel = viewModel(),
     userViewModel: UserViewModel = viewModel()
 ) {
@@ -98,8 +99,29 @@ fun NotificationScreen(
                             if (!notification.isRead) {
                                 notificationViewModel.markAsRead(notification.id)
                             }
-                            // Navigation logic is handled by MainActivity's intent handling 
-                            // if coming from a click, or can be added here for manual clicks.
+                            val orderId = notification.relatedOrderId
+                            val role = user?.role
+                            val explicitRoute = notification.route?.takeIf { it.isNotBlank() }
+                            val fallbackRoute = when {
+                                role == com.example.food.data.model.UserRole.CUSTOMER && !orderId.isNullOrBlank() ->
+                                    com.example.food.ui.navigation.Screen.OrderTracking.createRoute(orderId)
+                                role == com.example.food.data.model.UserRole.VENDOR && !orderId.isNullOrBlank() ->
+                                    com.example.food.ui.navigation.Screen.VendorOrderDetail.createRoute(orderId)
+                                role == com.example.food.data.model.UserRole.VENDOR ->
+                                    com.example.food.ui.navigation.Screen.VendorOrders.route
+                                role == com.example.food.data.model.UserRole.DRIVER ->
+                                    com.example.food.ui.navigation.Screen.DriverDashboard.route
+                                else -> null
+                            }
+                            val targetRoute = explicitRoute ?: fallbackRoute
+                            val isAllowed = targetRoute != null &&
+                                com.example.food.domain.delivery.DeliveryNotificationBuilder.canRoleOpenRoute(
+                                    route = targetRoute,
+                                    roleName = role?.name
+                                )
+                            if (isAllowed && onNavigateToRoute != null) {
+                                onNavigateToRoute(targetRoute!!)
+                            }
                         }
                     )
                 }

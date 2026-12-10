@@ -167,6 +167,11 @@ fun OrderTrackingContent(
         // Header Card
         TrackingHeaderCard(timeline)
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Delivery Tracking Section (Delivery 4)
+        com.example.food.ui.screens.orders.components.DeliveryTrackingSection(orderId = timeline.orderId)
+
         Spacer(modifier = Modifier.height(32.dp))
 
         // Animated Progress Bar (Horizontal)
