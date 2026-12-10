@@ -49,7 +49,8 @@ data class Notification(
     val createdAt: Long = System.currentTimeMillis(),
     val isRead: Boolean = false,
     val relatedOrderId: String? = null,
-    val readAt: Long? = null
+    val readAt: Long? = null,
+    val route: String? = null
 ) {
     /**
      * Convenience check: is this an order-lifecycle notification?
