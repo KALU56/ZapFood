@@ -41,11 +41,22 @@ backend/.env
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 venv/
 .venv/
 backend/__pycache__/
 backend/venv/
 backend/.venv/
+
+# Firebase Emulator
+.firebase/
+firebase-debug.log
 
 # OS generated files
 .DS_Store
