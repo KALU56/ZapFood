@@ -13,6 +13,7 @@ This module:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -20,7 +21,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.services.firebase_client import initialize_firebase
+from app.services.assignment_service import AssignmentService
+from app.services.firebase_client import initialize_firebase, is_firebase_connected
 
 # Initialize Firebase early to avoid DefaultCredentialsError in routes/repos
 initialize_firebase()
@@ -32,6 +34,7 @@ from app.routes.similarity import router as similarity_router
 from app.routes.combos import router as combos_router
 from app.routes.ai_routes import router as ai_router
 from app.routes.analytics_routes import router as analytics_router
+from app.routes.delivery_assignment import router as delivery_assignment_router
 
 # ─────────────────────────────────────────────────────────────
 # Logging
@@ -81,9 +84,34 @@ async def lifespan(app: FastAPI):
     logger.info("  Backend ready — listening for requests")
     logger.info("=" * 60)
 
+    # Option B: periodic background scanner for expired OFFERED auto-assign requests
+    stop_event = asyncio.Event()
+
+    async def _assignment_timeout_scanner():
+        service = AssignmentService(settings=settings)
+        interval = max(1, settings.assignment_scan_interval_seconds)
+        while not stop_event.is_set():
+            try:
+                if is_firebase_connected():
+                    await asyncio.to_thread(service.scan_expired_offers)
+            except Exception as exc:
+                logger.warning(f"Assignment timeout scanner error: {exc}")
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=interval)
+            except asyncio.TimeoutError:
+                pass
+
+    scanner_task = asyncio.create_task(_assignment_timeout_scanner())
+
     yield  # App is running
 
     # Shutdown
+    stop_event.set()
+    scanner_task.cancel()
+    try:
+        await scanner_task
+    except asyncio.CancelledError:
+        pass
     logger.info("Chapa Payment Backend — Shutting down")
 
 
@@ -129,6 +157,7 @@ app.include_router(similarity_router, prefix="/api")
 app.include_router(combos_router, prefix="/api")
 app.include_router(ai_router)
 app.include_router(analytics_router)
+app.include_router(delivery_assignment_router, prefix="/api")
 
 
 # ─────────────────────────────────────────────────────────────

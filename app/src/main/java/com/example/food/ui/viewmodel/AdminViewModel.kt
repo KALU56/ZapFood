@@ -29,6 +29,9 @@ class AdminViewModel(
     private val _vendorsApplicationsState = MutableStateFlow<Resource<List<VendorApplication>>>(Resource.Loading())
     val vendorsApplicationsState: StateFlow<Resource<List<VendorApplication>>> = _vendorsApplicationsState.asStateFlow()
 
+    private val _driversState = MutableStateFlow<Resource<List<Driver>>>(Resource.Loading())
+    val driversState: StateFlow<Resource<List<Driver>>> = _driversState.asStateFlow()
+
     private val _systemHealth = MutableStateFlow(analyticsUseCase.getSystemHealth())
     val systemHealth: StateFlow<SystemHealth> = _systemHealth.asStateFlow()
 
@@ -96,6 +99,28 @@ class AdminViewModel(
                 fetchUsers(role = UserRole.VENDOR) // Refresh vendor list
                 refreshDashboard()
             }
+        }
+    }
+
+    fun fetchDrivers() {
+        viewModelScope.launch {
+            _driversState.value = Resource.Loading()
+            _driversState.value = adminUseCase.getDrivers()
+        }
+    }
+
+    fun updateDriverStatus(
+        driverId: String,
+        action: VendorAction,
+        onResult: (Resource<Unit>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val result = adminUseCase.manageDriver(driverId, action)
+            if (result is Resource.Success<*>) {
+                fetchDrivers()
+                refreshDashboard()
+            }
+            onResult(result)
         }
     }
 

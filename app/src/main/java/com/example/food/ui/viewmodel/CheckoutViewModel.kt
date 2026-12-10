@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.example.food.data.repository.VendorRepository
+
 data class CheckoutUiState(
     val orderType: OrderType = OrderType.DELIVERY,
     // Unified info blocks matching the Order model
@@ -25,12 +27,14 @@ data class CheckoutUiState(
     val paymentMethod: PaymentMethod = PaymentMethod.CARD,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val placedOrder: Order? = null
+    val placedOrder: Order? = null,
+    val vendor: Vendor? = null
 )
 
 class CheckoutViewModel @Inject constructor() : ViewModel() {
 
     private val orderRepository = OrderRepository()
+    private val vendorRepository = VendorRepository()
     private val unifiedOrderManager = UnifiedOrderManager(
         orderRepository = orderRepository,
         synchronizer = OrderStateSynchronizer(orderRepository)
@@ -52,6 +56,16 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
                 isCheckedIn = true
             )
         )
+    }
+
+    fun loadVendor(vendorId: String) {
+        if (vendorId.isBlank() || _uiState.value.vendor?.id == vendorId) return
+        viewModelScope.launch {
+            val vendor = vendorRepository.getVendorById(vendorId)
+            if (vendor != null) {
+                _uiState.value = _uiState.value.copy(vendor = vendor)
+            }
+        }
     }
 
     fun setOrderType(type: OrderType) {

@@ -28,7 +28,9 @@ import java.util.*
 @Composable
 fun VendorOrdersScreen(
     userViewModel: UserViewModel,
-    orderViewModel: OrderViewModel
+    orderViewModel: OrderViewModel,
+    highlightOrderId: String? = null,
+    onNavigateBack: (() -> Unit)? = null
 ) {
     val user by userViewModel.user.collectAsState()
     val ordersState by orderViewModel.vendorOrders.collectAsState()
@@ -43,11 +45,32 @@ fun VendorOrdersScreen(
         }
     }
 
+    LaunchedEffect(highlightOrderId, ordersState) {
+        if (!highlightOrderId.isNullOrBlank() && ordersState is Resource.Success) {
+            val targetOrder = (ordersState as Resource.Success<List<Order>>).data
+                ?.firstOrNull { it.orderId == highlightOrderId }
+            if (targetOrder != null) {
+                selectedTab = when (targetOrder.orderStatus) {
+                    OrderStatus.PENDING, OrderStatus.BOOKED, OrderStatus.SENT_TO_VENDOR, OrderStatus.ACCEPTED -> 0
+                    OrderStatus.PREPARING -> 1
+                    OrderStatus.READY -> 2
+                    OrderStatus.ON_THE_WAY, OrderStatus.ARRIVED -> 3
+                    OrderStatus.DELIVERED, OrderStatus.COMPLETED -> 4
+                    OrderStatus.CANCELLED -> 5
+                    else -> selectedTab
+                }
+            }
+        }
+    }
+
     Scaffold(
         containerColor = Color(0xFF0F0F0F),
         topBar = {
             Column(modifier = Modifier.background(Color(0xFF1A1A1A))) {
-                com.example.food.ui.components.TopNavBar(title = "Order Management")
+                com.example.food.ui.components.TopNavBar(
+                    title = "Order Management",
+                    onBackClick = onNavigateBack
+                )
                 ScrollableTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = Color.Transparent,
@@ -110,6 +133,7 @@ fun VendorOrdersScreen(
                     items(filteredOrders) { order ->
                         VendorProfessionalOrderCard(
                             order = order,
+                            isHighlighted = !highlightOrderId.isNullOrBlank() && order.orderId == highlightOrderId,
                             onUpdateStatus = { nextStatus ->
                                 user?.let { orderViewModel.updateStatus(it, order.orderId, nextStatus) {} }
                             }
@@ -122,7 +146,11 @@ fun VendorOrdersScreen(
 }
 
 @Composable
-fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> Unit) {
+fun VendorProfessionalOrderCard(
+    order: Order,
+    onUpdateStatus: (OrderStatus) -> Unit,
+    isHighlighted: Boolean = false
+) {
     val context = LocalContext.current
     val dateFormat = remember { SimpleDateFormat("HH:mm, dd MMM", Locale.getDefault()) }
     
@@ -130,7 +158,10 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
         modifier = Modifier.fillMaxWidth(),
         color = Color(0xFF1A1A1A),
         shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2A2A))
+        border = androidx.compose.foundation.BorderStroke(
+            width = if (isHighlighted) 2.dp else 1.dp,
+            color = if (isHighlighted) Color(0xFFF16B24) else Color(0xFF2A2A2A)
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -239,6 +270,11 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
 
             Spacer(modifier = Modifier.height(16.dp))
             Divider(color = Color(0xFF2A2A2A))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Delivery Dispatch Section (Delivery 3)
+            com.example.food.ui.screens.vendor.components.VendorDeliverySection(order = order)
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // Payment Method Info
