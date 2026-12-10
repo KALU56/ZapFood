@@ -22,7 +22,8 @@ fun OrderTypeSelector(
     selectedType: OrderType,
     onTypeSelected: (OrderType) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    deliveryEtaText: String? = null
 ) {
     Column(modifier = modifier.padding(16.dp)) {
         Text(
@@ -68,6 +69,34 @@ fun OrderTypeSelector(
                 modifier = Modifier.weight(1f),
                 enabled = enabled
             )
+        }
+
+        if (selectedType == OrderType.DELIVERY && !deliveryEtaText.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = deliveryEtaText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }
