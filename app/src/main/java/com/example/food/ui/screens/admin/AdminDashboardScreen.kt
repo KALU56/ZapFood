@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 fun AdminDashboardScreen(
     onNavigateToUsers: () -> Unit,
     onNavigateToVendors: () -> Unit,
+    onNavigateToDrivers: () -> Unit,
     onNavigateToOrders: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     viewModel: AdminViewModel = viewModel(),
@@ -120,6 +121,20 @@ fun AdminDashboardScreen(
                         MetricItem("Pending", "${data?.pendingVendors ?: 0}", Color(0xFFE91E63))
                         MetricItem("Active", "${data?.activeVendors ?: 0}", Color.White)
                         MetricItem("Suspended", "${data?.suspendedVendors ?: 0}", Color.Red)
+                    }
+                }
+            }
+
+            // Driver Fleet Operations Card
+            item {
+                DashboardSectionCard(
+                    title = "Driver Fleet & Approvals",
+                    icon = Icons.Default.LocalShipping,
+                    color = Color(0xFF009B4D),
+                    onClick = onNavigateToDrivers
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Review and approve delivery driver accounts", color = Color.Gray, fontSize = 14.sp)
                     }
                 }
             }
