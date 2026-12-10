@@ -110,6 +110,12 @@ fun SignUpScreen(
                     onClick = { selectedRole = UserRole.VENDOR },
                     modifier = Modifier.weight(1f)
                 )
+                RoleTab(
+                    text = "Driver",
+                    isSelected = selectedRole == UserRole.DRIVER,
+                    onClick = { selectedRole = UserRole.DRIVER },
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
