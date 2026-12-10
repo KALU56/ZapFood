@@ -120,6 +120,7 @@ class OrderUseCase(
                 if (nextStatus != OrderStatus.CANCELLED) return Resource.Error("Unauthorized: Customers can only cancel orders")
             }
             UserRole.ADMIN -> {} // Admins can do anything
+            UserRole.DRIVER -> {} // Drivers handling
         }
 
         // 2. Business Logic & Payment checks
@@ -139,6 +140,7 @@ class OrderUseCase(
             if (order.paymentStatus == PaymentStatus.SUCCESS) {
                 paymentUseCase.refundPayment(orderId)
             }
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.example.food.domain.manager.DeliveryManager().cancelRequestForOrder(orderId) }
         }
 
         // 3. State Machine enforcement
