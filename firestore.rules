@@ -1,0 +1,326 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Vendor and order documents use UID vendor IDs and the field names checked below.
+    // Client-computed prices and third-party verify.et responses are not trusted evidence.
+    // Admin identity is seeded out-of-band in admins/{uid}; clients cannot edit it.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function userData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function userDataAfter(uid) {
+      return getAfter(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function vendorData(uid) {
+      return get(/databases/$(database)/documents/vendors/$(uid)).data;
+    }
+
+    function isApprovedVendor(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && userData(uid).role == 'VENDOR'
+        && exists(/databases/$(database)/documents/vendors/$(uid))
+        && vendorData(uid).status == 'APPROVED';
+    }
+
+    function hasApprovedDeliveryStatus(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && userData(uid).deliveryStatus == 'approved';
+    }
+
+    function onlyChanged(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function validCustomerOrderCreate() {
+      let data = request.resource.data;
+      return data.customerId == request.auth.uid
+        && data.vendorId is string
+        && isApprovedVendor(data.vendorId)
+        && data.status == 'PLACED'
+        && data.orderType in ['TAKEAWAY', 'ON_SITE', 'DELIVERY']
+        && data.paymentMethod in ['CASH', 'TRANSFER']
+        && (data.orderType != 'DELIVERY'
+          || (data.deliveryAddress is string && data.deliveryAddress.size() > 0))
+        && (data.paymentMethod == 'TRANSFER'
+          ? (data.paymentStatus == 'PENDING_CHECK'
+            && data.paymentReference is string
+            && data.paymentReference.size() > 0
+            && data.paymentReference.matches('^[^/]+$')
+            && data.receiptUrl is string
+            && data.receiptUrl.size() > 0)
+          : data.paymentStatus == 'UNPAID')
+        && data.get('delivererId', null) == null;
+    }
+
+    function validVendorStatusTransition() {
+      let oldStatus = resource.data.status;
+      let newStatus = request.resource.data.status;
+      let orderType = resource.data.orderType;
+      return newStatus == oldStatus
+        || (oldStatus == 'PLACED' && newStatus in ['ACCEPTED', 'REJECTED'])
+        || (oldStatus == 'ACCEPTED' && newStatus in ['PREPARING', 'CANCELLED'])
+        || (oldStatus == 'PREPARING' && newStatus in ['READY', 'CANCELLED'])
+        || (oldStatus == 'READY'
+          && ((orderType in ['TAKEAWAY', 'ON_SITE'] && newStatus == 'PICKED_UP')
+            || (orderType == 'ON_SITE' && newStatus == 'COMPLETED')))
+        || (oldStatus == 'PICKED_UP' && newStatus == 'COMPLETED')
+        || (oldStatus == 'DELIVERED' && newStatus == 'COMPLETED');
+    }
+
+    function validVendorPaymentStatus(orderId) {
+      let oldPaymentStatus = resource.data.get('paymentStatus', 'UNPAID');
+      let newPaymentStatus = request.resource.data.get('paymentStatus', oldPaymentStatus);
+      return newPaymentStatus == oldPaymentStatus
+        || (resource.data.paymentMethod == 'TRANSFER'
+          && oldPaymentStatus == 'PENDING_CHECK'
+          && newPaymentStatus in ['PAID', 'FAILED']
+          && (newPaymentStatus != 'PAID' || validPaymentReferenceAfter(orderId)))
+        || (resource.data.paymentMethod == 'CASH'
+          && oldPaymentStatus == 'UNPAID'
+          && newPaymentStatus == 'PAID');
+    }
+
+    // A transfer is recorded as paid only in the same atomic write that creates
+    // its unique paymentRefs document. Rules cannot independently call verify.et.
+    function validPaymentReferenceAfter(orderId) {
+      let reference = request.resource.data.paymentReference;
+      let refPath = /databases/$(database)/documents/paymentRefs/$(reference);
+      return reference is string
+        && reference.size() > 0
+        && reference.matches('^[^/]+$')
+        && !exists(refPath)
+        && existsAfter(refPath)
+        && getAfter(refPath).data.orderId == orderId
+        && getAfter(refPath).data.vendorId == request.auth.uid
+        && getAfter(refPath).data.reference == reference
+        && getAfter(refPath).data.amount >= resource.data.totalAmount
+        && getAfter(refPath).data.receiverAccount
+          == vendorData(request.auth.uid).payAccountNumber
+        && getAfter(refPath).data.receiverAccountType
+          == vendorData(request.auth.uid).payAccountType;
+    }
+
+    function validVendorOrderUpdate(orderId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['status', 'paymentStatus', 'updatedAt'])
+        && (!changed.hasAny(['status']) || validVendorStatusTransition())
+        && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId))
+        && (request.resource.data.status != 'ACCEPTED'
+          || resource.data.paymentMethod != 'TRANSFER'
+          || request.resource.data.paymentStatus == 'PAID');
+    }
+
+    function validCustomerCancel() {
+      return resource.data.customerId == request.auth.uid
+        && resource.data.status == 'PLACED'
+        && request.resource.data.status == 'CANCELLED'
+        && onlyChanged(['status', 'updatedAt']);
+    }
+
+    function validDelivererAssignment() {
+      return hasApprovedDeliveryStatus(request.auth.uid)
+        && resource.data.orderType == 'DELIVERY'
+        && resource.data.status == 'READY'
+        && resource.data.customerId != request.auth.uid
+        && resource.data.get('delivererId', null) in [null, '']
+        && request.resource.data.delivererId == request.auth.uid
+        && onlyChanged(['delivererId']);
+    }
+
+    function validAssignedDelivererStatusUpdate() {
+      let oldStatus = resource.data.status;
+      let newStatus = request.resource.data.status;
+      return hasApprovedDeliveryStatus(request.auth.uid)
+        && resource.data.delivererId == request.auth.uid
+        && resource.data.orderType == 'DELIVERY'
+        && ((oldStatus == 'READY' && newStatus == 'PICKED_UP')
+          || (oldStatus == 'PICKED_UP' && newStatus == 'DELIVERED'))
+        && onlyChanged(['status']);
+    }
+
+    // Users manage only their profile. Admins may review applications and
+    // promote an approved vendor, but ordinary clients cannot grant themselves roles.
+    match /users/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'CUSTOMER'
+        && request.resource.data.get('deliveryStatus', 'none') in ['none', 'pending'];
+
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        && (request.resource.data.get('deliveryStatus', 'none')
+          == resource.data.get('deliveryStatus', 'none')
+          || (resource.data.get('deliveryStatus', 'none') in ['none', 'rejected']
+            && request.resource.data.get('deliveryStatus', 'none') == 'pending'));
+
+      allow update: if isAdmin()
+        && onlyChanged(['role', 'deliveryStatus'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+          || (request.resource.data.role == 'VENDOR'
+            && existsAfter(/databases/$(database)/documents/vendors/$(uid))
+            && getAfter(/databases/$(database)/documents/vendors/$(uid)).data.status == 'APPROVED'))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryStatus'])
+          || request.resource.data.deliveryStatus in ['approved', 'rejected']);
+
+      allow delete: if false;
+    }
+
+    // Vendor profiles may be submitted by their owner but only admins approve them.
+    match /vendors/{vendorId} {
+      allow read: if signedIn()
+        && (resource.data.status == 'APPROVED'
+          || request.auth.uid == vendorId
+          || isAdmin());
+
+      allow create: if signedIn()
+        && request.auth.uid == vendorId
+        && userData(vendorId).role == 'CUSTOMER'
+        && request.resource.data.status == 'PENDING_REVIEW';
+
+      allow update: if signedIn()
+        && request.auth.uid == vendorId
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['status', 'verified', 'isApproved', 'ownerId']);
+
+      allow update: if isAdmin()
+        && onlyChanged(['status', 'updatedAt'])
+        && request.resource.data.status in ['APPROVED', 'REJECTED']
+        && (request.resource.data.status != 'APPROVED'
+          || (existsAfter(/databases/$(database)/documents/users/$(vendorId))
+            && userDataAfter(vendorId).role == 'VENDOR'));
+
+      allow delete: if isAdmin();
+
+      // The vendor's verify.et key is private to that vendor account.
+      match /private/keys {
+        allow read, create, update, delete: if signedIn()
+          && request.auth.uid == vendorId;
+      }
+    }
+
+    // Customers see available meals; vendors can manage only their own meals.
+    match /meals/{mealId} {
+      allow read: if signedIn()
+        && (resource.data.available == true
+          || (resource.data.vendorId == request.auth.uid
+            && isApprovedVendor(request.auth.uid))
+          || isAdmin());
+
+      allow create: if signedIn()
+        && isApprovedVendor(request.auth.uid)
+        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.available is bool;
+
+      allow update: if signedIn()
+        && isApprovedVendor(request.auth.uid)
+        && resource.data.vendorId == request.auth.uid
+        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.available is bool;
+
+      allow delete: if signedIn()
+        && isApprovedVendor(request.auth.uid)
+        && resource.data.vendorId == request.auth.uid;
+    }
+
+    // Customers create their own placed orders; vendors and assigned deliverers
+    // can perform only their allowed lifecycle updates.
+    match /orders/{orderId} {
+      allow create: if signedIn() && validCustomerOrderCreate();
+
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.vendorId == request.auth.uid
+          || resource.data.get('delivererId', null) == request.auth.uid
+          || isAdmin());
+
+      allow update: if signedIn()
+        && resource.data.vendorId == request.auth.uid
+        && isApprovedVendor(request.auth.uid)
+        && validVendorOrderUpdate(orderId);
+
+      allow update: if signedIn() && validCustomerCancel();
+
+      allow update: if signedIn() && validDelivererAssignment();
+
+      allow update: if signedIn() && validAssignedDelivererStatusUpdate();
+
+      allow delete: if isAdmin();
+    }
+
+    // A reference is unique by document ID and is written only by its order's vendor.
+    match /paymentRefs/{referenceId} {
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.vendorId == request.auth.uid
+          || isAdmin());
+
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/paymentRefs/$(referenceId))
+        && referenceId.matches('^[^/]+$')
+        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.vendorId
+          == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentMethod
+          == 'TRANSFER'
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus
+          == 'PENDING_CHECK'
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentReference
+          == referenceId
+        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.orderId is string
+        && request.resource.data.customerId
+          == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerId
+        && request.resource.data.reference == referenceId
+        && request.resource.data.amount
+          >= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.totalAmount
+        && request.resource.data.receiverAccount == vendorData(request.auth.uid).payAccountNumber
+        && request.resource.data.receiverAccountType == vendorData(request.auth.uid).payAccountType;
+
+      allow update, delete: if false;
+    }
+
+    // A customer may review a successfully finished order once, keyed by order ID.
+    match /reviews/{orderId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/reviews/$(orderId))
+        && request.resource.data.orderId == orderId
+        && request.resource.data.customerId == request.auth.uid
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.customerId
+          == request.auth.uid
+        && request.resource.data.vendorId
+          == get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.status
+          in ['PICKED_UP', 'DELIVERED', 'COMPLETED']
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+
+      allow update, delete: if false;
+    }
+
+    // Admin identities are provisioned outside the client app and are immutable here.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
+  }
+}
