@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 
 const projectId = "zapfood-campus-lite-rules-test";
 const environment = await initializeTestEnvironment({
@@ -42,21 +42,37 @@ beforeEach(async () => {
       role: "CUSTOMER",
       deliveryStatus: "approved",
     });
-    await setDoc(doc(db, "users/vendor"), {
+    await setDoc(doc(db, "users/studentPending"), {
+      role: "CUSTOMER",
+      deliveryStatus: "pending",
+    });
+    await setDoc(doc(db, "users/vendorA"), {
       role: "VENDOR",
       deliveryStatus: "none",
     });
-    await setDoc(doc(db, "vendors/vendor"), {
+    await setDoc(doc(db, "users/vendorB"), {
+      role: "VENDOR",
+      deliveryStatus: "none",
+    });
+    await setDoc(doc(db, "vendors/vendorA"), {
       status: "APPROVED",
       payAccountNumber: "100200",
       payAccountType: "bank",
     });
-    await setDoc(doc(db, "vendors/vendor/private/keys"), {
+    await setDoc(doc(db, "vendors/vendorB"), {
+      status: "APPROVED",
+      payAccountNumber: "300400",
+      payAccountType: "bank",
+    });
+    await setDoc(doc(db, "vendors/vendorA/private/keys"), {
       verifyKey: "test-secret",
+    });
+    await setDoc(doc(db, "vendors/vendorB/private/keys"), {
+      verifyKey: "another-test-secret",
     });
     await setDoc(doc(db, "orders/deliveryOrder"), {
       customerId: "customer",
-      vendorId: "vendor",
+      vendorId: "vendorA",
       orderType: "DELIVERY",
       status: "READY",
       paymentMethod: "CASH",
@@ -65,13 +81,32 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, "orders/transferOrder"), {
       customerId: "customer",
-      vendorId: "vendor",
+      vendorId: "vendorA",
       orderType: "TAKEAWAY",
       status: "PLACED",
       paymentMethod: "TRANSFER",
       paymentStatus: "PENDING_CHECK",
       paymentReference: "ref-123",
       totalAmount: 100,
+    });
+    await setDoc(doc(db, "orders/secondTransferOrder"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      orderType: "TAKEAWAY",
+      status: "PLACED",
+      paymentMethod: "TRANSFER",
+      paymentStatus: "PENDING_CHECK",
+      paymentReference: "ref-123",
+      totalAmount: 100,
+    });
+    await setDoc(doc(db, "orders/preparingOrder"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      orderType: "DELIVERY",
+      status: "PREPARING",
+      paymentMethod: "CASH",
+      paymentStatus: "UNPAID",
+      totalAmount: 120,
     });
   });
 });
@@ -87,6 +122,66 @@ test("a customer cannot mark their transfer order paid", async () => {
   const db = environment.authenticatedContext("customer").firestore();
   await assertFails(
     updateDoc(doc(db, "orders/transferOrder"), { paymentStatus: "PAID" }),
+  );
+});
+
+test("a second order cannot create a payment reference that already exists", async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "paymentRefs/ref-123"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      orderId: "transferOrder",
+      reference: "ref-123",
+      amount: 100,
+      receiverAccount: "100200",
+      receiverAccountType: "bank",
+    });
+  });
+
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  await assertFails(
+    setDoc(doc(vendorDb, "paymentRefs/ref-123"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      orderId: "secondTransferOrder",
+      reference: "ref-123",
+      amount: 100,
+      receiverAccount: "100200",
+      receiverAccountType: "bank",
+    }),
+  );
+});
+
+test("a vendor cannot update or delete a payment reference", async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "paymentRefs/ref-123"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      orderId: "transferOrder",
+      reference: "ref-123",
+      amount: 100,
+      receiverAccount: "100200",
+      receiverAccountType: "bank",
+    });
+  });
+
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const paymentRef = doc(vendorDb, "paymentRefs/ref-123");
+  await assertFails(updateDoc(paymentRef, { amount: 200 }));
+  await assertFails(deleteDoc(paymentRef));
+});
+
+test("a customer cannot cancel an order after it is preparing", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  await assertFails(
+    updateDoc(doc(db, "orders/preparingOrder"), { status: "CANCELLED" }),
+  );
+});
+
+test("a user without approved delivery status cannot claim a delivery", async () => {
+  const db = environment.authenticatedContext("studentPending").firestore();
+  await assertFails(
+    updateDoc(doc(db, "orders/deliveryOrder"), { delivererId: "studentPending" }),
   );
 });
 
@@ -111,16 +206,19 @@ test("a student cannot take their own order", async () => {
 });
 
 test("only the vendor can read its verify.et key", async () => {
-  const vendorDb = environment.authenticatedContext("vendor").firestore();
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
   const customerDb = environment.authenticatedContext("customer").firestore();
   const otherVendorDb = environment.authenticatedContext("otherVendor").firestore();
   await assertSucceeds(
-    getDoc(doc(vendorDb, "vendors/vendor/private/keys")),
+    getDoc(doc(vendorDb, "vendors/vendorA/private/keys")),
   );
   await assertFails(
-    getDoc(doc(customerDb, "vendors/vendor/private/keys")),
+    getDoc(doc(customerDb, "vendors/vendorA/private/keys")),
   );
   await assertFails(
-    getDoc(doc(otherVendorDb, "vendors/vendor/private/keys")),
+    getDoc(doc(otherVendorDb, "vendors/vendorA/private/keys")),
+  );
+  await assertFails(
+    getDoc(doc(vendorDb, "vendors/vendorB/private/keys")),
   );
 });
