@@ -40,7 +40,6 @@ import com.example.food.ui.components.onboarding.FeatureDiscoveryHint
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.MealViewModel
 import com.example.food.ui.viewmodel.PreferenceViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -56,7 +55,6 @@ fun MenuScreen(
     onNavigateToVendor: (String) -> Unit,
     onNavigateToCart: () -> Unit,
     userViewModel: UserViewModel,
-    recommendationViewModel: RecommendationViewModel,
     mealViewModel: MealViewModel,
     cartViewModel: CartViewModel = viewModel(),
     preferenceViewModel: PreferenceViewModel = viewModel()

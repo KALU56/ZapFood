@@ -23,7 +23,6 @@ import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.PreferenceViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +30,6 @@ fun SmartPreferenceScreen(
     onNavigateBack: () -> Unit,
     onPreferencesSaved: () -> Unit,
     userViewModel: UserViewModel,
-    recommendationViewModel: RecommendationViewModel = viewModel(),
     preferenceViewModel: PreferenceViewModel = viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
@@ -126,10 +124,6 @@ fun SmartPreferenceScreen(
                             preferredMealTime = preferredMealTime,
                             lastUpdated = System.currentTimeMillis()
                         )
-                        // Save to Python AI Backend
-                        recommendationViewModel.saveUserPreferences(prefs) { }
-                        
-                        // Save to Android Firestore (so the UI updates)
                         preferenceViewModel.savePreferences(prefs)
                     }
                 }

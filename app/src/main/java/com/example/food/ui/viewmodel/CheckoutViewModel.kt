@@ -24,7 +24,7 @@ data class CheckoutUiState(
     val deliveryInfo: DeliveryDetails = DeliveryDetails(),
     val pickupInfo: TakeawayDetails = TakeawayDetails(),
     val dineInInfo: DineInDetails = DineInDetails(),
-    val paymentMethod: PaymentMethod = PaymentMethod.CARD,
+    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
     val isLoading: Boolean = false,
     val error: String? = null,
     val placedOrder: Order? = null,

@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.food.data.api.DeliveryBackendApi
 import com.example.food.data.model.*
 import com.example.food.domain.manager.DeliveryManager
 import com.google.firebase.firestore.FirebaseFirestore
@@ -32,7 +31,6 @@ fun VendorDeliverySection(order: Order) {
     val db = FirebaseFirestore.getInstance()
     val coroutineScope = rememberCoroutineScope()
     val deliveryManager = remember { DeliveryManager() }
-    val deliveryBackendApi = remember { DeliveryBackendApi() }
     val context = LocalContext.current
 
     var deliveryRequest by remember { mutableStateOf<DeliveryRequest?>(null) }
@@ -154,25 +152,6 @@ fun VendorDeliverySection(order: Order) {
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            isLoading = true
-                            errorMessage = null
-                            coroutineScope.launch {
-                                val res = deliveryBackendApi.autoAssignDriver(order.orderId)
-                                res.onFailure { err ->
-                                    errorMessage = err.message ?: "Failed to start auto-assign"
-                                }
-                                isLoading = false
-                            }
-                        },
-                        enabled = !isLoading,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Find a driver automatically")
-                    }
                 }
 
                 reqStatus == "OFFERED" -> {

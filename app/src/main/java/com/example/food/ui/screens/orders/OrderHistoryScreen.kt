@@ -24,9 +24,6 @@ import com.example.food.ui.viewmodel.UserViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 import com.example.food.data.model.PaymentStatus
-import com.example.food.data.model.PaymentMethod
-import com.example.food.ui.viewmodel.PaymentViewModel
-import com.example.food.ui.viewmodel.PaymentState
 
 private val notifiedOrderStates = mutableSetOf<String>()
 
@@ -34,7 +31,6 @@ private val notifiedOrderStates = mutableSetOf<String>()
 fun OrderHistoryScreen(
     userViewModel: UserViewModel,
     orderViewModel: OrderViewModel,
-    paymentViewModel: PaymentViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToFeedback: (String) -> Unit,
     onNavigateToTracking: (String) -> Unit
@@ -112,16 +108,6 @@ fun OrderHistoryScreen(
                                         orderViewModel.cancelOrder(u, order.orderId) { /* Handle result */ }
                                     }
                                 },
-                                onRetryPayment = {
-                                    user?.let { u ->
-                                        paymentViewModel.retryPayment(
-                                            orderId = order.orderId,
-                                            userId = u.userId,
-                                            amount = order.totalAmount,
-                                            method = order.paymentMethod
-                                        )
-                                    }
-                                },
                                 onLeaveFeedback = {
                                     onNavigateToFeedback(order.orderId)
                                 },
@@ -140,7 +126,6 @@ fun OrderHistoryCard(
     order: Order, 
     dateFormat: SimpleDateFormat, 
     onCancel: () -> Unit,
-    onRetryPayment: () -> Unit,
     onLeaveFeedback: () -> Unit,
     onNavigateToTracking: (String) -> Unit
 ) {
@@ -195,18 +180,6 @@ fun OrderHistoryCard(
                     PaymentBadge(status = order.paymentStatus)
                     Spacer(modifier = Modifier.width(8.dp))
                     StatusBadge(status = order.orderStatus)
-                }
-            }
-
-            if (order.paymentStatus == PaymentStatus.FAILED && order.orderStatus == OrderStatus.PENDING) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onRetryPayment,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Retry Payment", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
 

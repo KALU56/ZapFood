@@ -15,7 +15,6 @@ import java.util.UUID
 class OrderUseCase(
     private val orderRepository: OrderRepository = OrderRepository(),
     private val mealRepository: MealRepository = MealRepository(),
-    private val paymentUseCase: PaymentUseCase = PaymentUseCase(),
     private val notificationService: NotificationService = NotificationService(),
     private val userPreferenceUseCase: UserPreferenceUseCase = UserPreferenceUseCase(),
     private val analyticsPreparationUseCase: AnalyticsPreparationUseCase = AnalyticsPreparationUseCase(),
@@ -136,10 +135,6 @@ class OrderUseCase(
                 return Resource.Error("Cannot cancel order once it is accepted by vendor")
             }
             
-            // Handle Refunds
-            if (order.paymentStatus == PaymentStatus.SUCCESS) {
-                paymentUseCase.refundPayment(orderId)
-            }
             kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.example.food.domain.manager.DeliveryManager().cancelRequestForOrder(orderId) }
         }
 

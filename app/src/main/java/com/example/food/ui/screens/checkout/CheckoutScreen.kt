@@ -1,8 +1,6 @@
 package com.example.food.ui.screens.checkout
 
 import android.content.Context
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,7 +38,6 @@ fun CheckoutScreen(
     orderViewModel: OrderViewModel,
     cartViewModel: CartViewModel,
     rewardViewModel: RewardViewModel,
-    paymentViewModel: PaymentViewModel,
     checkoutViewModel: CheckoutViewModel,
     smartTableViewModel: SmartTableViewModel = viewModel(),
     locationViewModel: LocationViewModel = viewModel(),
@@ -53,7 +50,6 @@ fun CheckoutScreen(
     val uiState by checkoutViewModel.uiState.collectAsState()
     val smartTableState by smartTableViewModel.uiState.collectAsState()
     val isPlacingOrder by checkoutViewModel.isPlacingOrder.collectAsState()
-    val paymentState by paymentViewModel.paymentState.collectAsState()
     val pointsBalance by rewardViewModel.pointsBalance.collectAsState()
     val locationState by locationViewModel.locationState.collectAsState()
 
@@ -128,42 +124,6 @@ fun CheckoutScreen(
         }
     }
 
-    // Payment Verification Logic
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                if (paymentState is PaymentState.CheckoutReady && com.example.food.MainActivity.pendingPaymentReturn) {
-                    com.example.food.MainActivity.clearPaymentReturn()
-                    paymentViewModel.verifyPayment()
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(paymentState) {
-        when (paymentState) {
-            is PaymentState.CheckoutReady -> {
-                openCheckoutInBrowser(context, (paymentState as PaymentState.CheckoutReady).checkoutUrl)
-            }
-            is PaymentState.Success -> {
-                if (checkoutViewModel.pointsToRedeem > 0) {
-                    user?.let { rewardViewModel.redeemPoints(it.userId, checkoutViewModel.pointsToRedeem) }
-                }
-                cartViewModel.clearCart()
-                val orderId = (paymentState as PaymentState.Success).payment.orderId
-                paymentViewModel.resetState()
-                onOrderSuccess(orderId)
-            }
-            is PaymentState.Error -> {
-                scope.launch { snackbarHostState.showSnackbar((paymentState as PaymentState.Error).message) }
-            }
-            else -> {}
-        }
-    }
-
     val cartVendorId = remember(cartState.meals) { cartState.meals.firstOrNull()?.first?.vendorId ?: "" }
     LaunchedEffect(cartVendorId) {
         if (cartVendorId.isNotEmpty()) {
@@ -198,7 +158,7 @@ fun CheckoutScreen(
         bottomBar = {
             CheckoutBottomBar(
                 totalAmount = total,
-                isLoading = isPlacingOrder || paymentState is PaymentState.Loading || paymentState is PaymentState.Verifying,
+                isLoading = isPlacingOrder,
                 isDineIn = uiState.orderType == OrderType.DINE_IN,
                 onPlaceOrder = {
                     val currentUser = user ?: return@CheckoutBottomBar
@@ -238,12 +198,8 @@ fun CheckoutScreen(
                         checkoutViewModel.setPlacingOrder(false)
                         if (resource is Resource.Success) {
                             val order = resource.data!!
-                            if (uiState.paymentMethod == PaymentMethod.CASH) {
-                                cartViewModel.clearCart()
-                                onOrderSuccess(order.orderId)
-                            } else {
-                                paymentViewModel.initiatePayment(order.orderId, currentUser.userId, total, uiState.paymentMethod)
-                            }
+                            cartViewModel.clearCart()
+                            onOrderSuccess(order.orderId)
                         } else {
                             scope.launch { snackbarHostState.showSnackbar(resource.message ?: "Failed to place order") }
                         }
@@ -293,7 +249,7 @@ fun CheckoutScreen(
                 }
             }
 
-            item { PaymentMethodSection(uiState.paymentMethod, checkoutViewModel::setPaymentMethod) }
+            item { PaymentMethodSection() }
 
             item { OrderSummarySection(cartState, deliveryFee, packagingFee, rewardDiscount, total) }
             
@@ -522,26 +478,21 @@ fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
 }
 
 @Composable
-fun PaymentMethodSection(selected: PaymentMethod, onSelect: (PaymentMethod) -> Unit) {
+fun PaymentMethodSection() {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaymentChip(PaymentMethod.CARD, "Card", selected == PaymentMethod.CARD) { onSelect(PaymentMethod.CARD) }
-            PaymentChip(PaymentMethod.MOBILE_MONEY, "Mobile", selected == PaymentMethod.MOBILE_MONEY) { onSelect(PaymentMethod.MOBILE_MONEY) }
-            PaymentChip(PaymentMethod.CASH, "Cash", selected == PaymentMethod.CASH) { onSelect(PaymentMethod.CASH) }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Text(
+                text = "Cash",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
         }
     }
-}
-
-@Composable
-fun PaymentChip(method: PaymentMethod, label: String, isSelected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = isSelected,
-        onClick = onClick,
-        label = { Text(label) },
-        shape = RoundedCornerShape(12.dp)
-    )
 }
 
 @Composable
@@ -562,15 +513,5 @@ fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, isDineIn: Boolean
                 else Text(if (isDineIn) "Book Table" else "Place Order", fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-private fun openCheckoutInBrowser(context: Context, url: String) {
-    try {
-        val intent = CustomTabsIntent.Builder().build()
-        intent.launchUrl(context, Uri.parse(url))
-    } catch (e: Exception) {
-        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))
-        context.startActivity(intent)
     }
 }

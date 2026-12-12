@@ -28,9 +28,6 @@ import coil.compose.AsyncImage
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.MealViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
-import com.example.food.ui.viewmodel.RecommendationState
-import com.example.food.domain.model.ScoredMealResponse
 import com.example.food.R
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.food.data.model.MealPlan
@@ -47,7 +44,6 @@ fun HomeScreen(
     userViewModel: UserViewModel,
     mealPlanViewModel: MealPlanViewModel,
     mealViewModel: MealViewModel,
-    recommendationViewModel: RecommendationViewModel,
     onNavigateToDetails: (String) -> Unit,
     onNavigateToMealPlanDetails: (String) -> Unit,
     onNavigateToSmartPreference: () -> Unit,
@@ -62,7 +58,6 @@ fun HomeScreen(
     val user by userViewModel.user.collectAsState()
     val discoverPlansState by mealPlanViewModel.discoverPlansState.collectAsState()
     val mealsState by mealViewModel.mealsState.collectAsState()
-    val recommendationState by recommendationViewModel.uiState.collectAsState()
     val smartTableState by smartTableViewModel.uiState.collectAsState()
     
     val mealPlans = (discoverPlansState as? Resource.Success)?.data ?: emptyList()
@@ -89,7 +84,6 @@ fun HomeScreen(
 
     LaunchedEffect(user) {
         user?.let {
-            recommendationViewModel.loadHomeRecommendations(it.userId)
             smartTableViewModel.checkForActiveBooking(it.userId)
             notificationViewModel.startObserving(it.userId)
         }
@@ -215,74 +209,14 @@ fun HomeScreen(
             }
         }
 
-        // Smart Picks Logic (Simplified)
-        if (recommendationState is RecommendationState.Loading) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colorScheme.primary)
-                }
-            }
-        } else if (recommendationState is RecommendationState.Success) {
-            val recData = recommendationState as RecommendationState.Success
-            
-            // Top Restaurants Section
-            item {
-                SectionHeader(
-                    title = "Top Restaurants 🏆", 
-                    onActionClick = onNavigateToVendorDiscovery 
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(recData.popularInAddis.take(5)) { scoredMeal ->
-                        Surface(
-                            modifier = Modifier
-                                .width(280.dp)
-                                .height(100.dp)
-                                .clickable { onNavigateToVendorDiscovery() },
-                            shape = RoundedCornerShape(16.dp),
-                            color = colorScheme.primary.copy(alpha = 0.1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = colorScheme.primary)
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text("Explore Local Favorites", fontWeight = FontWeight.Bold)
-                                    Text("Find the best stews & combos", fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (recData.fastingMeals.isNotEmpty()) {
-                item {
-                    SectionHeader(title = "Today's Fasting Specials 🌱", onActionClick = {})
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(recData.fastingMeals) { scoredMeal ->
-                            PopularMealCard(scoredMeal = scoredMeal, onClick = { onNavigateToDetails(scoredMeal.mealId) })
-                        }
-                    }
-                }
-            }
-        } else {
-            item {
-                SectionHeader(title = "Recommended Ethiopian Meals", onActionClick = {})
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(meals) { meal ->
-                        PopularMealCard(meal = meal, onClick = { onNavigateToDetails(meal.id) })
-                    }
+        item {
+            SectionHeader(title = "Available Meals", onActionClick = {})
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(meals) { meal ->
+                    PopularMealCard(meal = meal, onClick = { onNavigateToDetails(meal.id) })
                 }
             }
         }
@@ -302,62 +236,6 @@ fun HomeScreen(
             contentDescription = "Scan Vendor QR"
         )
     }
-    }
-}
-
-@Composable
-fun PopularMealCard(scoredMeal: ScoredMealResponse, onClick: () -> Unit) {
-    val colorScheme = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier
-            .width(200.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceVariant)
-    ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().height(120.dp).background(colorScheme.surface.copy(alpha = 0.5f))) {
-                Icon(
-                    imageVector = Icons.Default.Restaurant,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp).align(Alignment.Center),
-                    tint = colorScheme.primary.copy(alpha = 0.5f)
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(Color(0xFF4CAF50).copy(alpha = 0.9f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "${scoredMeal.score.toInt()}% Match",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = scoredMeal.mealName,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = scoredMeal.reason,
-                    fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 16.sp
-                )
-            }
-        }
     }
 }
 

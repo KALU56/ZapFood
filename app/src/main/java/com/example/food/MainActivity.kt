@@ -34,22 +34,11 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val TAG = "MainActivity"
 
-        /**
-         * Global flag set when user returns from Chapa checkout via deep link.
-         * The PaymentViewModel checks this to auto-verify the payment.
-         */
-        var pendingPaymentReturn: Boolean = false
-            private set
-
         var pendingNotificationRoute: String? = null
             private set
 
         var pendingNotificationId: String? = null
             private set
-
-        fun clearPaymentReturn() {
-            pendingPaymentReturn = false
-        }
 
         fun clearNotificationRoute() {
             pendingNotificationRoute = null
@@ -122,15 +111,6 @@ class MainActivity : ComponentActivity() {
             pendingNotificationRoute = Screen.Notifications.route
         }
 
-        // Handle Deep Link (zapfood://payment/return)
-        val uri = intent.data
-        if (uri != null) {
-            Log.i(TAG, "Deep link received: $uri")
-            if (uri.scheme == "zapfood" && uri.host == "payment") {
-                Log.i(TAG, "Payment return deep link detected — flagging for auto-verify")
-                pendingPaymentReturn = true
-            }
-        }
     }
 
     private fun askNotificationPermission() {

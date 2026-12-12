@@ -32,7 +32,6 @@ import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.SearchViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
 import com.example.food.data.repository.RecentSearchRepository
 import com.example.food.ui.screens.search.GlobalSearchScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -86,8 +85,6 @@ fun AppNavigation(
     mealViewModel: com.example.food.ui.viewmodel.MealViewModel = viewModel(),
     orderViewModel: com.example.food.ui.viewmodel.OrderViewModel = viewModel(),
     cartViewModel: CartViewModel = viewModel(),
-    paymentViewModel: com.example.food.ui.viewmodel.PaymentViewModel = viewModel(),
-    recommendationViewModel: RecommendationViewModel = viewModel(),
     authViewModel: AuthViewModel = viewModel(),
     addressViewModel: com.example.food.ui.viewmodel.AddressViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel(),
@@ -380,7 +377,6 @@ fun AppNavigation(
                     userViewModel = userViewModel,
                     mealPlanViewModel = mealPlanViewModel,
                     mealViewModel = mealViewModel,
-                    recommendationViewModel = recommendationViewModel,
                     onNavigateToDetails = { productId ->
                         navController.navigate(Screen.ProductDetails.createRoute(productId))
                     },
@@ -424,7 +420,6 @@ fun AppNavigation(
                         navController.navigate(Screen.Cart.route)
                     },
                     userViewModel = userViewModel,
-                    recommendationViewModel = recommendationViewModel,
                     mealViewModel = mealViewModel,
                     cartViewModel = cartViewModel
                 )
@@ -432,7 +427,6 @@ fun AppNavigation(
             
             composable(route = Screen.SmartPreference.route) {
                 com.example.food.ui.screens.menu.SmartPreferenceScreen(
-                    recommendationViewModel = recommendationViewModel,
                     userViewModel = userViewModel,
                     onPreferencesSaved = {
                         navController.popBackStack()
@@ -457,7 +451,6 @@ fun AppNavigation(
             composable(route = Screen.Cart.route) {
                 CartScreen(
                     cartViewModel = cartViewModel,
-                    recommendationViewModel = recommendationViewModel,
                     onNavigateToCheckout = { navController.navigate(Screen.Checkout.route) }
                 )
             }
@@ -470,7 +463,6 @@ fun AppNavigation(
                     orderViewModel = orderViewModel,
                     cartViewModel = cartViewModel,
                     rewardViewModel = rewardViewModel,
-                    paymentViewModel = paymentViewModel,
                     checkoutViewModel = checkoutViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onOrderSuccess = { orderId ->
@@ -580,7 +572,6 @@ fun AppNavigation(
                 OrderHistoryScreen(
                     userViewModel = userViewModel,
                     orderViewModel = orderViewModel,
-                    paymentViewModel = paymentViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToFeedback = { orderId ->
                         navController.navigate(Screen.Feedback.createRoute(orderId))
