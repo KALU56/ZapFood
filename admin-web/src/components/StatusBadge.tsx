@@ -19,19 +19,13 @@ export function inferStatusTone(status?: string | null): Tone {
   switch ((status ?? "").toUpperCase()) {
     case "APPROVED":
     case "ACTIVE":
-    case "VERIFIED":
     case "DELIVERED":
     case "COMPLETED":
-    case "SUCCESS":
-    case "RESOLVED":
     case "READY":
     case "PICKED_UP":
       return "green";
-    case "PENDING_REVIEW":
     case "PENDING":
-    case "VERIFYING":
-    case "IN_PROGRESS":
-    case "PROCESSING":
+    case "PENDING_CHECK":
     case "TAKEAWAY":
     case "PLACED":
       return "amber";

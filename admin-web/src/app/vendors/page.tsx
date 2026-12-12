@@ -8,21 +8,13 @@ import {
   X,
   Check,
   Ban,
-  Flag,
-  Info,
 } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { StatusBadge } from "@/components/StatusBadge";
-import {
-  getVendorApplications,
-  updateVendorStatus,
-  logAdminActivity,
-} from "@/services/adminService";
-import { useAuth } from "@/hooks/useAuth";
-import type { VendorAction, VendorApplication } from "@/types/admin";
+import { getVendorApplications, updateVendorStatus } from "@/services/adminService";
+import type { VendorApplication, VendorStatus } from "@/types/admin";
 
 export default function VendorsPage() {
-  const { user: adminUser } = useAuth();
   const [applications, setApplications] = useState<VendorApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,16 +44,11 @@ export default function VendorsPage() {
     load();
   }, []);
 
-  const handleAction = async (userId: string, action: VendorAction) => {
+  const handleAction = async (userId: string, status: VendorStatus) => {
     setProcessingId(userId);
     setError(null);
     try {
-      await updateVendorStatus(userId, action);
-      await logAdminActivity(
-        adminUser?.userId || "admin",
-        `Vendor ${action}`,
-        `Updated vendor ${userId} with action ${action}`
-      );
+      await updateVendorStatus(userId, status);
       await load();
       if (selected?.user.userId === userId) {
         setSelected(null);
@@ -105,7 +92,7 @@ export default function VendorsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {applications.map((app) => {
             const vendor = app.vendor;
-            const status = vendor?.verificationStatus || "PENDING_REVIEW";
+            const status = vendor?.status || "pending";
             const busy = processingId === app.user.userId;
 
             return (
@@ -158,12 +145,10 @@ export default function VendorsPage() {
                 </div>
 
                 <div className="flex items-center gap-2 pt-2">
-                  {(status === "PENDING_REVIEW" ||
-                    status === "PENDING" ||
-                    status === "REJECTED") && (
+                  {vendor && status !== "approved" && (
                     <button
                       disabled={busy}
-                      onClick={() => handleAction(app.user.userId, "APPROVE")}
+                      onClick={() => handleAction(app.user.userId, "approved")}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -171,24 +156,20 @@ export default function VendorsPage() {
                     </button>
                   )}
 
-                  {(status === "PENDING_REVIEW" ||
-                    status === "PENDING" ||
-                    status === "VERIFYING") && (
+                  {vendor && status !== "rejected" && (
                     <button
                       disabled={busy}
-                      onClick={() => handleAction(app.user.userId, "REJECT")}
+                      onClick={() => handleAction(app.user.userId, "rejected")}
                       className="flex-1 px-3 py-1.5 rounded-lg border border-red-200 dark:border-[#EF4444]/40 text-red-600 dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-[#EF4444]/10 text-xs font-medium disabled:opacity-50 cursor-pointer"
                     >
                       Reject
                     </button>
                   )}
 
-                  {(status === "ACTIVE" ||
-                    status === "APPROVED" ||
-                    status === "VERIFIED") && (
+                  {vendor && status !== "suspended" && (
                     <button
                       disabled={busy}
-                      onClick={() => handleAction(app.user.userId, "SUSPEND")}
+                      onClick={() => handleAction(app.user.userId, "suspended")}
                       className="flex-1 px-3 py-1.5 rounded-lg border border-red-200 dark:border-[#EF4444]/40 text-red-600 dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-[#EF4444]/10 text-xs font-medium disabled:opacity-50 cursor-pointer"
                     >
                       Suspend
@@ -219,7 +200,7 @@ export default function VendorsPage() {
                   <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">
                     {selected.vendor.businessName}
                   </h2>
-                  <StatusBadge label={selected.vendor.verificationStatus} />
+                  <StatusBadge label={selected.vendor.status} />
                 </div>
                 <p className="text-xs text-zinc-500 dark:text-[#9CA3AF] mt-1">
                   {selected.user.email} · {selected.vendor.phoneNumber}
@@ -342,41 +323,27 @@ export default function VendorsPage() {
 
             <div className="flex flex-wrap gap-2 pt-3 border-t border-zinc-200 dark:border-[#1E222B]">
               <button
-                onClick={() => handleAction(selected.user.userId, "APPROVE")}
+                onClick={() =>
+                  handleAction(selected.user.userId, "approved")
+                }
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5" />
                 Approve
               </button>
               <button
-                onClick={() => handleAction(selected.user.userId, "REJECT")}
+                onClick={() => handleAction(selected.user.userId, "rejected")}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 dark:border-[#EF4444]/40 text-red-600 dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-[#EF4444]/10 text-xs font-medium cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
                 Reject
               </button>
               <button
-                onClick={() => handleAction(selected.user.userId, "SUSPEND")}
+                onClick={() => handleAction(selected.user.userId, "suspended")}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 dark:border-[#EF4444]/40 text-red-600 dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-[#EF4444]/10 text-xs font-medium cursor-pointer"
               >
                 <Ban className="h-3.5 w-3.5" />
                 Suspend
-              </button>
-              <button
-                onClick={() =>
-                  handleAction(selected.user.userId, "REQUEST_INFO")
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 dark:border-[#232732] text-zinc-700 dark:text-[#E5E7EB] hover:bg-zinc-100 dark:hover:bg-[#181B22] text-xs font-medium cursor-pointer"
-              >
-                <Info className="h-3.5 w-3.5" />
-                Request Info
-              </button>
-              <button
-                onClick={() => handleAction(selected.user.userId, "FLAG")}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 dark:border-[#F59E0B]/40 text-amber-700 dark:text-[#FBBF24] hover:bg-amber-50 dark:hover:bg-[#F59E0B]/10 text-xs font-medium cursor-pointer"
-              >
-                <Flag className="h-3.5 w-3.5" />
-                Flag
               </button>
             </div>
           </div>

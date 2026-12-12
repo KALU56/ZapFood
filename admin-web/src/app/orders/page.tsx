@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Layout } from "@/components/Layout";
 import { DataTable } from "@/components/DataTable";
 import { StatusBadge } from "@/components/StatusBadge";
-import { observeDashboardData } from "@/services/adminService";
+import { observeOrders } from "@/services/adminService";
 import { formatDateTime, formatETB } from "@/lib/format";
 import type { Order, OrderStatus } from "@/types/admin";
 
@@ -26,11 +26,15 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "ALL">("ALL");
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  });
 
   useEffect(() => {
-    const unsub = observeDashboardData(
-      (data) => {
-        setOrders(data.allOrders);
+    const unsub = observeOrders(
+      (nextOrders) => {
+        setOrders(nextOrders);
         setLoading(false);
         setError(null);
       },
@@ -48,9 +52,15 @@ export default function OrdersPage() {
   }, [orders, statusFilter]);
 
   const monthlyVendorTotals = useMemo(() => {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+    const [yearText, monthText] = selectedMonth.split("-");
+    const year = Number(yearText);
+    const month = Number(monthText);
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      return [];
+    }
+
+    const monthStart = new Date(year, month - 1, 1).getTime();
+    const nextMonthStart = new Date(year, month, 1).getTime();
     const totals = new Map<
       string,
       { vendorName: string; completedOrders: number; foodTotal: number }
@@ -59,7 +69,7 @@ export default function OrdersPage() {
     orders
       .filter(
         (order) =>
-          order.status === "COMPLETED" &&
+          (order.status === "COMPLETED" || order.status === "DELIVERED") &&
           order.createdAt >= monthStart &&
           order.createdAt < nextMonthStart
       )
@@ -77,7 +87,7 @@ export default function OrdersPage() {
     return [...totals.entries()]
       .map(([vendorId, total]) => ({ vendorId, ...total }))
       .sort((a, b) => b.foodTotal - a.foodTotal);
-  }, [orders]);
+  }, [orders, selectedMonth]);
 
   return (
     <Layout
@@ -108,12 +118,23 @@ export default function OrdersPage() {
         )}
 
         <section className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-[#1E222B] dark:bg-[#111318]">
-          <h2 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-white">
-            This month: completed orders by vendor
-          </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+              Completed orders by vendor
+            </h2>
+            <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-[#9CA3AF]">
+              Month
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(event) => setSelectedMonth(event.target.value)}
+                className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-zinc-900 dark:border-[#232732] dark:bg-[#0D0F14] dark:text-white"
+              />
+            </label>
+          </div>
           {monthlyVendorTotals.length === 0 ? (
             <p className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
-              No completed orders this month.
+              No completed orders for this month.
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -126,7 +147,7 @@ export default function OrdersPage() {
                     {vendor.vendorName}
                   </p>
                   <p className="mt-1 text-[11px] text-zinc-500 dark:text-[#9CA3AF]">
-                    {vendor.completedOrders} completed · food total{" "}
+                    {vendor.completedOrders} completed or delivered · food total{" "}
                     {formatETB(vendor.foodTotal)}
                   </p>
                 </div>

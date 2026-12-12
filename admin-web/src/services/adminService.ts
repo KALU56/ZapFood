@@ -3,520 +3,327 @@ import {
   doc,
   getDocs,
   onSnapshot,
-  orderBy,
-  limit,
   query,
-  setDoc,
   updateDoc,
-  addDoc,
   where,
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/config/firebase";
 import type {
-  AdminDashboardData,
-  AdminLog,
+  AdminDashboardCounts,
   Order,
   OrderStatus,
-  SystemBroadcast,
-  SystemConfig,
+  OrderType,
+  PaymentStatus,
   User,
   Vendor,
-  VendorAction,
   VendorApplication,
+  VendorStatus,
+  VendorVerificationInfo,
 } from "@/types/admin";
 
-const LIVE_STATUSES: OrderStatus[] = [
-  "PLACED",
-  "ACCEPTED",
-  "PREPARING",
-  "READY",
-  "PICKED_UP",
-];
+function mapUser(id: string, value: Record<string, unknown>): User {
+  return {
+    userId: typeof value.userId === "string" ? value.userId : id,
+    displayName: typeof value.displayName === "string" ? value.displayName : null,
+    email: typeof value.email === "string" ? value.email : "",
+    phoneNumber: typeof value.phoneNumber === "string" ? value.phoneNumber : null,
+    photoUrl: typeof value.photoUrl === "string" ? value.photoUrl : null,
+    role:
+      value.role === "VENDOR" || value.role === "ADMIN"
+        ? value.role
+        : "CUSTOMER",
+    createdAt: typeof value.createdAt === "number" ? value.createdAt : 0,
+    lastLogin: typeof value.lastLogin === "number" ? value.lastLogin : undefined,
+    isActive: value.isActive !== false,
+    studentId: typeof value.studentId === "string" ? value.studentId : "",
+    nationalId: typeof value.nationalId === "string" ? value.nationalId : "",
+    department: typeof value.department === "string" ? value.department : "",
+    deliveryStatus:
+      value.deliveryStatus === "pending" ||
+      value.deliveryStatus === "approved" ||
+      value.deliveryStatus === "rejected"
+        ? value.deliveryStatus
+        : "none",
+  };
+}
 
-function computeDashboardData(
-  orders: Order[],
-  users: User[],
-  vendors: Vendor[],
-  commissionRateVal: number
-): AdminDashboardData {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const todayStartMs = startOfToday.getTime();
+function mapVendorVerificationInfo(value: unknown): VendorVerificationInfo | null {
+  if (typeof value !== "object" || value === null) return null;
+  const raw = value as Record<string, unknown>;
+  return {
+    businessLicenseUrl:
+      typeof raw.businessLicenseUrl === "string"
+        ? raw.businessLicenseUrl
+        : undefined,
+    taxId: typeof raw.taxId === "string" ? raw.taxId : undefined,
+    sanitationCertificateUrl:
+      typeof raw.sanitationCertificateUrl === "string"
+        ? raw.sanitationCertificateUrl
+        : undefined,
+    bankAccountInfo:
+      typeof raw.bankAccountInfo === "string" ? raw.bankAccountInfo : undefined,
+    mobileMoneyNumber:
+      typeof raw.mobileMoneyNumber === "string"
+        ? raw.mobileMoneyNumber
+        : undefined,
+    nationalIdUrl:
+      typeof raw.nationalIdUrl === "string" ? raw.nationalIdUrl : undefined,
+    payoutAccountName:
+      typeof raw.payoutAccountName === "string"
+        ? raw.payoutAccountName
+        : undefined,
+  };
+}
 
-  const todayOrdersList = orders.filter((o) => o.createdAt >= todayStartMs);
-  const deliveredOrders = orders.filter(
-    (o) => o.status === "DELIVERED" || o.status === "COMPLETED"
-  );
-  const totalRevenue = deliveredOrders.reduce(
-    (sum, o) => sum + (o.total || 0),
-    0
-  );
-  const commission = totalRevenue * (commissionRateVal / 100);
-  const pendingPayout = totalRevenue * (1 - commissionRateVal / 100);
+function mapVendor(id: string, value: Record<string, unknown>): Vendor {
+  const legacyStatus = value.verificationStatus;
+  const status: VendorStatus =
+    value.status === "approved" ||
+    value.status === "suspended" ||
+    value.status === "rejected" ||
+    value.status === "pending"
+      ? value.status
+      : legacyStatus === "APPROVED" ||
+          legacyStatus === "ACTIVE" ||
+          legacyStatus === "VERIFIED"
+        ? "approved"
+        : legacyStatus === "SUSPENDED"
+          ? "suspended"
+          : legacyStatus === "REJECTED"
+            ? "rejected"
+            : "pending";
 
-  const liveOrders = orders.filter((o) =>
-    LIVE_STATUSES.includes(o.status)
-  ).length;
-  const failedOrders = orders.filter(
-    (o) => o.status === "CANCELLED" || o.status === "REJECTED"
-  ).length;
+  return {
+    id,
+    userId: typeof value.userId === "string" ? value.userId : id,
+    businessName:
+      typeof value.businessName === "string" ? value.businessName : "",
+    status,
+    businessTypes: Array.isArray(value.businessTypes)
+      ? value.businessTypes.filter((item): item is string => typeof item === "string")
+      : [],
+    description: typeof value.description === "string" ? value.description : "",
+    cuisineTypes: Array.isArray(value.cuisineTypes)
+      ? value.cuisineTypes.filter((item): item is string => typeof item === "string")
+      : [],
+    deliveryRadiusKm:
+      typeof value.deliveryRadiusKm === "number" ? value.deliveryRadiusKm : 0,
+    phoneNumber: typeof value.phoneNumber === "string" ? value.phoneNumber : "",
+    serviceTags: Array.isArray(value.serviceTags)
+      ? value.serviceTags.filter((item): item is string => typeof item === "string")
+      : [],
+    logoUrl: typeof value.logoUrl === "string" ? value.logoUrl : "",
+    coverImageUrl:
+      typeof value.coverImageUrl === "string" ? value.coverImageUrl : "",
+    rating: typeof value.rating === "number" ? value.rating : 0,
+    reviewCount: typeof value.reviewCount === "number" ? value.reviewCount : 0,
+    totalOrders: typeof value.totalOrders === "number" ? value.totalOrders : 0,
+    deliveryFee: typeof value.deliveryFee === "number" ? value.deliveryFee : 0,
+    verified: status === "approved",
+    profileCompleted: value.profileCompleted === true,
+    isActive: value.isActive !== false,
+    createdAt: typeof value.createdAt === "number" ? value.createdAt : 0,
+    verificationInfo: mapVendorVerificationInfo(value.verificationInfo),
+    latitude: typeof value.latitude === "number" ? value.latitude : null,
+    longitude: typeof value.longitude === "number" ? value.longitude : null,
+  };
+}
 
-  const pendingVendors = vendors.filter(
-    (v) => v.verificationStatus === "PENDING_REVIEW"
-  ).length;
-  const activeVendors = vendors.filter(
-    (v) =>
-      v.verificationStatus === "ACTIVE" ||
-      v.verificationStatus === "APPROVED"
-  ).length;
-  const suspendedVendors = vendors.filter(
-    (v) => v.verificationStatus === "SUSPENDED"
-  ).length;
-
-  const systemWarnings = pendingVendors + suspendedVendors + failedOrders;
-
-  const sortedOrders = [...orders].sort(
-    (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
-  );
-  const recentOrders = sortedOrders.slice(0, 10);
-
-  const allItems = orders.flatMap((o) => o.items || []);
-  const mealCounts = new Map<string, { name: string; count: number }>();
-  const categoryCounts = new Map<string, number>();
-  let fastingCount = 0;
-
-  for (const item of allItems) {
-    const prev = mealCounts.get(item.mealId);
-    mealCounts.set(item.mealId, {
-      name: item.name || item.mealId,
-      count: (prev?.count || 0) + (item.quantity || 1),
-    });
-
-    const cat = item.category || "Uncategorized";
-    categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
-    if (item.fastingFriendly) fastingCount += 1;
+function mapOrder(id: string, value: Record<string, unknown>): Order {
+  const raw = value as Partial<Order>;
+  if (!isOrderStatus(raw.status)) {
+    throw new Error(`Order ${id} has an unsupported status.`);
   }
-
-  const topSellingMeals = Array.from(mealCounts.entries())
-    .map(([mealId, v]) => ({ mealId, name: v.name, count: v.count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
-
-  const categoryDistribution = Array.from(categoryCounts.entries())
-    .map(([category, count]) => ({ category, count }))
-    .sort((a, b) => b.count - a.count);
-
-  const fastingRatio =
-    allItems.length > 0 ? (fastingCount / allItems.length) * 100 : 0;
-
-  // Last 7 days revenue (matching Android EEE format)
-  const dayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
-  const revenueByDayMap = new Map<string, number>();
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    revenueByDayMap.set(dayFormatter.format(d), 0);
-  }
-
-  for (const order of deliveredOrders) {
-    const label = dayFormatter.format(new Date(order.createdAt));
-    if (revenueByDayMap.has(label)) {
-      revenueByDayMap.set(
-        label,
-        (revenueByDayMap.get(label) || 0) + (order.total || 0)
-      );
-    }
-  }
-
-  const revenueByDay = Array.from(revenueByDayMap.entries()).map(
-    ([day, revenue]) => ({ day, revenue })
-  );
-
-  const hourlyDistribution: Record<number, number> = {};
-  for (const order of orders) {
-    const hour = new Date(order.createdAt).getHours();
-    hourlyDistribution[hour] = (hourlyDistribution[hour] || 0) + 1;
+  if (!isOrderType(raw.type)) {
+    throw new Error(`Order ${id} has an unsupported type.`);
   }
 
   return {
-    totalRevenue,
-    totalOrders: orders.length,
-    activeUsers: users.filter((u) => u.isActive).length,
-    pendingVendors,
-    activeVendors,
-    suspendedVendors,
-    liveOrders,
-    failedOrders,
-    todayOrders: todayOrdersList.length,
-    commission,
-    pendingPayout,
-    systemWarnings,
-    recentOrders,
-    allOrders: sortedOrders,
-    revenueByDay,
-    topSellingMeals,
-    categoryDistribution,
-    fastingRatio,
-    hourlyDistribution,
+    ...raw,
+    orderId: typeof raw.orderId === "string" ? raw.orderId : id,
+    customerId: typeof raw.customerId === "string" ? raw.customerId : "",
+    customerName: typeof raw.customerName === "string" ? raw.customerName : "",
+    vendorId: typeof raw.vendorId === "string" ? raw.vendorId : "",
+    items: Array.isArray(raw.items) ? raw.items : [],
+    foodTotal: typeof raw.foodTotal === "number" ? raw.foodTotal : 0,
+    deliveryFee: typeof raw.deliveryFee === "number" ? raw.deliveryFee : 0,
+    total: typeof raw.total === "number" ? raw.total : 0,
+    type: raw.type,
+    paymentStatus:
+      raw.paymentStatus === "PAID" ||
+      raw.paymentStatus === "PENDING_CHECK" ||
+      raw.paymentStatus === "FAILED"
+        ? (raw.paymentStatus as PaymentStatus)
+        : "NOT_REQUIRED",
+    paymentType: raw.paymentType === "TRANSFER" ? "TRANSFER" : "CASH",
+    status: raw.status,
+    createdAt: typeof raw.createdAt === "number" ? raw.createdAt : 0,
   };
 }
 
-export function observeDashboardData(
-  onData: (data: AdminDashboardData) => void,
-  onError: (msg: string) => void
-): () => void {
-  const db = getFirebaseDb();
-  let orders: Order[] | null = null;
-  let users: User[] | null = null;
-  let vendors: Vendor[] | null = null;
-  let commissionRate = 15;
+function isOrderType(value: unknown): value is OrderType {
+  return value === "TAKEAWAY" || value === "ONSITE" || value === "DELIVERY";
+}
 
-  const emit = () => {
-    if (orders && users && vendors) {
-      onData(computeDashboardData(orders, users, vendors, commissionRate));
-    }
-  };
-
-  const unsubOrders = onSnapshot(
-    collection(db, "orders"),
-    (snap) => {
-      orders = snap.docs.map((d) => {
-        const raw = d.data() as Partial<Order>;
-        return {
-          ...raw,
-          orderId: raw.orderId || d.id,
-          customerId: raw.customerId || "",
-          customerName: raw.customerName || "",
-          vendorId: raw.vendorId || "",
-          items: Array.isArray(raw.items) ? raw.items : [],
-          foodTotal: raw.foodTotal ?? 0,
-          deliveryFee: raw.deliveryFee ?? 0,
-          total: raw.total ?? 0,
-          status: raw.status || "PLACED",
-          paymentStatus: raw.paymentStatus || "NOT_REQUIRED",
-          paymentType: raw.paymentType || "CASH",
-          type: raw.type || "TAKEAWAY",
-          deliveryArea: raw.deliveryArea ?? "",
-          tableNote: raw.tableNote ?? "",
-          delivererId: raw.delivererId ?? "",
-          delivererName: raw.delivererName ?? "",
-          delivererPhone: raw.delivererPhone ?? "",
-          createdAt: raw.createdAt ?? 0,
-        };
-      });
-      emit();
-    },
-    (err) => onError(err.message)
+function isOrderStatus(value: unknown): value is OrderStatus {
+  return (
+    value === "PLACED" ||
+    value === "ACCEPTED" ||
+    value === "PREPARING" ||
+    value === "READY" ||
+    value === "PICKED_UP" ||
+    value === "DELIVERED" ||
+    value === "COMPLETED" ||
+    value === "CANCELLED" ||
+    value === "REJECTED"
   );
-
-  const unsubUsers = onSnapshot(
-    collection(db, "users"),
-    (snap) => {
-      users = snap.docs.map((d) => ({
-        ...(d.data() as User),
-        userId: (d.data() as User).userId || d.id,
-      }));
-      emit();
-    },
-    (err) => onError(err.message)
-  );
-
-  const unsubVendors = onSnapshot(
-    collection(db, "vendors"),
-    (snap) => {
-      vendors = snap.docs.map((d) => ({
-        ...(d.data() as Vendor),
-        id: (d.data() as Vendor).id || d.id,
-        userId: (d.data() as Vendor).userId || d.id,
-      }));
-      emit();
-    },
-    (err) => onError(err.message)
-  );
-
-  const unsubConfig = onSnapshot(
-    doc(db, "settings", "system_config"),
-    (snap) => {
-      commissionRate = snap.exists()
-        ? (snap.data()?.commissionRate as number) ?? 15
-        : 15;
-      emit();
-    }
-  );
-
-  return () => {
-    unsubOrders();
-    unsubUsers();
-    unsubVendors();
-    unsubConfig();
-  };
 }
 
 export async function getAllUsers(): Promise<User[]> {
-  const db = getFirebaseDb();
-  const snap = await getDocs(collection(db, "users"));
-  return snap.docs.map((d) => ({
-    ...(d.data() as User),
-    userId: (d.data() as User).userId || d.id,
-  }));
+  const snapshot = await getDocs(collection(getFirebaseDb(), "users"));
+  return snapshot.docs.map((userDoc) =>
+    mapUser(userDoc.id, userDoc.data()),
+  );
 }
 
 export async function updateUserStatus(
   userId: string,
-  isActive: boolean
+  isActive: boolean,
 ): Promise<void> {
-  const db = getFirebaseDb();
-  await updateDoc(doc(db, "users", userId), { isActive });
+  await updateDoc(doc(getFirebaseDb(), "users", userId), { isActive });
 }
 
 export async function getVendorApplications(): Promise<VendorApplication[]> {
   const db = getFirebaseDb();
-  const [usersSnap, vendorsSnap] = await Promise.all([
+  const [usersSnapshot, vendorsSnapshot] = await Promise.all([
     getDocs(collection(db, "users")),
     getDocs(collection(db, "vendors")),
   ]);
-
-  const vendorUsers = usersSnap.docs
-    .map((d) => ({
-      ...(d.data() as User),
-      userId: (d.data() as User).userId || d.id,
-    }))
-    .filter((u) => u.role === "VENDOR");
-
-  const vendorProfiles = vendorsSnap.docs.map((d) => ({
-    ...(d.data() as Vendor),
-    id: (d.data() as Vendor).id || d.id,
-    userId: (d.data() as Vendor).userId || d.id,
-  }));
+  const vendorUsers = usersSnapshot.docs
+    .map((userDoc) => mapUser(userDoc.id, userDoc.data()))
+    .filter((user) => user.role === "VENDOR");
+  const vendors = vendorsSnapshot.docs.map((vendorDoc) =>
+    mapVendor(vendorDoc.id, vendorDoc.data()),
+  );
 
   return vendorUsers.map((user) => ({
     user,
-    vendor: vendorProfiles.find((v) => v.userId === user.userId) || null,
+    vendor: vendors.find((vendor) => vendor.userId === user.userId) ?? null,
   }));
 }
 
 export async function updateVendorStatus(
   userId: string,
-  action: VendorAction
+  status: VendorStatus,
 ): Promise<void> {
-  const db = getFirebaseDb();
-
-  const updateMap: Record<VendorAction, Record<string, unknown>> = {
-    APPROVE: {
-      status: "approved",
-      verificationStatus: "APPROVED",
-      verified: true,
-      active: true,
-      isActive: true,
-    },
-    REJECT: {
-      status: "rejected",
-      verificationStatus: "REJECTED",
-      verified: false,
-      active: false,
-      isActive: false,
-    },
-    SUSPEND: {
-      status: "suspended",
-      verificationStatus: "SUSPENDED",
-      verified: true,
-      active: false,
-      isActive: false,
-    },
-    REQUEST_INFO: {
-      status: "pending",
-      verificationStatus: "PENDING_REVIEW",
-      verified: false,
-      active: false,
-      isActive: false,
-    },
-    FLAG: {
-      status: "pending",
-      verificationStatus: "VERIFYING",
-      active: false,
-      isActive: false,
-    },
-  };
-
-  await setDoc(
-    doc(db, "vendors", userId),
-    { userId, ...updateMap[action] },
-    { merge: true }
-  );
-  await updateDoc(doc(db, "users", userId), {
-    isActive: action === "APPROVE",
-  });
+  await updateDoc(doc(getFirebaseDb(), "vendors", userId), { status });
 }
 
-export async function sendBroadcast(
-  message: string,
-  senderId = "admin"
-): Promise<SystemBroadcast> {
-  const db = getFirebaseDb();
-  const id = crypto.randomUUID();
-  const broadcast: SystemBroadcast = {
-    id,
-    message: message.trim(),
-    timestamp: Date.now(),
-    senderId,
-    active: true,
-  };
-  await setDoc(doc(db, "broadcasts", id), broadcast);
-  return broadcast;
-}
-
-export function observeBroadcasts(
-  onData: (broadcasts: SystemBroadcast[]) => void
+export function observeAdminDashboardCounts(
+  onData: (counts: AdminDashboardCounts) => void,
+  onError: (message: string) => void,
 ): () => void {
   const db = getFirebaseDb();
-  const q = query(
-    collection(db, "broadcasts"),
-    orderBy("timestamp", "desc"),
-    limit(20)
-  );
-  return onSnapshot(q, (snap) => {
-    onData(
-      snap.docs.map((d) => ({
-        ...(d.data() as SystemBroadcast),
-        id: (d.data() as SystemBroadcast).id || d.id,
-      }))
-    );
-  });
-}
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
 
-export function observeSystemConfig(
-  onData: (config: SystemConfig) => void
-): () => void {
-  const db = getFirebaseDb();
-  return onSnapshot(doc(db, "settings", "system_config"), (snap) => {
-    if (!snap.exists()) {
-      onData({ commissionRate: 15, maintenanceMode: false });
-      return;
+  let pendingVendors: number | null = null;
+  let pendingDeliverers: number | null = null;
+  let ordersToday: number | null = null;
+  const emit = () => {
+    if (
+      pendingVendors !== null &&
+      pendingDeliverers !== null &&
+      ordersToday !== null
+    ) {
+      onData({ pendingVendors, pendingDeliverers, todayOrders: ordersToday });
     }
-    const data = snap.data();
-    onData({
-      commissionRate: (data?.commissionRate as number) ?? 15,
-      maintenanceMode: (data?.maintenanceMode as boolean) ?? false,
-    });
-  });
+  };
+  const handleError = (error: Error) => onError(error.message);
+  const unsubscribers = [
+    onSnapshot(
+      query(collection(db, "vendors"), where("status", "==", "pending")),
+      (snapshot) => {
+        pendingVendors = snapshot.size;
+        emit();
+      },
+      handleError,
+    ),
+    onSnapshot(
+      query(collection(db, "users"), where("deliveryStatus", "==", "pending")),
+      (snapshot) => {
+        pendingDeliverers = snapshot.size;
+        emit();
+      },
+      handleError,
+    ),
+    onSnapshot(
+      query(
+        collection(db, "orders"),
+        where("createdAt", ">=", startOfToday.getTime()),
+      ),
+      (snapshot) => {
+        ordersToday = snapshot.size;
+        emit();
+      },
+      handleError,
+    ),
+  ];
+
+  return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
 }
 
-export async function updateSystemConfig(config: SystemConfig): Promise<void> {
-  const db = getFirebaseDb();
-  await setDoc(doc(db, "settings", "system_config"), config);
-}
-
-export async function logAdminActivity(
-  adminId: string,
-  action: string,
-  details: string
-): Promise<void> {
-  const db = getFirebaseDb();
-  await addDoc(collection(db, "admin_logs"), {
-    adminId,
-    action,
-    details,
-    timestamp: Date.now(),
-  });
-}
-
-export function observeAdminLogs(
-  onData: (logs: AdminLog[]) => void
+export function observeOrders(
+  onData: (orders: Order[]) => void,
+  onError: (message: string) => void,
 ): () => void {
-  const db = getFirebaseDb();
-  const q = query(
-    collection(db, "admin_logs"),
-    orderBy("timestamp", "desc"),
-    limit(50)
-  );
-  return onSnapshot(q, (snap) => {
-    onData(
-      snap.docs.map((d) => ({
-        id: d.id,
-        adminId: (d.data().adminId as string) || "admin",
-        action: (d.data().action as string) || "Unknown Action",
-        details: (d.data().details as string) || "",
-        timestamp: (d.data().timestamp as number) || 0,
-      }))
-    );
-  });
-}
-
-export function observeAbuseReportsCount(
-  onData: (count: number) => void
-): () => void {
-  const db = getFirebaseDb();
-  const q = query(
-    collection(db, "abuse_reports"),
-    where("status", "==", "PENDING")
-  );
-  return onSnapshot(q, (snap) => {
-    onData(snap.size);
-  });
-}
-
-export function observeLastBackupTime(
-  onData: (timestamp: number) => void
-): () => void {
-  const db = getFirebaseDb();
-  return onSnapshot(doc(db, "settings", "backup_info"), (snap) => {
-    onData(snap.exists() ? (snap.data()?.lastBackupTime as number) ?? 0 : 0);
-  });
-}
-
-export async function triggerBackup(adminId: string): Promise<void> {
-  const db = getFirebaseDb();
-  await setDoc(doc(db, "settings", "backup_info"), {
-    lastBackupTime: Date.now(),
-    lastBackupBy: adminId,
-  });
-  await logAdminActivity(
-    adminId,
-    "Backup Triggered",
-    "System data backup completed successfully."
+  return onSnapshot(
+    collection(getFirebaseDb(), "orders"),
+    (snapshot) => {
+      try {
+        const orders = snapshot.docs
+          .map((orderDoc) => mapOrder(orderDoc.id, orderDoc.data()))
+          .sort((a, b) => b.createdAt - a.createdAt);
+        onData(orders);
+      } catch (error) {
+        onError(
+          error instanceof Error ? error.message : "Failed to read orders.",
+        );
+      }
+    },
+    (error) => onError(error.message),
   );
 }
 
-export interface AdminNotificationItem {
-  id: string;
-  title: string;
-  message: string;
-  createdAt: number;
-  isRead: boolean;
+export function observeDeliverers(
+  onData: (lists: { pending: User[]; approved: User[] }) => void,
+  onError: (message: string) => void,
+): () => void {
+  return onSnapshot(
+    query(
+      collection(getFirebaseDb(), "users"),
+      where("deliveryStatus", "in", ["pending", "approved"]),
+    ),
+    (snapshot) => {
+      const deliverers = snapshot.docs.map((userDoc) =>
+        mapUser(userDoc.id, userDoc.data()),
+      );
+      onData({
+        pending: deliverers.filter(
+          (deliverer) => deliverer.deliveryStatus === "pending",
+        ),
+        approved: deliverers.filter(
+          (deliverer) => deliverer.deliveryStatus === "approved",
+        ),
+      });
+    },
+    (error) => onError(error.message),
+  );
 }
 
-export function observeAdminNotifications(
+export async function updateDelivererStatus(
   userId: string,
-  onData: (items: AdminNotificationItem[]) => void
-): () => void {
-  const db = getFirebaseDb();
-  const q = query(
-    collection(db, "notifications"),
-    where("userId", "==", userId)
-  );
-  return onSnapshot(q, (snap) => {
-    const items = snap.docs
-      .map((d) => {
-        const raw = d.data() as Partial<AdminNotificationItem>;
-        return {
-          id: d.id,
-          title: raw.title || "Notification",
-          message: raw.message || "",
-          createdAt: raw.createdAt ?? 0,
-          isRead: raw.isRead ?? false,
-        };
-      })
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .slice(0, 15);
-    onData(items);
-  });
-}
-
-export async function markNotificationRead(id: string): Promise<void> {
-  const db = getFirebaseDb();
-  await updateDoc(doc(db, "notifications", id), {
-    isRead: true,
-    status: "READ",
-    readAt: Date.now(),
-  });
+  deliveryStatus: "approved" | "rejected",
+): Promise<void> {
+  await updateDoc(doc(getFirebaseDb(), "users", userId), { deliveryStatus });
 }
