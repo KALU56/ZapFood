@@ -109,10 +109,14 @@ fun AppNavigation(
     LaunchedEffect(MainActivity.pendingNotificationRoute, user) {
         val route = MainActivity.pendingNotificationRoute ?: return@LaunchedEffect
         val loadedUser = user ?: return@LaunchedEffect
-        val canOpen = com.example.food.domain.delivery.DeliveryNotificationBuilder.canRoleOpenRoute(
-            route = route,
-            roleName = loadedUser.role.name
-        )
+        val canOpen = when {
+            route == "driver_dashboard" || route == "driver_requests" -> false
+            route == Screen.VendorOrders.route || route.startsWith("vendor_order_detail/") ->
+                loadedUser.role == com.example.food.data.model.UserRole.VENDOR
+            route.startsWith("order_tracking_screen/") ->
+                loadedUser.role == com.example.food.data.model.UserRole.CUSTOMER
+            else -> true
+        }
         if (canOpen) {
             navController.navigate(route) {
                 launchSingleTop = true
@@ -131,11 +135,6 @@ fun AppNavigation(
         
         if (loadedUser.role == com.example.food.data.model.UserRole.VENDOR && (isOnCustomerScreen || isOnSplash)) {
             navController.navigate(Screen.VendorDashboard.route) {
-                popUpTo(0) { inclusive = true }
-                launchSingleTop = true
-            }
-        } else if (loadedUser.role == com.example.food.data.model.UserRole.DRIVER && (isOnCustomerScreen || isOnSplash)) {
-            navController.navigate(Screen.DriverDashboard.route) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
@@ -781,29 +780,6 @@ fun AppNavigation(
                     onRegistrationSuccess = {
                         navController.navigate(Screen.Profile.route) {
                             popUpTo(Screen.VendorRegistration.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
-
-            composable(route = Screen.DriverDashboard.route) {
-                com.example.food.ui.screens.driver.DriverDashboardScreen(
-                    onLogout = {
-                        authViewModel.logout()
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                )
-            }
-
-            composable(route = Screen.DriverRequests.route) {
-                com.example.food.ui.screens.driver.DriverDashboardScreen(
-                    initialTab = 0,
-                    onLogout = {
-                        authViewModel.logout()
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(0) { inclusive = true }
                         }
                     }
                 )

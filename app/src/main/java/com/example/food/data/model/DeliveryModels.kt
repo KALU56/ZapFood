@@ -5,16 +5,11 @@ import com.google.firebase.firestore.GeoPoint
 
 object DeliveryConstants {
     const val COLLECTION_DRIVERS = "drivers"
-    const val COLLECTION_DRIVER_PRESENCE = "driver_presence"
-    const val COLLECTION_DRIVER_LOCATIONS = "driver_locations"
     const val COLLECTION_DELIVERY_REQUESTS = "delivery_requests"
 
     const val SUBCOLLECTION_PRIVATE = "private"
     const val DOCUMENT_CONTACT = "contact"
 }
-
-internal fun isDriverAvailable(isOnline: Boolean, currentOrderId: String?): Boolean =
-    isOnline && currentOrderId.isNullOrBlank()
 
 data class Driver(
     val uid: String = "",
@@ -32,23 +27,6 @@ data class Driver(
     val suspendedReason: String? = null
 )
 
-data class DriverPresence(
-    val uid: String = "",
-    val name: String = "",
-    val vehicleType: String = "MOTORBIKE",
-    val isOnline: Boolean = false,
-    val isAvailable: Boolean = false,
-    val currentOrderId: String? = null,
-    val updatedAt: Timestamp? = null
-)
-
-data class DriverLocation(
-    val uid: String = "",
-    val orderId: String? = null,
-    val location: GeoPoint? = null,
-    val updatedAt: Timestamp? = null
-)
-
 data class DeliveryRequest(
     val orderId: String = "",
     val vendorId: String = "",
@@ -59,14 +37,11 @@ data class DeliveryRequest(
     val dropoffLocation: GeoPoint? = null,
     val deliveryFee: Double = 0.0,
     val status: String = "OPEN",
-    val offeredToDriverId: String? = null,
     val driverId: String? = null,
     val createdAt: Timestamp? = null,
     val acceptedAt: Timestamp? = null,
     val pickedUpAt: Timestamp? = null,
     val deliveredAt: Timestamp? = null,
-    val expiresAt: Timestamp? = null,
-    val declinedBy: List<String> = emptyList()
 )
 
 data class DeliveryContact(

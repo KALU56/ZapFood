@@ -21,11 +21,9 @@ fun RequestsScreen(
     onNavigateToActive: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    val isOnline = state.driverPresence?.isOnline == true
-    val currentOrderId = state.driverPresence?.currentOrderId
 
-    LaunchedEffect(currentOrderId) {
-        if (!currentOrderId.isNullOrEmpty()) {
+    LaunchedEffect(state.activeRequest?.orderId) {
+        if (state.activeRequest != null) {
             onNavigateToActive()
         }
     }
@@ -35,46 +33,16 @@ fun RequestsScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Delivery Requests",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            // Online status indicator
-            Badge(
-                containerColor = if (isOnline) Color(0xFF009B4D) else Color.Gray
-            ) {
-                Text(
-                    text = if (isOnline) "ONLINE" else "OFFLINE",
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-        }
+        Text(
+            text = "Available Delivery Requests",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (!isOnline) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Go online to receive requests",
-                    fontSize = 18.sp,
-                    color = Color.Gray,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        } else if (state.isLoading) {
+        if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -106,13 +74,7 @@ fun RequestsScreen(
                         request = request,
                         isAccepting = state.isAccepting,
                         onAccept = { viewModel.acceptRequest(request.orderId) },
-                        onDecline = {
-                            if (request.status == "OFFERED") {
-                                viewModel.declineRequest(request.orderId)
-                            } else {
-                                viewModel.skipRequest(request.orderId)
-                            }
-                        }
+                        onSkip = { viewModel.skipRequest(request.orderId) }
                     )
                 }
             }
@@ -134,7 +96,7 @@ fun RequestCard(
     request: DeliveryRequest,
     isAccepting: Boolean,
     onAccept: () -> Unit,
-    onDecline: () -> Unit
+    onSkip: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -177,17 +139,6 @@ fun RequestCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (request.status == "OFFERED" && request.expiresAt != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                val remainingSec = ((request.expiresAt.toDate().time - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-                Text(
-                    text = "Offer expires in ${remainingSec}s",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
@@ -195,10 +146,10 @@ fun RequestCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = onDecline,
+                    onClick = onSkip,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(text = if (request.status == "OFFERED") "Decline" else "Skip")
+                    Text(text = "Skip")
                 }
 
                 Button(

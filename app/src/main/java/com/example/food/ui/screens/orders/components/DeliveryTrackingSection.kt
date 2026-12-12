@@ -20,10 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.data.model.*
-import com.example.food.domain.delivery.EtaCalculator
 import com.example.food.ui.viewmodel.DeliveryTrackingViewModel
-import java.text.SimpleDateFormat
-import java.util.*
 
 @Composable
 fun DeliveryTrackingSection(
@@ -52,7 +49,8 @@ fun DeliveryTrackingSection(
     val isPlaced = true
 
     val lookingForDriver = isReady && assignment?.driverId == null
-    val driverAssigned = assignment?.driverId != null && !lookingForDriver
+    val assignedDriver = assignment?.takeIf { it.driverId != null && !lookingForDriver }
+    val driverAssigned = assignedDriver != null
 
     Column(
         modifier = Modifier
@@ -85,55 +83,8 @@ fun DeliveryTrackingSection(
             return
         }
 
-        // Estimated Arrival
-        val liveDriverLoc = state.driverLocation?.location
-        val dropoffLat = order.deliveryInfo?.latitude
-        val dropoffLon = order.deliveryInfo?.longitude
-
-        val arrivalText: String? = when {
-            isOnTheWay -> {
-                val liveRange = EtaCalculator.estimateRemaining(
-                    driverLat = liveDriverLoc?.latitude,
-                    driverLon = liveDriverLoc?.longitude,
-                    dropoffLat = dropoffLat,
-                    dropoffLon = dropoffLon
-                )
-                liveRange?.let { EtaCalculator.format(it) }
-                    ?: assignment?.estimatedMinutes?.let { mins ->
-                        EtaCalculator.format(EtaCalculator.EtaRange(mins, mins + 10))
-                    }
-            }
-            assignment?.estimatedMinutes != null -> {
-                val mins = assignment.estimatedMinutes
-                EtaCalculator.format(EtaCalculator.EtaRange(mins, mins + 10))
-            }
-            assignment?.estimatedArrivalAt != null -> {
-                val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(assignment.estimatedArrivalAt.toDate())
-                "Estimated arrival: at $timeStr"
-            }
-            else -> null
-        }
-
-        if (!arrivalText.isNullOrEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1A1A1A),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFFF16B24))
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(text = arrivalText, fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
         // Driver Info Card
-        if (driverAssigned && assignment != null) {
+        if (assignedDriver != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = Color(0xFF1A1A1A),
@@ -148,14 +99,14 @@ fun DeliveryTrackingSection(
                 ) {
                     Column {
                         Text(text = "Assigned Driver", fontSize = 12.sp, color = Color.Gray)
-                        Text(text = assignment.driverName ?: "Driver", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text(text = "Vehicle: ${assignment.vehicleType ?: "MOTORBIKE"}", fontSize = 12.sp, color = Color.LightGray)
+                        Text(text = assignedDriver.driverName ?: "Driver", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(text = "Vehicle: ${assignedDriver.vehicleType ?: "MOTORBIKE"}", fontSize = 12.sp, color = Color.LightGray)
                     }
 
-                    if (!assignment.driverPhone.isNullOrEmpty()) {
+                    if (!assignedDriver.driverPhone.isNullOrEmpty()) {
                         Button(
                             onClick = {
-                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${assignment.driverPhone}"))
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${assignedDriver.driverPhone}"))
                                 context.startActivity(intent)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D)),
@@ -164,40 +115,6 @@ fun DeliveryTrackingSection(
                             Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Call", fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        // Live Location / Map Fallback State (While ON_THE_WAY)
-        if (isOnTheWay) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1A1A1A),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.MyLocation, contentDescription = null, tint = Color(0xFF2196F3))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Live Driver Location", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val loc = state.driverLocation
-                    val isStale = state.isLocationStale
-
-                    when {
-                        loc == null -> {
-                            Text(text = "Waiting for driver location...", fontSize = 13.sp, color = Color.Gray)
-                        }
-                        isStale -> {
-                            Text(text = "Location unavailable (Last updated > 2 mins ago)", fontSize = 13.sp, color = Color.Gray)
-                        }
-                        else -> {
-                            Text(text = "Driver coordinates: ${loc.location?.latitude}, ${loc.location?.longitude}", fontSize = 13.sp, color = Color(0xFF009B4D))
                         }
                     }
                 }

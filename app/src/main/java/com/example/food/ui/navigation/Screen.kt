@@ -80,9 +80,6 @@ sealed class Screen(val route: String) {
     object VendorFeedback : Screen("vendor_feedback_screen/{vendorId}") {
         fun createRoute(vendorId: String) = "vendor_feedback_screen/$vendorId"
     }
-    // Driver Flow
-    object DriverDashboard : Screen("driver_dashboard")
-    object DriverRequests : Screen("driver_requests")
     object VendorOrderDetail : Screen("vendor_order_detail/{orderId}") {
         fun createRoute(orderId: String) = "vendor_order_detail/$orderId"
     }

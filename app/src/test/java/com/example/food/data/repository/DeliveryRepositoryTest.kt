@@ -27,15 +27,6 @@ class DeliveryRepositoryTest {
         assertEquals("Delivery request not found.", ex1.message)
 
         val ex2 = DeliveryException.AlreadyTaken
-        assertEquals("This request was already taken by another driver.", ex2.message)
-
-        val ex3 = DeliveryException.DriverBusy
-        assertEquals("Driver already has an active delivery.", ex3.message)
-
-        val ex4 = DeliveryException.DriverNotReady
-        assertEquals("Driver is not online or ready.", ex4.message)
-
-        val ex5 = DeliveryException.Expired
-        assertEquals("This delivery offer has expired.", ex5.message)
+        assertEquals("This request was already taken by another student.", ex2.message)
     }
 }

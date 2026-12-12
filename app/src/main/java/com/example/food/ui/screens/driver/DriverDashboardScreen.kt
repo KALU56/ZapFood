@@ -3,6 +3,7 @@ package com.example.food.ui.screens.driver
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,8 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.automirrored.filled.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.data.model.DeliveryConstants
 import com.example.food.data.model.Driver
@@ -22,7 +21,6 @@ import com.example.food.ui.viewmodel.DeliveryViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,7 +33,6 @@ fun DriverDashboardScreen(
 ) {
     val user by userViewModel.user.collectAsState()
     val state by deliveryViewModel.uiState.collectAsState()
-    val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val db = FirebaseFirestore.getInstance()
 
@@ -61,11 +58,6 @@ fun DriverDashboardScreen(
         if (!snapshot.exists()) {
             driverRef.set(driver).await()
         }
-        if (u.role != com.example.food.data.model.UserRole.DRIVER) {
-            deliveryViewModel.reportError(
-                "Your driver profile is approved, but driver access is not synced. Ask Admin to select Sync Access."
-            )
-        }
         deliveryViewModel.initDriver(driver)
     }
 
@@ -81,8 +73,7 @@ fun DriverDashboardScreen(
         return
     }
 
-    val currentOrderId = state.driverPresence?.currentOrderId
-    val isOnline = state.driverPresence?.isOnline == true
+    val currentOrderId = state.activeRequest?.orderId
 
     // Automatically switch to Active tab if currentOrderId != null
     LaunchedEffect(currentOrderId) {
@@ -96,40 +87,8 @@ fun DriverDashboardScreen(
             TopAppBar(
                 title = { Text("Driver Dashboard") },
                 actions = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Text(text = if (isOnline) "Online" else "Offline", color = if (isOnline) Color(0xFF009B4D) else Color.Gray, fontSize = 12.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Switch(
-                            checked = isOnline,
-                            onCheckedChange = { online ->
-                                deliveryViewModel.setOnline(
-                                    isOnline = online,
-                                    hasDriverRole = user?.role == com.example.food.data.model.UserRole.DRIVER
-                                )
-                            },
-                            enabled = !state.isUpdatingPresence,
-                            colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF009B4D))
-                        )
-                    }
-
                     IconButton(
-                        onClick = {
-                            coroutineScope.launch {
-                                val driver = state.driver
-                                if (driver != null) {
-                                    try {
-                                        db.collection(DeliveryConstants.COLLECTION_DRIVER_PRESENCE)
-                                            .document(driver.uid)
-                                            .update(mapOf("isOnline" to false, "isAvailable" to false))
-                                            .await()
-                                    } catch (_: Exception) {}
-                                }
-                                onLogout()
-                            }
-                        }
+                        onClick = onLogout
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Logout,

@@ -109,16 +109,19 @@ fun NotificationScreen(
                                     com.example.food.ui.navigation.Screen.VendorOrderDetail.createRoute(orderId)
                                 role == com.example.food.data.model.UserRole.VENDOR ->
                                     com.example.food.ui.navigation.Screen.VendorOrders.route
-                                role == com.example.food.data.model.UserRole.DRIVER ->
-                                    com.example.food.ui.navigation.Screen.DriverDashboard.route
                                 else -> null
                             }
                             val targetRoute = explicitRoute ?: fallbackRoute
-                            val isAllowed = targetRoute != null &&
-                                com.example.food.domain.delivery.DeliveryNotificationBuilder.canRoleOpenRoute(
-                                    route = targetRoute,
-                                    roleName = role?.name
-                                )
+                            val isAllowed = when {
+                                targetRoute == null -> false
+                                targetRoute == "driver_dashboard" || targetRoute == "driver_requests" -> false
+                                targetRoute == com.example.food.ui.navigation.Screen.VendorOrders.route ||
+                                    targetRoute.startsWith("vendor_order_detail/") ->
+                                    role == com.example.food.data.model.UserRole.VENDOR
+                                targetRoute.startsWith("order_tracking_screen/") ->
+                                    role == com.example.food.data.model.UserRole.CUSTOMER
+                                else -> true
+                            }
                             if (isAllowed && onNavigateToRoute != null) {
                                 onNavigateToRoute(targetRoute!!)
                             }

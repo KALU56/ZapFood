@@ -1,6 +1,5 @@
 package com.example.food.ui.screens.checkout
 
-import android.content.Context
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,16 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.core.util.Resource
 import com.example.food.data.model.*
-import com.example.food.domain.delivery.EtaCalculator
 import com.example.food.ui.components.OrderTypeSelector
 import com.example.food.ui.viewmodel.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import android.Manifest
-import androidx.core.content.ContextCompat
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
@@ -39,7 +32,6 @@ fun CheckoutScreen(
     cartViewModel: CartViewModel,
     rewardViewModel: RewardViewModel,
     checkoutViewModel: CheckoutViewModel,
-    locationViewModel: LocationViewModel = viewModel(),
     onNavigateBack: () -> Unit,
     onOrderSuccess: (String) -> Unit
 ) {
@@ -49,55 +41,9 @@ fun CheckoutScreen(
     val uiState by checkoutViewModel.uiState.collectAsState()
     val isPlacingOrder by checkoutViewModel.isPlacingOrder.collectAsState()
     val pointsBalance by rewardViewModel.pointsBalance.collectAsState()
-    val locationState by locationViewModel.locationState.collectAsState()
 
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val fineLocation = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
-        val coarseLocation = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
-
-        if (fineLocation || coarseLocation) {
-            locationViewModel.getCurrentLocation(context)
-        } else {
-            scope.launch {
-                snackbarHostState.showSnackbar("Location permission is required to get your current location")
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        locationViewModel.initialize(context)
-    }
-
-    LaunchedEffect(locationState.address) {
-        if (locationState.address.isNotEmpty()) {
-            checkoutViewModel.updateDeliveryInfo(
-                uiState.deliveryInfo?.copy(
-                    address = locationState.address,
-                    city = locationState.city,
-                    latitude = locationState.latitude,
-                    longitude = locationState.longitude
-                ) ?: DeliveryDetails(
-                    address = locationState.address,
-                    city = locationState.city,
-                    latitude = locationState.latitude,
-                    longitude = locationState.longitude
-                )
-            )
-        }
-    }
-
-    LaunchedEffect(locationState.error) {
-        locationState.error?.let { error ->
-            scope.launch {
-                snackbarHostState.showSnackbar(error)
-            }
-        }
-    }
 
     val pricingSummary = remember(cartState.subtotal, uiState.orderType, checkoutViewModel.pointsToRedeem) {
         com.example.food.domain.manager.CheckoutPricingManager().getPricingSummary(
@@ -121,18 +67,6 @@ fun CheckoutScreen(
         if (cartVendorId.isNotEmpty()) {
             checkoutViewModel.loadVendor(cartVendorId)
         }
-    }
-
-    val vendor = uiState.vendor
-    val deliveryEtaText = remember(vendor, uiState.deliveryInfo.latitude, uiState.deliveryInfo.longitude) {
-        val range = EtaCalculator.estimateBeforePickup(
-            prepMin = null,
-            pickupLat = vendor?.latitude,
-            pickupLon = vendor?.longitude,
-            dropoffLat = uiState.deliveryInfo.latitude,
-            dropoffLon = uiState.deliveryInfo.longitude
-        )
-        range?.let { EtaCalculator.format(it) }
     }
 
     Scaffold(
@@ -204,15 +138,14 @@ fun CheckoutScreen(
                 OrderTypeSelector(
                     selectedType = uiState.orderType, 
                     onTypeSelected = checkoutViewModel::setOrderType,
-                    enabled = true,
-                    deliveryEtaText = deliveryEtaText
+                    enabled = true
                 )
             }
 
             item {
                 AnimatedContent(targetState = uiState.orderType, transitionSpec = { fadeIn() togetherWith fadeOut() }) { type ->
                     when (type) {
-                        OrderType.DELIVERY -> DeliverySection(uiState.deliveryInfo, locationViewModel, context, locationPermissionLauncher) { checkoutViewModel.updateDeliveryInfo(it) }
+                        OrderType.DELIVERY -> DeliverySection(uiState.deliveryInfo) { checkoutViewModel.updateDeliveryInfo(it) }
                         OrderType.TAKEAWAY -> TakeawaySection(uiState.pickupInfo)   { checkoutViewModel.updatePickupInfo(it) }
                         OrderType.DINE_IN  -> DineInSection(uiState.dineInInfo)    { checkoutViewModel.updateDineInInfo(it) }
                     }
@@ -297,13 +230,8 @@ fun SummaryRow(label: String, qty: String, price: String, isBold: Boolean = fals
 @Composable
 fun DeliverySection(
     details: DeliveryDetails,
-    locationViewModel: LocationViewModel,
-    context: Context,
-    locationPermissionLauncher: androidx.activity.compose.ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
     onUpdate: (DeliveryDetails) -> Unit
 ) {
-    val locationState by locationViewModel.locationState.collectAsState()
-
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Delivery Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
@@ -332,86 +260,6 @@ fun DeliverySection(
             shape = RoundedCornerShape(12.dp),
             leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) }
         )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Get Current Location Button
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Current Location",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                        if (details.latitude != null && details.longitude != null) {
-                            Text(
-                                text = "Lat: ${String.format("%.6f", details.latitude)}, Lng: ${String.format("%.6f", details.longitude)}",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 12.sp
-                            )
-                        } else {
-                            Text(
-                                text = "Tap to get your current location",
-                                color = Color.Gray,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                    Button(
-                        onClick = {
-                            if (ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.ACCESS_FINE_LOCATION
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                locationViewModel.getCurrentLocation(context)
-                            } else {
-                                locationPermissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(40.dp),
-                        enabled = !locationState.isLoading
-                    ) {
-                        if (locationState.isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Get Location", fontSize = 12.sp)
-                        }
-                    }
-                }
-                if (locationState.error != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = locationState.error!!,
-                        color = Color.Red,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
     }
 }
 

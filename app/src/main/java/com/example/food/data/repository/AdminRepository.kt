@@ -427,16 +427,7 @@ class AdminRepository {
                 else -> "PENDING"
             }
             val driverRef = firestore.collection("drivers").document(driverId)
-            val batch = firestore.batch()
-            batch.update(driverRef, "verificationStatus", status)
-            if (action == VendorAction.APPROVE) {
-                batch.update(
-                    firestore.collection("users").document(driverId),
-                    "role",
-                    UserRole.DRIVER.name
-                )
-            }
-            batch.commit().await()
+            driverRef.update("verificationStatus", status).await()
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Failed to update driver status")

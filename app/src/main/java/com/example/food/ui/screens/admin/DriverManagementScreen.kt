@@ -89,13 +89,9 @@ fun DriverManagementScreen(
                                         onAction = { action ->
                                             viewModel.updateDriverStatus(driver.uid, action) { result ->
                                                 val message = when (result) {
-                                                    is Resource.Success -> if (action == VendorAction.APPROVE) {
-                                                        "Driver access synced."
-                                                    } else {
-                                                        "Driver status updated."
-                                                    }
-                                                    is Resource.Error -> result.message ?: "Failed to update driver access."
-                                                    is Resource.Loading -> "Updating driver access..."
+                                                    is Resource.Success -> "Driver status updated."
+                                                    is Resource.Error -> result.message ?: "Failed to update driver status."
+                                                    is Resource.Loading -> "Updating driver status..."
                                                 }
                                                 coroutineScope.launch {
                                                     snackbarHostState.showSnackbar(message)
@@ -197,16 +193,6 @@ fun DriverApprovalCard(
                 }
 
                 if (isApproved) {
-                    OutlinedButton(
-                        onClick = { onAction(VendorAction.APPROVE) },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF4CAF50)),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4CAF50)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("Sync Access")
-                    }
-
                     OutlinedButton(
                         onClick = { onAction(VendorAction.SUSPEND) },
                         modifier = Modifier.weight(1f),

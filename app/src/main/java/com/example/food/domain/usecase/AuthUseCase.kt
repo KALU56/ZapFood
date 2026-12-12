@@ -103,7 +103,6 @@ class AuthUseCase(
         return when (requiredRole) {
             UserRole.ADMIN -> user.role == UserRole.ADMIN
             UserRole.VENDOR -> user.role == UserRole.VENDOR || user.role == UserRole.ADMIN
-            UserRole.DRIVER -> user.role == UserRole.DRIVER || user.role == UserRole.ADMIN
             UserRole.CUSTOMER -> true // Everyone can access customer features
         }
     }

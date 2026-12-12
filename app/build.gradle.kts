@@ -95,9 +95,6 @@ dependencies {
     // Custom Tabs (Chapa Checkout)
     implementation("androidx.browser:browser:1.8.0")
 
-    // Google Play Services Location
-    implementation("com.google.android.gms:play-services-location:21.3.0")
-
     testImplementation(libs.junit)
     testImplementation("androidx.test:core-ktx:1.5.0")
     testImplementation("org.robolectric:robolectric:4.11.1")
