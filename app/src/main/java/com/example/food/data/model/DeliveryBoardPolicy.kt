@@ -1,0 +1,11 @@
+package com.example.food.data.model
+
+object DeliveryBoardPolicy {
+    fun visibleOpenOrders(orders: List<Order>, userId: String): List<Order> =
+        orders.filter { order ->
+            order.customerId != userId &&
+                order.type == OrderType.DELIVERY &&
+                order.delivererId.isBlank() &&
+                order.status in setOf(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
+        }
+}

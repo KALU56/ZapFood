@@ -90,7 +90,7 @@ fun CheckoutScreen(
                         customerId = currentUser.userId,
                         customerName = currentUser.displayName ?: "Guest",
                         vendorId = vendorIdFromMeal,
-                        businessName = "ZapFood Vendor",
+                        businessName = uiState.vendor?.businessName.orEmpty(),
                         items = cartState.meals.map { OrderItem(it.first.id, it.first.name, it.first.price, it.second) },
                         foodTotal = subtotal,
                         deliveryFee = deliveryFee,

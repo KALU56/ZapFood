@@ -19,7 +19,6 @@ data class DeliveryUiState(
     val activeDelivery: Order? = null,
     val customerContact: DeliveryContact? = null,
     val historyDeliveries: List<Order> = emptyList(),
-    val skippedOrderIds: Set<String> = emptySet(),
     val isLoading: Boolean = false,
     val isClaiming: Boolean = false,
     val errorMessage: String? = null,
@@ -33,6 +32,7 @@ class DeliveryViewModel : ViewModel() {
 
     private var openDeliveriesJob: Job? = null
     private var activeDeliveryJob: Job? = null
+    private var historyDeliveriesJob: Job? = null
     private var contactJob: Job? = null
     private var isObserving = false
 
@@ -41,6 +41,7 @@ class DeliveryViewModel : ViewModel() {
         isObserving = true
         observeOpenDeliveries()
         observeMyActiveDelivery()
+        observeMyCompletedDeliveries()
     }
 
     fun reportError(message: String) {
@@ -54,8 +55,7 @@ class DeliveryViewModel : ViewModel() {
                 when (result) {
                     is Resource.Success -> _uiState.update { state ->
                         state.copy(
-                            openDeliveries = result.data.orEmpty()
-                                .filterNot { it.orderId in state.skippedOrderIds },
+                            openDeliveries = result.data.orEmpty(),
                             isLoading = false
                         )
                     }
@@ -63,6 +63,23 @@ class DeliveryViewModel : ViewModel() {
                         it.copy(errorMessage = result.message, isLoading = false)
                     }
                     is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
+                }
+            }
+        }
+    }
+
+    private fun observeMyCompletedDeliveries() {
+        historyDeliveriesJob?.cancel()
+        historyDeliveriesJob = viewModelScope.launch {
+            manager.observeMyCompletedDeliveries().collect { result ->
+                when (result) {
+                    is Resource.Success -> _uiState.update {
+                        it.copy(historyDeliveries = result.data.orEmpty())
+                    }
+                    is Resource.Error -> _uiState.update {
+                        it.copy(errorMessage = result.message)
+                    }
+                    is Resource.Loading -> Unit
                 }
             }
         }
@@ -128,16 +145,6 @@ class DeliveryViewModel : ViewModel() {
                 }
                 is Resource.Loading -> Unit
             }
-        }
-    }
-
-    fun skipDelivery(orderId: String) {
-        _uiState.update { state ->
-            val skipped = state.skippedOrderIds + orderId
-            state.copy(
-                skippedOrderIds = skipped,
-                openDeliveries = state.openDeliveries.filterNot { it.orderId in skipped }
-            )
         }
     }
 

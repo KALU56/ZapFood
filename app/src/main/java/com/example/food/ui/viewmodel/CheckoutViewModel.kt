@@ -85,8 +85,11 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
 
             // Attach the unified info blocks from UI state
             val state = _uiState.value
+            val vendorName = state.vendor?.businessName?.takeIf(String::isNotBlank)
+                ?: vendorRepository.getVendorById(order.vendorId)?.businessName.orEmpty()
             val enrichedOrder = order.copy(
                 type = state.orderType,
+                businessName = vendorName.ifBlank { order.businessName },
                 deliveryArea = state.deliveryInfo.city,
                 tableNote = state.dineInInfo.tableNumber,
                 paymentType = state.paymentType,

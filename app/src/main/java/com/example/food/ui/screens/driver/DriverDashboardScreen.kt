@@ -14,13 +14,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.ui.screens.driver.active.ActiveDeliveryScreen
 import com.example.food.ui.screens.driver.history.HistoryScreen
-import com.example.food.ui.screens.driver.requests.RequestsScreen
+import com.example.food.ui.screens.driver.requests.DeliveryBoardScreen
 import com.example.food.ui.viewmodel.DeliveryViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DriverDashboardScreen(
+fun DeliveryDashboardScreen(
     userViewModel: UserViewModel = viewModel(),
     deliveryViewModel: DeliveryViewModel = viewModel(),
     initialTab: Int = 0,
@@ -30,7 +30,7 @@ fun DriverDashboardScreen(
     val state by deliveryViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) } // 0: Requests, 1: Active, 2: History
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
 
     LaunchedEffect(state.errorMessage, state.successMessage) {
         val message = state.errorMessage ?: state.successMessage ?: return@LaunchedEffect
@@ -42,17 +42,6 @@ fun DriverDashboardScreen(
         if (user?.deliveryStatus == "approved") {
             deliveryViewModel.startObserving()
         }
-    }
-
-    val verificationStatus = user?.deliveryStatus?.uppercase() ?: "PENDING"
-    val isApproved = verificationStatus == "APPROVED"
-
-    if (!isApproved) {
-        DriverVerificationStateScreen(
-            status = verificationStatus,
-            onLogout = onLogout
-        )
-        return
     }
 
     val currentOrderId = state.activeDelivery?.orderId
@@ -67,7 +56,7 @@ fun DriverDashboardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Driver Dashboard") },
+                title = { Text("Student Delivery") },
                 actions = {
                     IconButton(
                         onClick = onLogout
@@ -85,8 +74,8 @@ fun DriverDashboardScreen(
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
-                    icon = { Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = "Requests") },
-                    label = { Text("Requests") },
+                    icon = { Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = "Delivery board") },
+                    label = { Text("Board") },
                     selected = selectedTab == 0 && currentOrderId.isNullOrEmpty(),
                     onClick = { if (currentOrderId.isNullOrEmpty()) selectedTab = 0 }
                 )
@@ -114,7 +103,7 @@ fun DriverDashboardScreen(
                     HistoryScreen(viewModel = deliveryViewModel)
                 }
                 else -> {
-                    RequestsScreen(
+                    DeliveryBoardScreen(
                         viewModel = deliveryViewModel,
                         onNavigateToActive = { selectedTab = 1 }
                     )

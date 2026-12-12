@@ -25,6 +25,8 @@ sealed class Screen(val route: String) {
     }
     object Profile : Screen("profile_screen")
     object ProfileEdit : Screen("profile_edit_screen")
+    object DeliveryApplication : Screen("delivery_application_screen")
+    object DeliveryBoard : Screen("delivery_board_screen")
     object Search : Screen("search_screen")
     object Notifications : Screen("notifications_screen")
     object Addresses : Screen("addresses_screen")

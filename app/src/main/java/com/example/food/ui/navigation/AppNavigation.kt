@@ -19,6 +19,8 @@ import com.example.food.ui.screens.menu.MenuScreen
 import com.example.food.ui.screens.auth.AuthViewModel
 import com.example.food.ui.screens.profile.ProfileScreen
 import com.example.food.ui.screens.profile.ProfileEditScreen
+import com.example.food.ui.screens.delivery.DeliveryApplicationScreen
+import com.example.food.ui.screens.driver.DeliveryDashboardScreen
 import com.example.food.ui.screens.search.SearchScreen
 import com.example.food.ui.screens.notifications.NotificationScreen
 import com.example.food.ui.screens.address.AddressScreen
@@ -102,8 +104,9 @@ fun AppNavigation(
         val route = MainActivity.pendingNotificationRoute ?: return@LaunchedEffect
         val loadedUser = user ?: return@LaunchedEffect
         val canOpen = when {
-            route == "driver_dashboard" || route == "driver_requests" ||
-                route == "support_tickets_screen" || route == "admin_support_dashboard_screen" -> false
+            route == Screen.DeliveryBoard.route ->
+                loadedUser.deliveryStatus == "approved"
+            route == "support_tickets_screen" || route == "admin_support_dashboard_screen" -> false
             route == Screen.VendorOrders.route || route.startsWith("vendor_order_detail/") ->
                 loadedUser.role == com.example.food.data.model.UserRole.VENDOR
             route.startsWith("order_tracking_screen/") ->
@@ -121,6 +124,12 @@ fun AppNavigation(
     // Redirect signed-in users to their role-specific entry point after profile loading.
     LaunchedEffect(user, currentRoute) {
         val loadedUser = user ?: return@LaunchedEffect
+        if (currentRoute == Screen.DeliveryBoard.route && loadedUser.deliveryStatus != "approved") {
+            navController.navigate(Screen.Profile.route) {
+                popUpTo(Screen.DeliveryBoard.route) { inclusive = true }
+            }
+            return@LaunchedEffect
+        }
         val isOnCustomerScreen = currentRoute in customerBottomBarRoutes
         val isOnSplash = currentRoute == Screen.Splash.route
         
@@ -370,8 +379,47 @@ fun AppNavigation(
                     onNavigateToVendorMenu = { navController.navigate(Screen.VendorMenu.route) },
                     onNavigateToVendorRegistration = {
                         navController.navigate(Screen.VendorRegistration.route)
+                    },
+                    onNavigateToDelivery = {
+                        navController.navigate(Screen.DeliveryApplication.route)
                     }
                 )
+            }
+
+            composable(route = Screen.DeliveryApplication.route) {
+                DeliveryApplicationScreen(
+                    userViewModel = userViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenDeliveryBoard = {
+                        navController.navigate(Screen.DeliveryBoard.route) {
+                            popUpTo(Screen.DeliveryApplication.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(route = Screen.DeliveryBoard.route) {
+                when {
+                    user == null -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                    user?.deliveryStatus == "approved" -> DeliveryDashboardScreen(
+                        userViewModel = userViewModel,
+                        onLogout = {
+                            navController.navigate(Screen.Welcome.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
+                    )
+                    else -> LaunchedEffect(Unit) {
+                        navController.navigate(Screen.Profile.route) {
+                            popUpTo(Screen.DeliveryBoard.route) { inclusive = true }
+                        }
+                    }
+                }
             }
 
             composable(route = Screen.ProfileEdit.route) {

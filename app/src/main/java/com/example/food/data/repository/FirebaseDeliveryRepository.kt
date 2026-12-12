@@ -3,6 +3,7 @@ package com.example.food.data.repository
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.DeliveryClaimPolicy
+import com.example.food.data.model.DeliveryBoardPolicy
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderActor
 import com.example.food.data.model.OrderStatus
@@ -24,6 +25,12 @@ class FirebaseDeliveryRepository(
     private val orders = db.collection("orders")
 
     override fun observeOpenDeliveries(): Flow<Resource<List<Order>>> = callbackFlow {
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            trySend(Resource.Error("Sign in to view open deliveries."))
+            close()
+            return@callbackFlow
+        }
         trySend(Resource.Loading())
         val listener = orders
             .whereEqualTo("type", OrderType.DELIVERY.name)
@@ -43,10 +50,43 @@ class FirebaseDeliveryRepository(
                                     ?: error("Unable to read order ${document.id}")
                             }
                             .orEmpty()
+                            .let { DeliveryBoardPolicy.visibleOpenOrders(it, uid) }
                             .sortedByDescending { it.createdAt }
                         trySend(Resource.Success(deliveries))
                     } catch (e: Exception) {
                         trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
+                    }
+                }
+            }
+        awaitClose { listener.remove() }
+    }
+
+    override fun observeMyCompletedDeliveries(): Flow<Resource<List<Order>>> = callbackFlow {
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            trySend(Resource.Error("Sign in to view delivery history."))
+            close()
+            return@callbackFlow
+        }
+        trySend(Resource.Loading())
+        val listener = orders
+            .whereEqualTo("delivererId", uid)
+            .whereEqualTo("status", OrderStatus.DELIVERED.name)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(Resource.Error(error.localizedMessage ?: "Failed to observe delivery history"))
+                } else {
+                    try {
+                        val deliveries = snapshot?.documents
+                            ?.map { document ->
+                                document.toObject(Order::class.java)
+                                    ?: error("Unable to read order ${document.id}")
+                            }
+                            .orEmpty()
+                            .sortedByDescending { it.createdAt }
+                        trySend(Resource.Success(deliveries))
+                    } catch (e: Exception) {
+                        trySend(Resource.Error(e.localizedMessage ?: "Failed to parse delivery history"))
                     }
                 }
             }

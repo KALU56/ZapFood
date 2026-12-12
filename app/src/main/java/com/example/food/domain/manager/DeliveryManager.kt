@@ -22,6 +22,9 @@ class DeliveryManager(
 
     fun observeMyActiveDelivery(): Flow<Resource<Order?>> = repository.observeMyActiveDelivery()
 
+    fun observeMyCompletedDeliveries(): Flow<Resource<List<Order>>> =
+        repository.observeMyCompletedDeliveries()
+
     suspend fun getCustomerContact(orderId: String): Resource<DeliveryContact?> =
         repository.getCustomerContact(orderId)
 }

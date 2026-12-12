@@ -40,6 +40,7 @@ fun ProfileScreen(
     onNavigateToVendorDashboard: () -> Unit,
     onNavigateToVendorMenu: () -> Unit,
     onNavigateToVendorRegistration: () -> Unit,
+    onNavigateToDelivery: () -> Unit,
     authViewModel: AuthViewModel = viewModel(),
     vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel()
 ) {
@@ -186,6 +187,20 @@ fun ProfileScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            if (user?.role != UserRole.ADMIN) {
+                ProfileMenuItem(
+                    icon = Icons.Default.DeliveryDining,
+                    title = if (user?.deliveryStatus == "approved") {
+                        "Delivery"
+                    } else if (user?.deliveryStatus == "pending") {
+                        "Delivery application"
+                    } else {
+                        "Become a deliverer"
+                    },
+                    onClick = onNavigateToDelivery
+                )
             }
 
             ProfileMenuItem(icon = Icons.Default.Settings, title = "Settings", onClick = onNavigateToSettings)

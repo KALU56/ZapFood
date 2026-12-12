@@ -59,7 +59,7 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Active Delivery", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Active delivery", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(16.dp))
 
         Card(
@@ -79,13 +79,14 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 if (contact != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Exact place: ${contact.place}", fontSize = 14.sp)
+                    Text("Customer phone: ${contact.phone}", fontSize = 14.sp)
                     Button(
                         onClick = {
                             context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${contact.phone}")))
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Call Customer")
+                        Text("Call customer")
                     }
                 }
             }
@@ -136,7 +137,7 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 onClick = { viewModel.release(order.orderId) },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Release delivery")
+                Text("Release")
             }
         }
 

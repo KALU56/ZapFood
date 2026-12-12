@@ -14,7 +14,20 @@ class UserProfileRepository {
     private val usersCollection = firestore.collection("users")
 
     suspend fun updateProfile(user: User) {
-        usersCollection.document(user.userId).set(user).await()
+        usersCollection.document(user.userId).update(
+            mapOf(
+                "displayName" to user.displayName,
+                "email" to user.email,
+                "phoneNumber" to user.phoneNumber,
+                "photoUrl" to user.photoUrl,
+                "lastLogin" to user.lastLogin,
+                "bio" to user.bio,
+                "gender" to user.gender,
+                "businessName" to user.businessName,
+                "preferences" to user.preferences,
+                "dietaryNeeds" to user.dietaryNeeds
+            )
+        ).await()
     }
 
     /**

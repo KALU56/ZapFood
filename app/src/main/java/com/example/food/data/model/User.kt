@@ -25,5 +25,8 @@ data class User(
     // Role-specific extensions
     val preferences: List<String> = emptyList(), // For Customer
     val dietaryNeeds: List<String> = emptyList(), // For Customer
-    val deliveryStatus: String = "none"
+    val deliveryStatus: String = "none",
+    val studentId: String = "",
+    val nationalId: String = "",
+    val department: String = ""
 )

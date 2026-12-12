@@ -47,12 +47,12 @@ fun DeliveryTrackingSection(
     val isAccepted = status == OrderStatus.ACCEPTED || isPreparing
     val isPlaced = status != OrderStatus.PLACED
 
-    val lookingForDriver = order.delivererId.isBlank() && status in listOf(
+    val lookingForDeliverer = order.delivererId.isBlank() && status in listOf(
         OrderStatus.ACCEPTED,
         OrderStatus.PREPARING,
         OrderStatus.READY
     )
-    val driverAssigned = order.delivererId.isNotBlank()
+    val delivererAssigned = order.delivererId.isNotBlank()
 
     Column(
         modifier = Modifier
@@ -85,8 +85,7 @@ fun DeliveryTrackingSection(
             return
         }
 
-        // Driver Info Card
-        if (driverAssigned) {
+        if (delivererAssigned) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = Color(0xFF1A1A1A),
@@ -100,8 +99,11 @@ fun DeliveryTrackingSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(text = "Assigned Driver", fontSize = 12.sp, color = Color.Gray)
+                        Text(text = "Assigned deliverer", fontSize = 12.sp, color = Color.Gray)
                         Text(text = order.delivererName.ifBlank { "Student" }, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        if (order.delivererPhone.isNotBlank()) {
+                            Text(text = order.delivererPhone, fontSize = 13.sp, color = Color.LightGray)
+                        }
                     }
 
                     if (order.delivererPhone.isNotBlank()) {
@@ -133,8 +135,8 @@ fun DeliveryTrackingSection(
                 DeliveryStepRow("Order Placed", isPlaced, isAccepted)
                 DeliveryStepRow("Accepted", isAccepted, isPreparing)
                 DeliveryStepRow("Preparing", isPreparing, isReady)
-                DeliveryStepRow("Looking for a driver", lookingForDriver, driverAssigned)
-                DeliveryStepRow("Driver assigned", driverAssigned, isOnTheWay)
+                DeliveryStepRow("Looking for a deliverer", lookingForDeliverer, delivererAssigned)
+                DeliveryStepRow("Deliverer assigned", delivererAssigned, isOnTheWay)
                 DeliveryStepRow("On the way", isOnTheWay, isDelivered)
                 DeliveryStepRow("Delivered", isDelivered, isDelivered, isLast = true)
             }

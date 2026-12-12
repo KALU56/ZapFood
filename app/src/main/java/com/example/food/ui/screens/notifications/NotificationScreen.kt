@@ -114,7 +114,8 @@ fun NotificationScreen(
                             val targetRoute = explicitRoute ?: fallbackRoute
                             val isAllowed = when {
                                 targetRoute == null -> false
-                                targetRoute == "driver_dashboard" || targetRoute == "driver_requests" -> false
+                                targetRoute == com.example.food.ui.navigation.Screen.DeliveryBoard.route ->
+                                    user?.deliveryStatus == "approved"
                                 targetRoute == com.example.food.ui.navigation.Screen.VendorOrders.route ||
                                     targetRoute.startsWith("vendor_order_detail/") ->
                                     role == com.example.food.data.model.UserRole.VENDOR

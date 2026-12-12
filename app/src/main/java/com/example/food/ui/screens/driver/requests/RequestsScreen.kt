@@ -16,7 +16,7 @@ import com.example.food.ui.viewmodel.DeliveryUiState
 import com.example.food.ui.viewmodel.DeliveryViewModel
 
 @Composable
-fun RequestsScreen(
+fun DeliveryBoardScreen(
     viewModel: DeliveryViewModel,
     onNavigateToActive: () -> Unit
 ) {
@@ -34,7 +34,7 @@ fun RequestsScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "Available Delivery Requests",
+            text = "Delivery Board",
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
@@ -59,7 +59,7 @@ fun RequestsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No open delivery requests right now.",
+                    text = "No open deliveries right now.",
                     fontSize = 16.sp,
                     color = Color.Gray
                 )
@@ -70,11 +70,10 @@ fun RequestsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(state.openDeliveries) { request ->
-                    RequestCard(
+                    DeliveryOrderCard(
                         request = request,
                         isAccepting = state.isClaiming,
-                        onAccept = { viewModel.claim(request.orderId) },
-                        onSkip = { viewModel.skipDelivery(request.orderId) }
+                        onAccept = { viewModel.claim(request.orderId) }
                     )
                 }
             }
@@ -92,11 +91,10 @@ fun RequestsScreen(
 }
 
 @Composable
-fun RequestCard(
+fun DeliveryOrderCard(
     request: Order,
     isAccepting: Boolean,
-    onAccept: () -> Unit,
-    onSkip: () -> Unit
+    onAccept: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -119,9 +117,9 @@ fun RequestCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "ETB ${"%.2f".format(request.deliveryFee)}",
+                    text = "${com.example.food.domain.manager.PricingEngine.DELIVERY_FEE.toInt()} birr delivery fee",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = 14.sp,
                     color = Color(0xFF009B4D)
                 )
             }
@@ -134,32 +132,26 @@ fun RequestCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Delivery Area: ${request.deliveryArea}",
+                text = "Delivery area: ${request.deliveryArea}",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = "Order status: ${request.status}",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
+            Button(
+                onClick = onAccept,
+                enabled = !isAccepting,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D))
             ) {
-                OutlinedButton(
-                    onClick = onSkip,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(text = "Skip")
-                }
-
-                Button(
-                    onClick = onAccept,
-                    enabled = !isAccepting,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D))
-                ) {
-                    Text(text = "Accept", color = Color.White)
-                }
+                Text(text = "Accept", color = Color.White)
             }
         }
     }

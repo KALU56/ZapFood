@@ -2,6 +2,7 @@ package com.example.food.data.repository
 
 import com.example.food.data.model.User
 import com.example.food.data.model.UserRole
+import com.example.food.data.model.DeliveryApplicationForm
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -70,6 +71,22 @@ open class UserRepository {
         } catch (e: Exception) {
             false
         }
+    }
+
+    suspend fun submitDeliveryApplication(
+        userId: String,
+        form: DeliveryApplicationForm
+    ) {
+        require(form.isValid()) { "Complete all delivery application fields." }
+        firestore.collection("users").document(userId).update(
+            mapOf(
+                "studentId" to form.studentId.trim(),
+                "nationalId" to form.nationalId.trim(),
+                "department" to form.department.trim(),
+                "phoneNumber" to form.phoneNumber.trim(),
+                "deliveryStatus" to "pending"
+            )
+        ).await()
     }
 
     suspend fun deleteAccount(): Result<Unit> {
