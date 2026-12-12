@@ -28,4 +28,16 @@ class OrderTrackingViewModel(
         }
     }
 
+    fun resubmitTransferPayment(
+        orderId: String,
+        bank: String,
+        reference: String,
+        extra: String?,
+        onResult: (Resource<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(orderRepository.resubmitTransferPayment(orderId, bank, reference, extra))
+        }
+    }
+
 }

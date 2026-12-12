@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.VendorStateManager
+import com.example.food.core.util.Resource
+import kotlinx.coroutines.launch
 
 @Composable
 fun VendorStoreScreen(
@@ -30,11 +32,23 @@ fun VendorStoreScreen(
 ) {
     val user by userViewModel.user.collectAsState()
     val vendor by vendorStateManager.vendor.collectAsState()
+    var accountType by remember { mutableStateOf("") }
+    var accountNumber by remember { mutableStateOf("") }
+    var accountName by remember { mutableStateOf("") }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     
     val isStoreOpen = vendor?.isActive == true
+
+    LaunchedEffect(vendor?.id, vendor?.payAccountType, vendor?.payAccountNumber, vendor?.payAccountName) {
+        accountType = vendor?.payAccountType.orEmpty()
+        accountNumber = vendor?.payAccountNumber.orEmpty()
+        accountName = vendor?.payAccountName.orEmpty()
+    }
     
     Scaffold(
         containerColor = Color(0xFF0F0F0F),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { TopNavBar(title = "Store Settings") }
     ) { padding ->
         LazyColumn(
@@ -55,6 +69,58 @@ fun VendorStoreScreen(
                     isOnline = isStoreOpen,
                     onToggle = { vendorStateManager.toggleActiveStatus(it) }
                 )
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Receiving account",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OutlinedTextField(
+                        value = accountType,
+                        onValueChange = { accountType = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Account type") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = accountNumber,
+                        onValueChange = { accountNumber = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Account number") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = accountName,
+                        onValueChange = { accountName = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Account holder name") },
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                when (val result = vendorStateManager.updatePaymentAccount(
+                                    accountType,
+                                    accountNumber,
+                                    accountName
+                                )) {
+                                    is Resource.Success<*> -> snackbarHostState.showSnackbar("Receiving account updated.")
+                                    is Resource.Error<*> -> snackbarHostState.showSnackbar(
+                                        result.message ?: "Could not update receiving account."
+                                    )
+                                    is Resource.Loading<*> -> Unit
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Save receiving account")
+                    }
+                }
             }
 
             // Logout Button

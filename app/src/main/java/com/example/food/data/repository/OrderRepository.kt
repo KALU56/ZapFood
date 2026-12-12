@@ -1,6 +1,7 @@
 package com.example.food.data.repository
 
 import com.example.food.core.util.Resource
+import com.example.food.core.util.TransferPayment
 import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderActor
@@ -14,6 +15,7 @@ import com.example.food.data.model.OrderStatusTransition
 import com.example.food.domain.manager.PricingEngine
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -41,9 +43,14 @@ class OrderRepository {
                 }
             }
             if (order.paymentType == PaymentType.TRANSFER) {
-                val ref = order.paymentRef?.trim().orEmpty()
-                require(ref.isNotEmpty() && !ref.contains("/")) {
-                    "Transfer orders require a valid payment reference number."
+                val bank = order.paymentBank.orEmpty()
+                val ref = order.paymentRef.orEmpty()
+                val validationError = TransferPayment.validate(bank, ref)
+                require(validationError == null) {
+                    validationError ?: "Transfer payment details are invalid."
+                }
+                require(ref == TransferPayment.normalizeReference(ref)) {
+                    "Transfer reference must be normalized before saving."
                 }
                 require(order.paymentStatus == PaymentStatus.PENDING_CHECK) {
                     "Transfer orders must start with PENDING_CHECK payment status."
@@ -91,7 +98,13 @@ class OrderRepository {
                                 history = emptyList<OrderStatusHistory>(),
                                 currentStatus = order.status,
                                 orderType = order.type,
-                                dineInNote = order.tableNote
+                                dineInNote = order.tableNote,
+                                paymentType = order.paymentType,
+                                paymentStatus = order.paymentStatus,
+                                paymentBank = order.paymentBank,
+                                paymentRef = order.paymentRef,
+                                paymentExtra = order.paymentExtra,
+                                total = order.total
                             )
                         )
                     )
@@ -171,6 +184,69 @@ class OrderRepository {
                 "A payment reference must be recorded atomically before an order can be marked paid."
             )
         }
+        if (status == PaymentStatus.FAILED) return rejectTransferPayment(orderId)
+        return Resource.Error("Unsupported payment status update.")
+    }
+
+    suspend fun markTransferPaymentPaid(orderId: String): Resource<Unit> = try {
+        val uid = auth.currentUser?.uid ?: error("Sign in before checking a payment.")
+        val orderRef = ordersCollection.document(orderId)
+        firestore.runTransaction { transaction ->
+            val orderSnapshot = transaction.get(orderRef)
+            require(orderSnapshot.exists()) { "Order not found." }
+            require(orderSnapshot.getString("vendorId") == uid) {
+                "Only the order's vendor can check this payment."
+            }
+            require(orderSnapshot.getString("status") == OrderStatus.PLACED.name) {
+                "Only placed orders can have their payment checked."
+            }
+            require(orderSnapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
+                "This order does not use transfer payment."
+            }
+            require(orderSnapshot.getString("paymentStatus") == PaymentStatus.PENDING_CHECK.name) {
+                "This payment is no longer waiting for a check."
+            }
+            val rawReference = orderSnapshot.getString("paymentRef").orEmpty()
+            val reference = TransferPayment.normalizeReference(rawReference)
+            require(
+                reference.isNotBlank() &&
+                    reference == rawReference
+            ) {
+                "The payment reference is invalid."
+            }
+            val paymentRef = firestore.collection("paymentRefs").document(reference)
+            val paymentRefSnapshot = transaction.get(paymentRef)
+            require(!paymentRefSnapshot.exists()) {
+                "This reference was already used for another order"
+            }
+
+            transaction.update(orderRef, "paymentStatus", PaymentStatus.PAID.name)
+            transaction.set(
+                paymentRef,
+                mapOf(
+                    "orderId" to orderId,
+                    "vendorId" to uid,
+                    "amount" to (orderSnapshot.getDouble("total") ?: 0.0),
+                    "method" to "manual",
+                    "verifiedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            null
+        }.await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        val message = generateSequence<Throwable>(e) { it.cause }
+            .mapNotNull { it.localizedMessage }
+            .firstOrNull { it.contains("already used", ignoreCase = true) }
+            ?: e.localizedMessage.orEmpty()
+        if (message.contains("already used", ignoreCase = true)) {
+            Resource.Error("This reference was already used for another order")
+        } else {
+            Resource.Error(message.ifBlank { "Failed to mark transfer as paid." })
+        }
+    }
+
+    suspend fun rejectTransferPayment(orderId: String): Resource<Unit> {
         return try {
             val uid = auth.currentUser?.uid ?: error("Sign in before updating payment status.")
             val orderRef = ordersCollection.document(orderId)
@@ -180,12 +256,65 @@ class OrderRepository {
                 require(snapshot.getString("vendorId") == uid) {
                     "Only the order's vendor can update payment status."
                 }
-                transaction.update(orderRef, "paymentStatus", status.name)
+                require(snapshot.getString("status") == OrderStatus.PLACED.name) {
+                    "Only placed orders can have their payment checked."
+                }
+                require(snapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
+                    "This order does not use transfer payment."
+                }
+                require(snapshot.getString("paymentStatus") == PaymentStatus.PENDING_CHECK.name) {
+                    "This payment is no longer waiting for a check."
+                }
+                transaction.update(orderRef, "paymentStatus", PaymentStatus.FAILED.name)
                 null
             }.await()
             Resource.Success(Unit)
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to update payment status")
+            Resource.Error(e.localizedMessage ?: "Failed to reject transfer payment.")
+        }
+    }
+
+    suspend fun resubmitTransferPayment(
+        orderId: String,
+        bank: String,
+        referenceInput: String,
+        extra: String?
+    ): Resource<Unit> {
+        val validationError = TransferPayment.validate(bank, referenceInput)
+        if (validationError != null) return Resource.Error(validationError)
+        return try {
+            val uid = auth.currentUser?.uid ?: error("Sign in before updating payment details.")
+            val reference = TransferPayment.normalizeReference(referenceInput)
+            val orderRef = ordersCollection.document(orderId)
+            firestore.runTransaction { transaction ->
+                val snapshot = transaction.get(orderRef)
+                require(snapshot.exists()) { "Order not found." }
+                require(snapshot.getString("customerId") == uid) {
+                    "Only the customer who placed this order can update payment details."
+                }
+                require(snapshot.getString("status") == OrderStatus.PLACED.name) {
+                    "Payment details can only be resubmitted while the order is placed."
+                }
+                require(snapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
+                    "This order does not use transfer payment."
+                }
+                require(snapshot.getString("paymentStatus") == PaymentStatus.FAILED.name) {
+                    "A new reference can be sent only after payment is rejected."
+                }
+                transaction.update(
+                    orderRef,
+                    mapOf(
+                        "paymentBank" to bank,
+                        "paymentRef" to reference,
+                        "paymentExtra" to extra?.trim()?.takeIf(String::isNotEmpty),
+                        "paymentStatus" to PaymentStatus.PENDING_CHECK.name
+                    )
+                )
+                null
+            }.await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Failed to resubmit payment details.")
         }
     }
 }

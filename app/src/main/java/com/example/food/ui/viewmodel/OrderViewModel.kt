@@ -83,4 +83,16 @@ class OrderViewModel(
         updateStatus(user, orderId, OrderStatus.ACCEPTED, onResult)
     }
 
+    fun markTransferPaymentPaid(orderId: String, onResult: (Resource<Unit>) -> Unit) {
+        viewModelScope.launch {
+            onResult(orderUseCase.markTransferPaymentPaid(orderId))
+        }
+    }
+
+    fun rejectTransferPayment(orderId: String, onResult: (Resource<Unit>) -> Unit) {
+        viewModelScope.launch {
+            onResult(orderUseCase.rejectTransferPayment(orderId))
+        }
+    }
+
 }

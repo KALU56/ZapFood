@@ -94,6 +94,12 @@ class OrderUseCase(
     suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> =
         orderRepository.updatePaymentStatus(orderId, status)
 
+    suspend fun markTransferPaymentPaid(orderId: String): Resource<Unit> =
+        orderRepository.markTransferPaymentPaid(orderId)
+
+    suspend fun rejectTransferPayment(orderId: String): Resource<Unit> =
+        orderRepository.rejectTransferPayment(orderId)
+
     fun getMyOrders(userId: String): Flow<Resource<List<Order>>> = orderRepository.getOrdersForUser(userId)
 
     fun getIncomingOrders(vendorId: String): Flow<Resource<List<Order>>> =

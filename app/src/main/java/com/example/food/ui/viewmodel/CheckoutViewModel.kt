@@ -3,6 +3,7 @@ package com.example.food.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
+import com.example.food.core.util.TransferPayment
 import com.example.food.data.model.*
 import com.example.food.data.repository.OrderRepository
 import com.example.food.domain.manager.UnifiedOrderManager
@@ -19,7 +20,9 @@ data class CheckoutUiState(
     val deliveryInfo: DeliveryDetails = DeliveryDetails(),
     val dineInInfo: DineInDetails = DineInDetails(),
     val paymentType: PaymentType = PaymentType.CASH,
+    val paymentBank: String = "",
     val paymentRef: String = "",
+    val paymentExtra: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
     val placedOrder: Order? = null,
@@ -70,6 +73,14 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
         _uiState.value = _uiState.value.copy(paymentRef = reference, error = null)
     }
 
+    fun setPaymentBank(bank: String) {
+        _uiState.value = _uiState.value.copy(paymentBank = bank, error = null)
+    }
+
+    fun setPaymentExtra(extra: String) {
+        _uiState.value = _uiState.value.copy(paymentExtra = extra, error = null)
+    }
+
     fun setPlacingOrder(placing: Boolean) {
         _isPlacingOrder.value = placing
     }
@@ -90,6 +101,15 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
 
             // Attach the unified info blocks from UI state
             val state = _uiState.value
+            if (state.paymentType == PaymentType.TRANSFER) {
+                val validationError = TransferPayment.validate(state.paymentBank, state.paymentRef)
+                if (validationError != null) {
+                    _isPlacingOrder.value = false
+                    _uiState.value = _uiState.value.copy(error = validationError)
+                    onResult(Resource.Error(validationError))
+                    return@launch
+                }
+            }
             val vendorName = state.vendor?.businessName?.takeIf(String::isNotBlank)
                 ?: vendorRepository.getVendorById(order.vendorId)?.businessName.orEmpty()
             val enrichedOrder = order.copy(
@@ -98,7 +118,17 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
                 deliveryArea = state.deliveryInfo.city,
                 tableNote = state.dineInInfo.tableNumber,
                 paymentType = state.paymentType,
-                paymentRef = if (state.paymentType == PaymentType.TRANSFER) state.paymentRef.trim() else null,
+                paymentBank = if (state.paymentType == PaymentType.TRANSFER) state.paymentBank else null,
+                paymentRef = if (state.paymentType == PaymentType.TRANSFER) {
+                    TransferPayment.normalizeReference(state.paymentRef)
+                } else {
+                    null
+                },
+                paymentExtra = if (state.paymentType == PaymentType.TRANSFER) {
+                    state.paymentExtra.trim().takeIf(String::isNotEmpty)
+                } else {
+                    null
+                },
                 paymentStatus = if (state.paymentType == PaymentType.TRANSFER) {
                     PaymentStatus.PENDING_CHECK
                 } else {

@@ -20,8 +20,11 @@ import androidx.compose.ui.unit.sp
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.PaymentType
 import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import com.example.food.core.util.TransferPayment
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -40,6 +43,8 @@ fun VendorOrdersScreen(
     val tabs = listOf("New", "Preparing", "Ready", "Delivery", "Completed", "Cancelled")
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var verifyReference by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(user) {
         user?.let {
@@ -106,7 +111,6 @@ fun VendorOrdersScreen(
             allOrders.forEach { order ->
                 android.util.Log.d("VENDOR_ORDERS", "Order: ${order.orderId}, vendorId: ${order.vendorId}, status: ${order.status}, paymentStatus: ${order.paymentStatus}")
             }
-            // Remove payment gate - show all orders regardless of payment status
             val orders = allOrders
             when (selectedTab) {
                 0 -> orders.filter { it.status == OrderStatus.PLACED }
@@ -151,9 +155,53 @@ fun VendorOrdersScreen(
                                         }
                                     }
                                 }
+                            },
+                            onMarkTransferPaid = { orderId ->
+                                orderViewModel.markTransferPaymentPaid(orderId) { result ->
+                                    scope.launch {
+                                        val message = if (result is Resource.Success) {
+                                            "Payment marked as paid."
+                                        } else {
+                                            (result as? Resource.Error)?.message
+                                                ?: "Could not mark payment as paid."
+                                        }
+                                        snackbarHostState.showSnackbar(message)
+                                    }
+                                }
+                            },
+                            onRejectTransferPayment = { orderId ->
+                                orderViewModel.rejectTransferPayment(orderId) { result ->
+                                    scope.launch {
+                                        val message = if (result is Resource.Success) {
+                                            "Payment rejected."
+                                        } else {
+                                            (result as? Resource.Error)?.message
+                                                ?: "Could not reject payment."
+                                        }
+                                        snackbarHostState.showSnackbar(message)
+                                    }
+                                }
+                            },
+                            onOpenVerifyEt = { reference ->
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                    as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(
+                                    android.content.ClipData.newPlainText("Payment reference", reference)
+                                )
+                                verifyReference = reference
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Reference copied to clipboard.")
+                                }
                             }
                         )
                     }
+                }
+
+                verifyReference?.let { reference ->
+                    VerifyEtDialog(
+                        reference = reference,
+                        onDismiss = { verifyReference = null }
+                    )
                 }
             }
         }
@@ -164,7 +212,10 @@ fun VendorOrdersScreen(
 fun VendorProfessionalOrderCard(
     order: Order,
     onUpdateStatus: (OrderStatus) -> Unit,
-    isHighlighted: Boolean = false
+    isHighlighted: Boolean = false,
+    onMarkTransferPaid: (String) -> Unit = {},
+    onRejectTransferPayment: (String) -> Unit = {},
+    onOpenVerifyEt: (String) -> Unit = {}
 ) {
     val dateFormat = remember { SimpleDateFormat("HH:mm, dd MMM", Locale.getDefault()) }
     
@@ -281,64 +332,156 @@ fun VendorProfessionalOrderCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text(text = "Total Amount", fontSize = 10.sp, color = Color.Gray)
-                    Text(
-                        text = "ETB ${"%,.0f".format(order.total)}",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color(0xFFF16B24)
-                    )
+            if (order.paymentType == PaymentType.TRANSFER &&
+                order.paymentStatus == PaymentStatus.PENDING_CHECK
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF2A2A2A),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Transfer payment details", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Bank/wallet: ${order.paymentBank.orEmpty()}", color = Color.LightGray)
+                        Text("Reference: ${order.paymentRef.orEmpty()}", color = Color.LightGray)
+                        order.paymentExtra?.takeIf(String::isNotBlank)?.let {
+                            Text("Sender details: $it", color = Color.LightGray)
+                        }
+                        Text(
+                            "Amount due: ETB ${"%,.2f".format(order.total)}",
+                            color = Color(0xFFF16B24),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-                
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Contextual Actions
-                    when (order.status) {
-                        OrderStatus.PLACED -> {
-                            Button(
-                                onClick = { onUpdateStatus(OrderStatus.ACCEPTED) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Accept", fontSize = 12.sp)
-                            }
-                        }
-                        OrderStatus.ACCEPTED -> {
-                            Button(
-                                onClick = { onUpdateStatus(OrderStatus.PREPARING) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Start Prep", fontSize = 12.sp)
-                            }
-                        }
-                        OrderStatus.PREPARING -> {
-                            Button(
-                                onClick = { onUpdateStatus(OrderStatus.READY) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Mark Ready", fontSize = 12.sp)
-                            }
-                        }
-                        OrderStatus.READY -> {
-                            if (order.type != com.example.food.data.model.OrderType.DELIVERY) {
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(text = "Total Amount", fontSize = 10.sp, color = Color.Gray)
+                        Text(
+                            text = "ETB ${"%,.0f".format(order.total)}",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFFF16B24)
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        when (order.status) {
+                            OrderStatus.PLACED -> {
                                 Button(
-                                    onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
+                                    onClick = { onUpdateStatus(OrderStatus.ACCEPTED) },
+                                    enabled = TransferPayment.canVendorAccept(order),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Accept", fontSize = 12.sp)
+                                }
+                            }
+                            OrderStatus.ACCEPTED -> {
+                                Button(
+                                    onClick = { onUpdateStatus(OrderStatus.PREPARING) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Start Prep", fontSize = 12.sp)
+                                }
+                            }
+                            OrderStatus.PREPARING -> {
+                                Button(
+                                    onClick = { onUpdateStatus(OrderStatus.READY) },
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Completed", fontSize = 12.sp)
+                                    Text("Mark Ready", fontSize = 12.sp)
                                 }
                             }
+                            OrderStatus.READY -> {
+                                if (order.type != com.example.food.data.model.OrderType.DELIVERY) {
+                                    Button(
+                                        onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Completed", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                            else -> {}
                         }
-                        else -> {}
+                    }
+                }
+
+                if (order.paymentType == PaymentType.TRANSFER &&
+                    order.paymentStatus == PaymentStatus.PENDING_CHECK &&
+                    order.status == OrderStatus.PLACED
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onMarkTransferPaid(order.orderId) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF388E3C))
+                        ) {
+                            Text("Mark as paid (manual check)")
+                        }
+                        OutlinedButton(
+                            onClick = { onRejectTransferPayment(order.orderId) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Reject payment")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { onOpenVerifyEt(order.paymentRef.orEmpty()) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Check on verify.et")
                     }
                 }
             }
         }
     }
+
+}
+
+@Composable
+private fun VerifyEtDialog(reference: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("verify.et manual check") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Reference copied: $reference")
+                androidx.compose.ui.viewinterop.AndroidView(
+                    modifier = Modifier.fillMaxWidth().height(480.dp),
+                    factory = { context ->
+                        android.webkit.WebView(context).apply {
+                            settings.javaScriptEnabled = false
+                            settings.domStorageEnabled = false
+                            loadUrl("https://verify.et")
+                        }
+                    }
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
 }
 
 @Composable

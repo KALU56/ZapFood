@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.example.food.core.util.Resource
 import com.example.food.data.model.*
 import com.example.food.ui.components.OrderTypeSelector
+import com.example.food.ui.components.PaymentBankSelector
 import com.example.food.ui.viewmodel.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
@@ -99,7 +100,15 @@ fun CheckoutScreen(
                         deliveryArea = uiState.deliveryInfo.city,
                         tableNote = uiState.dineInInfo.tableNumber,
                         paymentType = uiState.paymentType,
-                        paymentRef = if (uiState.paymentType == PaymentType.TRANSFER) uiState.paymentRef.trim() else null,
+                        paymentBank = if (uiState.paymentType == PaymentType.TRANSFER) uiState.paymentBank else null,
+                        paymentRef = if (uiState.paymentType == PaymentType.TRANSFER) {
+                            com.example.food.core.util.TransferPayment.normalizeReference(uiState.paymentRef)
+                        } else {
+                            null
+                        },
+                        paymentExtra = uiState.paymentExtra.trim().takeIf {
+                            uiState.paymentType == PaymentType.TRANSFER && it.isNotEmpty()
+                        },
                         paymentStatus = if (uiState.paymentType == PaymentType.TRANSFER) {
                             PaymentStatus.PENDING_CHECK
                         } else {
@@ -165,10 +174,15 @@ fun CheckoutScreen(
             item {
                 PaymentMethodSection(
                     selectedPaymentType = uiState.paymentType,
+                    paymentBank = uiState.paymentBank,
                     paymentRef = uiState.paymentRef,
+                    paymentExtra = uiState.paymentExtra,
                     vendor = uiState.vendor,
+                    amountDue = total,
                     onPaymentTypeSelected = checkoutViewModel::setPaymentMethod,
-                    onPaymentRefChanged = checkoutViewModel::setPaymentRef
+                    onPaymentBankSelected = checkoutViewModel::setPaymentBank,
+                    onPaymentRefChanged = checkoutViewModel::setPaymentRef,
+                    onPaymentExtraChanged = checkoutViewModel::setPaymentExtra
                 )
             }
 
@@ -273,10 +287,15 @@ fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
 @Composable
 fun PaymentMethodSection(
     selectedPaymentType: PaymentType,
+    paymentBank: String,
     paymentRef: String,
+    paymentExtra: String,
     vendor: Vendor?,
+    amountDue: Double,
     onPaymentTypeSelected: (PaymentType) -> Unit,
-    onPaymentRefChanged: (String) -> Unit
+    onPaymentBankSelected: (String) -> Unit,
+    onPaymentRefChanged: (String) -> Unit,
+    onPaymentExtraChanged: (String) -> Unit
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -322,12 +341,33 @@ fun PaymentMethodSection(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }
+            Text(
+                text = "Amount to pay: ETB ${"%,.2f".format(amountDue)}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            PaymentBankSelector(
+                selectedBank = paymentBank,
+                onBankSelected = onPaymentBankSelected
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = paymentRef,
                 onValueChange = onPaymentRefChanged,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Transfer Reference Number") },
                 placeholder = { Text("Enter your transaction reference") },
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = paymentExtra,
+                onValueChange = onPaymentExtraChanged,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Sender account last 5 digits or phone (only if your bank receipt shows it)") },
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
             )

@@ -26,10 +26,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.core.util.Resource
 import com.example.food.data.model.OrderStatus
 import com.example.food.data.model.OrderTimeline
+import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.PaymentType
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.components.PaymentBankSelector
 import com.example.food.ui.viewmodel.OrderTrackingViewModel
+import com.example.food.core.util.TransferPayment
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun OrderTrackingScreen(
@@ -40,6 +45,8 @@ fun OrderTrackingScreen(
 ) {
     val timelineResource by viewModel.timelineState.collectAsState()
     val user by userViewModel.user.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(orderId) {
         viewModel.observeOrder(orderId)
@@ -49,6 +56,7 @@ fun OrderTrackingScreen(
 
     Scaffold(
         containerColor = Color(0xFF0F0F0F),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopNavBar(title = "Track Order", onBackClick = onNavigateBack)
         }
@@ -91,7 +99,27 @@ fun OrderTrackingScreen(
                             }
                             
                             OrderTrackingContent(
-                                timeline = timeline
+                                timeline = timeline,
+                                onResubmitPayment = { bank, reference, extra ->
+                                    viewModel.resubmitTransferPayment(
+                                        orderId,
+                                        bank,
+                                        reference,
+                                        extra
+                                    ) { result ->
+                                        scope.launch {
+                                            when (result) {
+                                                is Resource.Success -> snackbarHostState.showSnackbar(
+                                                    "Payment details sent to the vendor."
+                                                )
+                                                is Resource.Error -> snackbarHostState.showSnackbar(
+                                                    result.message ?: "Could not resubmit payment details."
+                                                )
+                                                is Resource.Loading -> Unit
+                                            }
+                                        }
+                                    }
+                                }
                             )
                         }
                     }
@@ -103,7 +131,8 @@ fun OrderTrackingScreen(
 
 @Composable
 fun OrderTrackingContent(
-    timeline: OrderTimeline
+    timeline: OrderTimeline,
+    onResubmitPayment: (String, String, String) -> Unit = { _, _, _ -> }
 ) {
     val statuses = if (timeline.orderType == com.example.food.data.model.OrderType.DELIVERY) {
         listOf(
@@ -132,6 +161,11 @@ fun OrderTrackingContent(
     ) {
         // Header Card
         TrackingHeaderCard(timeline)
+
+        if (timeline.paymentType == PaymentType.TRANSFER) {
+            Spacer(modifier = Modifier.height(12.dp))
+            TransferPaymentStatusCard(timeline, onResubmitPayment)
+        }
 
         if (timeline.orderType == com.example.food.data.model.OrderType.ONSITE &&
             timeline.dineInNote.isNotBlank()
@@ -180,6 +214,86 @@ fun OrderTrackingContent(
                     isLast = index == statuses.size - 1,
                     history = timeline.history.find { it.status == status }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransferPaymentStatusCard(
+    timeline: OrderTimeline,
+    onResubmitPayment: (String, String, String) -> Unit
+) {
+    var bank by remember(timeline.orderId, timeline.paymentStatus) {
+        mutableStateOf(timeline.paymentBank.orEmpty())
+    }
+    var reference by remember(timeline.orderId, timeline.paymentStatus) {
+        mutableStateOf("")
+    }
+    var extra by remember(timeline.orderId, timeline.paymentStatus) {
+        mutableStateOf("")
+    }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    val paymentMessage = when (timeline.paymentStatus) {
+        PaymentStatus.PENDING_CHECK -> "Waiting for payment check"
+        PaymentStatus.PAID -> "Paid"
+        PaymentStatus.FAILED -> "Payment rejected - send a correct reference"
+        PaymentStatus.NOT_REQUIRED -> ""
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF1A1A1A),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                paymentMessage,
+                color = if (timeline.paymentStatus == PaymentStatus.FAILED) Color.Red else Color.White,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "Amount: ETB ${"%,.2f".format(timeline.total)}",
+                color = Color.LightGray
+            )
+            if (timeline.paymentStatus == PaymentStatus.FAILED &&
+                timeline.currentStatus == OrderStatus.PLACED
+            ) {
+                PaymentBankSelector(selectedBank = bank, onBankSelected = { bank = it })
+                OutlinedTextField(
+                    value = reference,
+                    onValueChange = { reference = it; validationError = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("New transaction reference") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = extra,
+                    onValueChange = { extra = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = {
+                        Text("Sender account last 5 digits or phone (only if your bank receipt shows it)")
+                    },
+                    singleLine = true
+                )
+                validationError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = {
+                        validationError = TransferPayment.validate(bank, reference)
+                        if (validationError == null) {
+                            onResubmitPayment(bank, reference, extra)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Send new payment reference")
+                }
             }
         }
     }

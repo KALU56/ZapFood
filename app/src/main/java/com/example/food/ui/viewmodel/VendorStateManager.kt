@@ -22,7 +22,8 @@ sealed class VendorUIState {
 
 class VendorStateManager @Inject constructor(
     private val repository: VendorRealtimeRepository = VendorRealtimeRepository(),
-    private val statusListener: com.example.food.data.repository.VendorStatusListener = com.example.food.data.repository.VendorStatusListener()
+    private val statusListener: com.example.food.data.repository.VendorStatusListener = com.example.food.data.repository.VendorStatusListener(),
+    private val vendorRepository: com.example.food.data.repository.VendorRepository = com.example.food.data.repository.VendorRepository()
 ) : ViewModel() {
 
     private val _vendor = MutableStateFlow<Vendor?>(null)
@@ -81,6 +82,16 @@ class VendorStateManager @Inject constructor(
                 android.util.Log.e("VendorStateManager", "Error toggling active status: ${e.message}")
             }
         }
+    }
+
+    suspend fun updatePaymentAccount(
+        accountType: String,
+        accountNumber: String,
+        accountName: String
+    ): com.example.food.core.util.Resource<Unit> {
+        val vendorId = _vendor.value?.id
+            ?: return com.example.food.core.util.Resource.Error("Vendor profile is unavailable.")
+        return vendorRepository.updatePaymentAccount(vendorId, accountType, accountNumber, accountName)
     }
 }
 

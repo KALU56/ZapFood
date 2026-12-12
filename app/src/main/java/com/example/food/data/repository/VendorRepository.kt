@@ -75,6 +75,30 @@ class VendorRepository {
         }
     }
 
+    suspend fun updatePaymentAccount(
+        vendorId: String,
+        accountType: String,
+        accountNumber: String,
+        accountName: String
+    ): Resource<Unit> = try {
+        require(auth.currentUser?.uid == vendorId) {
+            "You can update only your own receiving account."
+        }
+        require(accountType.isNotBlank() && accountNumber.isNotBlank() && accountName.isNotBlank()) {
+            "Account type, number, and holder name are required."
+        }
+        vendorsCollection.document(vendorId).update(
+            mapOf(
+                "payAccountType" to accountType.trim(),
+                "payAccountNumber" to accountNumber.trim(),
+                "payAccountName" to accountName.trim()
+            )
+        ).await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to update receiving account.")
+    }
+
     /**
      * Comprehensive Search and Filter
      */
