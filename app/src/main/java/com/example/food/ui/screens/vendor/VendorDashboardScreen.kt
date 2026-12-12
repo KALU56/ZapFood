@@ -30,10 +30,8 @@ fun VendorDashboardScreen(
     userViewModel: UserViewModel,
     orderViewModel: OrderViewModel,
     vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager,
-    onNavigateToScan: () -> Unit,
     onNavigateToAddMeal: () -> Unit,
-    onNavigateToFeedback: () -> Unit,
-    onNavigateToMenuQR: () -> Unit = {}
+    onNavigateToFeedback: () -> Unit
 ) {
     val user by userViewModel.user.collectAsState()
     val ordersState by orderViewModel.vendorOrders.collectAsState()
@@ -84,16 +82,6 @@ fun VendorDashboardScreen(
                 )
             }
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onNavigateToScan,
-                containerColor = Color(0xFFF16B24),
-                contentColor = Color.White,
-                shape = CircleShape
-            ) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Pickup")
-            }
-        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -111,10 +99,13 @@ fun VendorDashboardScreen(
                     QuickActionCard("Update Stock", Icons.Default.Inventory, Color(0xFF2196F3), Modifier.weight(1f), onNavigateToAddMeal)
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    QuickActionCard("Menu QR", Icons.Default.QrCode, Color(0xFF9C27B0), Modifier.weight(1f), onNavigateToMenuQR)
-                    QuickActionCard("Reviews & Feedback", Icons.Default.Star, Color(0xFFFFB300), Modifier.weight(1f), onNavigateToFeedback)
-                }
+                QuickActionCard(
+                    "Reviews & Feedback",
+                    Icons.Default.Star,
+                    Color(0xFFFFB300),
+                    Modifier.fillMaxWidth(),
+                    onNavigateToFeedback
+                )
             }
 
             // Urgent Notifications / Pending
@@ -201,16 +192,20 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        if (order.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED) Icons.Default.TableBar else Icons.Default.ShoppingBag,
+                        if (order.orderType == com.example.food.data.model.OrderType.DINE_IN) Icons.Default.Restaurant else Icons.Default.ShoppingBag,
                         contentDescription = null,
-                        tint = if (order.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED) Color.Yellow else Color(0xFF9C27B0)
+                        tint = if (order.orderType == com.example.food.data.model.OrderType.DINE_IN) Color.Yellow else Color(0xFF9C27B0)
                     )
                 }
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(text = order.customerName, color = Color.White, fontWeight = FontWeight.Bold)
                     Text(
-                        text = if (order.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED) "Waiting at Table ${order.dineInInfo?.tableNumber}" else "Awaiting Pickup",
+                        text = if (order.orderType == com.example.food.data.model.OrderType.DINE_IN) {
+                            order.dineInInfo?.tableNumber?.takeIf { it.isNotBlank() }?.let { "On-site: $it" } ?: "On-site order ready"
+                        } else {
+                            "Awaiting Pickup"
+                        },
                         color = Color.Gray,
                         fontSize = 12.sp
                     )

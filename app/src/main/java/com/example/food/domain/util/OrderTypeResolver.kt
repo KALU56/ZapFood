@@ -48,8 +48,8 @@ object OrderTypeResolver {
                 when {
                     info == null ->
                         ValidationResult.Invalid("Dine-in order requires dineInInfo to be set.")
-                    info.guestCount < 1 ->
-                        ValidationResult.Invalid("Dine-in order requires at least 1 guest.")
+                    info.tableNumber.isBlank() ->
+                        ValidationResult.Invalid("Dine-in order requires a table or seat note.")
                     else -> ValidationResult.Valid
                 }
             }
@@ -70,9 +70,4 @@ object OrderTypeResolver {
      */
     fun requiresDeliveryFee(type: OrderType): Boolean = type == OrderType.DELIVERY
 
-    /**
-     * Returns true if a pickup time must be set on the order.
-     */
-    fun requiresPickupSchedule(type: OrderType): Boolean =
-        type == OrderType.TAKEAWAY || type == OrderType.DINE_IN
 }

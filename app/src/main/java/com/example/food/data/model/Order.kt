@@ -17,7 +17,7 @@ enum class OrderStatus {
     READY,
     ON_THE_WAY,
     DELIVERED,
-    COMPLETED,  // Terminal: used after QR pickup scan confirms takeaway handoff
+    COMPLETED,
     CANCELLED,
 
     // Arrive & Eat States
@@ -86,13 +86,7 @@ data class TakeawayDetails(
 )
 
 data class DineInDetails(
-    val arrivalTime: Long? = null, // Legacy, will use expectedArrivalTime for new flow
-    val expectedArrivalTime: String = "", // e.g. "12:30 PM"
-    val tableNumber: String = "Pending",
-    val guestCount: Int = 1,
-    val preorderReadyTime: Long? = null,
-    val reservationConfirmed: Boolean = false,
-    val isCheckedIn: Boolean = false
+    val tableNumber: String = ""
 )
 
 data class Order(
@@ -118,17 +112,6 @@ data class Order(
     val deliveryTrackingId: String = "",
     val deliveryStatus: DeliveryStatus = DeliveryStatus.IDLE,
     val statusHistory: List<OrderStatusHistory> = emptyList(),
-
-    // QR Takeaway Pickup Flow Fields
-    val pickupQRCode: String = "",
-    val pickupToken: String = "",
-    val pickupVerified: Boolean = false,
-    val pickupTimestamp: Long = 0L,
-    val qrExpiresAt: Long = 0L,
-    val tableClosed: Boolean = false,
-
-    // Dine-In Session Binding
-    val dineInSessionId: String = "",   // Links order to an active DiningSession document
 
     val deliveryAssignment: DeliveryAssignment? = null,
 

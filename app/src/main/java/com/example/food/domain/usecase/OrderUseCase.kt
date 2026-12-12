@@ -15,8 +15,7 @@ import java.util.UUID
 class OrderUseCase(
     private val orderRepository: OrderRepository = OrderRepository(),
     private val mealRepository: MealRepository = MealRepository(),
-    private val notificationService: NotificationService = NotificationService(),
-    private val qrVerificationService: com.example.food.domain.manager.QRVerificationService = com.example.food.domain.manager.QRVerificationService(orderRepository)
+    private val notificationService: NotificationService = NotificationService()
 ) {
     /**
      * Customer places an order for a list of meals.
@@ -89,10 +88,10 @@ class OrderUseCase(
             OrderStatus.ACCEPTED  -> next == OrderStatus.PREPARING || next == OrderStatus.CANCELLED
             OrderStatus.PREPARING -> next == OrderStatus.READY
             OrderStatus.READY     -> next == OrderStatus.ON_THE_WAY || next == OrderStatus.DELIVERED || next == OrderStatus.COMPLETED
-            OrderStatus.ARRIVED   -> next == OrderStatus.READY || next == OrderStatus.DELIVERED
+            OrderStatus.ARRIVED   -> next == OrderStatus.READY || next == OrderStatus.DELIVERED || next == OrderStatus.COMPLETED
             OrderStatus.ON_THE_WAY -> next == OrderStatus.DELIVERED
             OrderStatus.DELIVERED -> false  // Terminal state
-            OrderStatus.COMPLETED -> false  // Terminal state (QR-confirmed takeaway)
+            OrderStatus.COMPLETED -> false
             OrderStatus.CANCELLED -> false  // Terminal state
         }
     }
@@ -174,11 +173,4 @@ class OrderUseCase(
         return orderRepository.getOrdersForVendor(vendorId)
     }
 
-    suspend fun verifyPickup(vendorId: String, orderId: String, token: String): Resource<Unit> {
-        val order = orderRepository.getOrderById(orderId) ?: return Resource.Error("Order not found")
-        if (order.vendorId != vendorId) {
-            return Resource.Error("Unauthorized: This order belongs to another restaurant.")
-        }
-        return qrVerificationService.verifyToken(order, token)
-    }
 }

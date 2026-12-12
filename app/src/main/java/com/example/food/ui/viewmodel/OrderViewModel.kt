@@ -60,10 +60,4 @@ class OrderViewModel(
         updateStatus(user, orderId, OrderStatus.ACCEPTED, onResult)
     }
 
-    fun verifyPickup(vendorId: String, orderId: String, token: String, onResult: (Resource<Unit>) -> Unit) {
-        viewModelScope.launch {
-            val result = orderUseCase.verifyPickup(vendorId, orderId, token)
-            onResult(result)
-        }
-    }
 }

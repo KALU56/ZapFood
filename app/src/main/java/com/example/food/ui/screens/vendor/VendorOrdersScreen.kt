@@ -22,6 +22,7 @@ import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
 import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -37,6 +38,8 @@ fun VendorOrdersScreen(
     
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("New", "Preparing", "Ready", "Pickup", "Completed", "Cancelled")
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(user) {
         user?.let {
@@ -64,6 +67,7 @@ fun VendorOrdersScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color(0xFF0F0F0F),
         topBar = {
             Column(modifier = Modifier.background(Color(0xFF1A1A1A))) {
@@ -135,7 +139,17 @@ fun VendorOrdersScreen(
                             order = order,
                             isHighlighted = !highlightOrderId.isNullOrBlank() && order.orderId == highlightOrderId,
                             onUpdateStatus = { nextStatus ->
-                                user?.let { orderViewModel.updateStatus(it, order.orderId, nextStatus) {} }
+                                user?.let { activeUser ->
+                                    orderViewModel.updateStatus(activeUser, order.orderId, nextStatus) { result ->
+                                        if (result is Resource.Error) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    result.message ?: "Could not update order status."
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         )
                     }
@@ -198,6 +212,13 @@ fun VendorProfessionalOrderCard(
                         )
                     }
                 }
+            }
+            order.dineInInfo?.tableNumber?.takeIf { it.isNotBlank() }?.let { note ->
+                Text(
+                    text = "On-site note: $note",
+                    fontSize = 12.sp,
+                    color = Color.LightGray
+                )
             }
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -343,12 +364,20 @@ fun VendorProfessionalOrderCard(
                             }
                         }
                         OrderStatus.READY, OrderStatus.ARRIVED -> {
+                            val isPickupHandoff = order.orderType == com.example.food.data.model.OrderType.TAKEAWAY ||
+                                order.orderType == com.example.food.data.model.OrderType.DINE_IN
                             Button(
-                                onClick = { onUpdateStatus(OrderStatus.DELIVERED) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
+                                onClick = {
+                                    onUpdateStatus(
+                                        if (isPickupHandoff) OrderStatus.COMPLETED else OrderStatus.DELIVERED
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isPickupHandoff) Color(0xFF4CAF50) else Color(0xFFF16B24)
+                                ),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Mark Delivered", fontSize = 12.sp)
+                                Text(if (isPickupHandoff) "Completed" else "Mark Delivered", fontSize = 12.sp)
                             }
                         }
                         else -> {}

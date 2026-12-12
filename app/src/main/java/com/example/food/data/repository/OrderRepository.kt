@@ -3,7 +3,6 @@ package com.example.food.data.repository
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
-import com.example.food.data.model.OrderType
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
@@ -59,8 +58,7 @@ class OrderRepository {
                         history = order.statusHistory,
                         currentStatus = order.orderStatus,
                         orderType = order.orderType,
-                        pickupQRCode = order.pickupQRCode,
-                        pickupToken = order.pickupToken
+                        dineInNote = order.dineInInfo?.tableNumber.orEmpty()
                     )
                     trySend(Resource.Success(timeline))
                 } else {
@@ -190,119 +188,4 @@ class OrderRepository {
         }
     }
 
-    suspend fun updateQRPickupFields(
-        orderId: String,
-        token: String,
-        qrCode: String,
-        expiresAt: Long
-    ): Resource<Unit> {
-        return try {
-            ordersCollection.document(orderId).update(
-                mapOf(
-                    "pickupToken" to token,
-                    "pickupQRCode" to qrCode,
-                    "qrExpiresAt" to expiresAt,
-                    "updatedAt" to System.currentTimeMillis()
-                )
-            ).await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to update QR pickup fields")
-        }
-    }
-
-    suspend fun verifyQRPickup(orderId: String): Resource<Unit> {
-        return try {
-            firestore.runTransaction { transaction ->
-                val docRef = ordersCollection.document(orderId)
-
-                val historyEntry = OrderStatusHistory(
-                    status = OrderStatus.COMPLETED,
-                    actor = "VENDOR",
-                    notes = "Verified via QR Pickup scan — order completed",
-                    timestamp = System.currentTimeMillis()
-                )
-
-                transaction.update(docRef, "orderStatus", OrderStatus.COMPLETED)
-                transaction.update(docRef, "pickupVerified", true)
-                transaction.update(docRef, "pickupTimestamp", System.currentTimeMillis())
-                transaction.update(docRef, "updatedAt", System.currentTimeMillis())
-                transaction.update(docRef, "statusHistory", FieldValue.arrayUnion(historyEntry))
-                null
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to verify QR pickup")
-        }
-    }
-    suspend fun checkInToTable(orderId: String, tableNumber: String): Resource<Unit> {
-        return try {
-            firestore.runTransaction { transaction ->
-                val docRef = ordersCollection.document(orderId)
-                val snapshot = transaction.get(docRef)
-                val order = snapshot.toObject(Order::class.java) ?: throw Exception("Order not found")
-
-                val updatedDineInInfo = order.dineInInfo?.copy(
-                    tableNumber = tableNumber,
-                    isCheckedIn = true
-                )
-
-                val historyEntry = OrderStatusHistory(
-                    status = OrderStatus.ARRIVED,
-                    actor = "CUSTOMER",
-                    notes = "Guest arrived at Table $tableNumber",
-                    timestamp = System.currentTimeMillis()
-                )
-
-                transaction.update(docRef, "orderStatus", OrderStatus.ARRIVED)
-                transaction.update(docRef, "dineInInfo", updatedDineInInfo)
-                transaction.update(docRef, "updatedAt", System.currentTimeMillis())
-                transaction.update(docRef, "statusHistory", FieldValue.arrayUnion(historyEntry))
-                null
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to check-in to table")
-        }
-    }
-
-    suspend fun closeDineInTable(orderId: String): Resource<Unit> {
-        return try {
-            firestore.runTransaction { transaction ->
-                val docRef = ordersCollection.document(orderId)
-                
-                val historyEntry = OrderStatusHistory(
-                    status = OrderStatus.DELIVERED,
-                    actor = "VENDOR",
-                    notes = "Table closed after payment",
-                    timestamp = System.currentTimeMillis()
-                )
-
-                transaction.update(docRef, "orderStatus", OrderStatus.DELIVERED)
-                transaction.update(docRef, "tableClosed", true)
-                transaction.update(docRef, "updatedAt", System.currentTimeMillis())
-                transaction.update(docRef, "statusHistory", FieldValue.arrayUnion(historyEntry))
-                null
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to close table")
-        }
-    }
-
-    suspend fun getActiveDineInBooking(userId: String): Order? {
-        return try {
-            val query = ordersCollection
-                .whereEqualTo("customerId", userId)
-                .whereEqualTo("orderType", OrderType.DINE_IN.name)
-                .whereEqualTo("orderStatus", OrderStatus.BOOKED.name)
-                .limit(1)
-                .get()
-                .await()
-            
-            query.documents.firstOrNull()?.toObject(Order::class.java)
-        } catch (e: Exception) {
-            null
-        }
-    }
 }

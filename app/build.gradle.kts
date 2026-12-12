@@ -95,10 +95,6 @@ dependencies {
     // Custom Tabs (Chapa Checkout)
     implementation("androidx.browser:browser:1.8.0")
 
-    // QR Code Generation & Scanning
-    implementation("com.google.zxing:core:3.5.3")
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
-
     // Google Play Services Location
     implementation("com.google.android.gms:play-services-location:21.3.0")
 

@@ -28,7 +28,6 @@ import com.example.food.data.model.OrderStatus
 import com.example.food.data.model.OrderTimeline
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.OrderTrackingViewModel
-import com.example.food.ui.components.QRCodeDisplay
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -36,8 +35,6 @@ import java.util.*
 fun OrderTrackingScreen(
     orderId: String,
     onNavigateBack: () -> Unit,
-    onShowQRCode: (String) -> Unit,
-    onNavigateToTableScan: () -> Unit,
     viewModel: OrderTrackingViewModel = viewModel(),
     userViewModel: com.example.food.ui.viewmodel.UserViewModel = viewModel()
 ) {
@@ -126,12 +123,7 @@ fun OrderTrackingScreen(
                             }
                             
                             OrderTrackingContent(
-                                timeline = timeline, 
-                                onRefresh = { viewModel.observeOrder(orderId) },
-                                onShowQRCode = { onShowQRCode(orderId) },
-                                onNavigateToTableScan = onNavigateToTableScan,
-                                onCheckIn = { tableNum -> viewModel.checkIn(orderId, tableNum) },
-                                onSettleBill = { viewModel.settleBill(orderId) }
+                                timeline = timeline
                             )
                         }
                     }
@@ -143,19 +135,27 @@ fun OrderTrackingScreen(
 
 @Composable
 fun OrderTrackingContent(
-    timeline: OrderTimeline, 
-    onRefresh: () -> Unit,
-    onShowQRCode: () -> Unit,
-    onNavigateToTableScan: () -> Unit,
-    onCheckIn: (String) -> Unit,
-    onSettleBill: () -> Unit
+    timeline: OrderTimeline
 ) {
-    val statuses = if (timeline.orderType == com.example.food.data.model.OrderType.DINE_IN) {
-        listOf(OrderStatus.BOOKED, OrderStatus.ARRIVED, OrderStatus.DELIVERED)
+    val statuses = if (timeline.orderType == com.example.food.data.model.OrderType.DELIVERY) {
+        listOf(
+            OrderStatus.PENDING,
+            OrderStatus.ACCEPTED,
+            OrderStatus.PREPARING,
+            OrderStatus.READY,
+            OrderStatus.ON_THE_WAY,
+            OrderStatus.DELIVERED
+        )
     } else {
-        OrderStatus.values().filter { 
-            it != OrderStatus.CANCELLED && (timeline.orderType == com.example.food.data.model.OrderType.DELIVERY || it != OrderStatus.ON_THE_WAY)
-        }
+        listOf(
+            OrderStatus.PENDING,
+            OrderStatus.BOOKED,
+            OrderStatus.ACCEPTED,
+            OrderStatus.PREPARING,
+            OrderStatus.READY,
+            OrderStatus.ARRIVED,
+            OrderStatus.COMPLETED
+        )
     }
     val currentStatusIndex = statuses.indexOf(timeline.currentStatus)
 
@@ -166,6 +166,17 @@ fun OrderTrackingContent(
     ) {
         // Header Card
         TrackingHeaderCard(timeline)
+
+        if (timeline.orderType == com.example.food.data.model.OrderType.DINE_IN &&
+            timeline.dineInNote.isNotBlank()
+        ) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "On-site note: ${timeline.dineInNote}",
+                color = Color.LightGray,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -189,127 +200,6 @@ fun OrderTrackingContent(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // Arrive & Eat Specific UI
-        if (timeline.orderType == com.example.food.data.model.OrderType.DINE_IN) {
-            when (timeline.currentStatus) {
-                OrderStatus.BOOKED -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1A1A1A)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Arrived at the Hotel?", color = Color.White, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Button(
-                                onClick = onNavigateToTableScan,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
-                            ) {
-                                Icon(Icons.Default.QrCodeScanner, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Scan Table QR to Start")
-                            }
-                        }
-                    }
-                }
-                OrderStatus.ARRIVED -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1A1A1A)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Enjoy your meal!", color = Color.White, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Button(
-                                onClick = onSettleBill,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
-                            ) {
-                                Text("Settle Bill & Leave")
-                            }
-                        }
-                    }
-                }
-                else -> {}
-            }
-        }
-
-        // Show QR Code for Takeaway if generated and not delivered
-        if (timeline.orderType == com.example.food.data.model.OrderType.TAKEAWAY && 
-            timeline.pickupQRCode.isNotBlank() && 
-            timeline.currentStatus != OrderStatus.DELIVERED) {
-            
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF1A1A1A)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.VerifiedUser, contentDescription = "Paid", tint = Color(0xFF4CAF50), modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("PAID", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
-                        }
-                        IconButton(onClick = onRefresh) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.Gray)
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Present this secure code at pickup",
-                        color = Color.LightGray,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            QRCodeDisplay(
-                                payload = timeline.pickupQRCode,
-                                size = 160.dp
-                            )
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            
-                            Button(
-                                onClick = onShowQRCode,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("View Full Screen QR")
-                            }
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Text(
-                        text = "Token: ${timeline.pickupToken}",
-                        color = Color(0xFFF16B24),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp,
-                        letterSpacing = 2.sp
-                    )
-                }
-            }
-        }
-
         Spacer(modifier = Modifier.height(24.dp))
 
         LazyColumn(
@@ -440,7 +330,7 @@ fun TimelineItem(
         OrderStatus.ACCEPTED -> Icons.Default.CheckCircle
         OrderStatus.PREPARING -> Icons.Default.Restaurant
         OrderStatus.READY -> Icons.Default.Fastfood
-        OrderStatus.ARRIVED -> Icons.Default.TableBar
+        OrderStatus.ARRIVED -> Icons.Default.Restaurant
         OrderStatus.ON_THE_WAY -> Icons.Default.DirectionsBike
         OrderStatus.DELIVERED -> Icons.Default.Celebration
         else -> Icons.Default.Help

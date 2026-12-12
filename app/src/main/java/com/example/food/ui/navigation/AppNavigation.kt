@@ -40,10 +40,6 @@ import com.example.food.ui.screens.vendor.VendorDashboardScreen
 import com.example.food.ui.screens.vendor.VendorOrdersScreen
 import com.example.food.ui.screens.vendor.VendorMenuManagementScreen
 import com.example.food.ui.screens.vendor.VendorStoreScreen
-import com.example.food.ui.screens.vendor.VendorPickupScannerScreen
-import com.example.food.ui.screens.vendor.VendorMenuQRScreen
-import com.example.food.ui.screens.menu.VendorMenuQRScannerScreen
-import com.example.food.ui.screens.menu.VendorMenuFromQRScreen
 import com.example.food.ui.screens.support.SupportTicketScreen
 import com.example.food.ui.screens.admin.AdminSupportDashboardScreen
 import com.example.food.ui.screens.feedback.FeedbackScreen
@@ -81,8 +77,7 @@ fun AppNavigation(
     authViewModel: AuthViewModel = viewModel(),
     addressViewModel: com.example.food.ui.viewmodel.AddressViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel(),
-    vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel(),
-    smartTableViewModel: com.example.food.ui.viewmodel.SmartTableViewModel = viewModel()
+    vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -369,13 +364,6 @@ fun AppNavigation(
                     onNavigateToVendorDiscovery = {
                         navController.navigate(Screen.VendorDiscovery.route)
                     },
-                    onNavigateToTableScan = {
-                        navController.navigate(Screen.SmartTableScan.route)
-                    },
-                    onNavigateToVendorQRScanner = {
-                        navController.navigate(Screen.VendorMenuQRScanner.route)
-                    },
-                    smartTableViewModel = smartTableViewModel
                 )
             }
             
@@ -552,18 +540,11 @@ fun AppNavigation(
                             userViewModel = userViewModel,
                             orderViewModel = orderViewModel,
                             vendorStateManager = vendorStateManager,
-                            onNavigateToScan = { navController.navigate(Screen.VendorPickupScan.route) },
                             onNavigateToAddMeal = { navController.navigate(Screen.VendorMenu.route) },
                             onNavigateToFeedback = {
                                 val currentVendorId = vendorStateManager.vendor.value?.id
                                 if (currentVendorId != null) {
                                     navController.navigate(Screen.VendorFeedback.createRoute(currentVendorId))
-                                }
-                            },
-                            onNavigateToMenuQR = {
-                                val currentVendorId = vendorStateManager.vendor.value?.id
-                                if (currentVendorId != null) {
-                                    navController.navigate(Screen.VendorMenuQR.createRoute(currentVendorId))
                                 }
                             }
                         )
@@ -617,14 +598,6 @@ fun AppNavigation(
                             popUpTo(0) { inclusive = true }
                         }
                     }
-                )
-            }
-
-            composable(route = Screen.VendorPickupScan.route) {
-                VendorPickupScannerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    userViewModel = userViewModel,
-                    orderViewModel = orderViewModel
                 )
             }
 
@@ -721,32 +694,7 @@ fun AppNavigation(
                 val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
                 OrderTrackingScreen(
                     orderId = orderId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onShowQRCode = { id -> navController.navigate(Screen.PickupQRCode.createRoute(id)) },
-                    onNavigateToTableScan = { navController.navigate(Screen.SmartTableScan.route) }
-                )
-            }
-            composable(
-                route = Screen.PickupQRCode.route,
-                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
-                com.example.food.ui.screens.orders.PickupQRCodeScreen(
-                    orderId = orderId,
                     onNavigateBack = { navController.popBackStack() }
-                )
-            }
-            composable(
-                route = Screen.QRPayment.route,
-                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
-                com.example.food.ui.screens.payment.QRPaymentScreen(
-                    orderId = orderId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onPaymentSuccess = {
-                        navController.popBackStack()
-                    }
                 )
             }
             composable(route = Screen.Settings.route) {
@@ -835,83 +783,6 @@ fun AppNavigation(
                             popUpTo(Screen.VendorRegistration.route) { inclusive = true }
                         }
                     }
-                )
-            }
-
-            composable(route = Screen.SmartTableScan.route) {
-                com.example.food.ui.screens.orders.SmartTableScannerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onSessionStarted = {
-                        navController.navigate(Screen.SmartTableSession.route) {
-                            popUpTo(Screen.SmartTableScan.route) { inclusive = true }
-                        }
-                    },
-                    viewModel = smartTableViewModel,
-                    userViewModel = userViewModel
-                )
-            }
-
-            composable(route = Screen.SmartTableSession.route) {
-                com.example.food.ui.screens.orders.SmartTableSessionScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToMenu = { vendorId ->
-                        navController.navigate(Screen.VendorStorefront.createRoute(vendorId))
-                    },
-                    viewModel = smartTableViewModel
-                )
-            }
-
-            // Vendor Menu QR Features
-            composable(
-                route = Screen.VendorMenuQR.route,
-                arguments = listOf(navArgument("vendorId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val vendorId = backStackEntry.arguments?.getString("vendorId") ?: ""
-                VendorMenuQRScreen(
-                    vendorId = vendorId,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(route = Screen.VendorMenuQRScanner.route) {
-                VendorMenuQRScannerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onVendorFound = { vendorId ->
-                        val vendor = vendorStateManager.vendor.value
-                        val vendorName = vendor?.businessName ?: "Vendor"
-                        navController.navigate(Screen.VendorMenuFromQR.createRoute(vendorId, vendorName))
-                    }
-                )
-            }
-
-            composable(
-                route = Screen.VendorMenuFromQR.route,
-                arguments = listOf(
-                    navArgument("vendorId") { type = NavType.StringType },
-                    navArgument("vendorName") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                val vendorId = backStackEntry.arguments?.getString("vendorId") ?: ""
-                val vendorName = backStackEntry.arguments?.getString("vendorName")?.replace("_", " ") ?: "Vendor"
-                
-                // Fetch meals for this vendor
-                LaunchedEffect(vendorId) {
-                    mealViewModel.fetchMealsByVendor(vendorId)
-                }
-                
-                val meals by mealViewModel.mealsState.collectAsState()
-                val isLoading = meals is com.example.food.core.util.Resource.Loading
-                val mealList = (meals as? com.example.food.core.util.Resource.Success)?.data ?: emptyList()
-                
-                VendorMenuFromQRScreen(
-                    vendorId = vendorId,
-                    vendorName = vendorName,
-                    onNavigateBack = { navController.popBackStack() },
-                    onMealClick = { meal ->
-                        navController.navigate(Screen.ProductDetails.createRoute(meal.id))
-                    },
-                    meals = mealList,
-                    isLoading = isLoading
                 )
             }
 

@@ -10,6 +10,5 @@ data class OrderTimeline(
     val currentStatus: OrderStatus = OrderStatus.PENDING,
     val estimatedDeliveryTime: Long? = null,
     val orderType: OrderType = OrderType.DELIVERY,
-    val pickupQRCode: String = "",
-    val pickupToken: String = ""
+    val dineInNote: String = ""
 )

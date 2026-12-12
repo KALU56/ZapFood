@@ -39,7 +39,6 @@ fun CheckoutScreen(
     cartViewModel: CartViewModel,
     rewardViewModel: RewardViewModel,
     checkoutViewModel: CheckoutViewModel,
-    smartTableViewModel: SmartTableViewModel = viewModel(),
     locationViewModel: LocationViewModel = viewModel(),
     onNavigateBack: () -> Unit,
     onOrderSuccess: (String) -> Unit
@@ -48,7 +47,6 @@ fun CheckoutScreen(
     val user by userViewModel.user.collectAsState()
     val cartState by cartViewModel.cartState.collectAsState()
     val uiState by checkoutViewModel.uiState.collectAsState()
-    val smartTableState by smartTableViewModel.uiState.collectAsState()
     val isPlacingOrder by checkoutViewModel.isPlacingOrder.collectAsState()
     val pointsBalance by rewardViewModel.pointsBalance.collectAsState()
     val locationState by locationViewModel.locationState.collectAsState()
@@ -118,12 +116,6 @@ fun CheckoutScreen(
         user?.let { rewardViewModel.fetchBalance(it.userId) }
     }
 
-    LaunchedEffect(smartTableState.session) {
-        smartTableState.session?.let { session ->
-            checkoutViewModel.initializeWithSession(session)
-        }
-    }
-
     val cartVendorId = remember(cartState.meals) { cartState.meals.firstOrNull()?.first?.vendorId ?: "" }
     LaunchedEffect(cartVendorId) {
         if (cartVendorId.isNotEmpty()) {
@@ -159,7 +151,6 @@ fun CheckoutScreen(
             CheckoutBottomBar(
                 totalAmount = total,
                 isLoading = isPlacingOrder,
-                isDineIn = uiState.orderType == OrderType.DINE_IN,
                 onPlaceOrder = {
                     val currentUser = user ?: return@CheckoutBottomBar
                     checkoutViewModel.setPlacingOrder(true)
@@ -210,21 +201,12 @@ fun CheckoutScreen(
                 .padding(padding)
         ) {
             item { 
-                val isSessionActive = smartTableState.session != null
                 OrderTypeSelector(
                     selectedType = uiState.orderType, 
                     onTypeSelected = checkoutViewModel::setOrderType,
-                    enabled = !isSessionActive,
+                    enabled = true,
                     deliveryEtaText = deliveryEtaText
                 )
-                if (isSessionActive) {
-                    Text(
-                        text = "You are currently at Table ${smartTableState.session?.tableNumber}. Order will be served there.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                }
             }
 
             item {
@@ -451,25 +433,17 @@ fun TakeawaySection(details: TakeawayDetails, onUpdate: (TakeawayDetails) -> Uni
 @Composable
 fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Table Reservation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("On-site", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = details.guestCount.toString(),
-                onValueChange = { onUpdate(details.copy(guestCount = it.toIntOrNull() ?: 1)) },
-                modifier = Modifier.weight(1f),
-                label = { Text("Guests") },
-                shape = RoundedCornerShape(12.dp)
-            )
-            OutlinedTextField(
-                value = details.expectedArrivalTime,
-                onValueChange = { onUpdate(details.copy(expectedArrivalTime = it)) },
-                modifier = Modifier.weight(1f),
-                label = { Text("Arrival Time") },
-                placeholder = { Text("12:30 PM") },
-                shape = RoundedCornerShape(12.dp)
-            )
-        }
+        OutlinedTextField(
+            value = details.tableNumber,
+            onValueChange = { onUpdate(details.copy(tableNumber = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Table or seat") },
+            placeholder = { Text("For example, Table 4 or Library seat 2") },
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true
+        )
     }
 }
 
@@ -492,7 +466,7 @@ fun PaymentMethodSection() {
 }
 
 @Composable
-fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, isDineIn: Boolean = false, onPlaceOrder: () -> Unit) {
+fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, onPlaceOrder: () -> Unit) {
     Surface(modifier = Modifier.fillMaxWidth(), shadowElevation = 16.dp) {
         Row(modifier = Modifier.padding(16.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
@@ -506,7 +480,7 @@ fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, isDineIn: Boolean
                 shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
-                else Text(if (isDineIn) "Book Table" else "Place Order", fontWeight = FontWeight.Bold)
+                else Text("Place Order", fontWeight = FontWeight.Bold)
             }
         }
     }

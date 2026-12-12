@@ -28,17 +28,4 @@ class OrderTrackingViewModel(
         }
     }
 
-    fun checkIn(orderId: String, tableNumber: String, onResult: (Resource<Unit>) -> Unit = {}) {
-        viewModelScope.launch {
-            val result = orderRepository.checkInToTable(orderId, tableNumber)
-            onResult(result)
-        }
-    }
-
-    fun settleBill(orderId: String, onResult: (Resource<Unit>) -> Unit = {}) {
-        viewModelScope.launch {
-            val result = orderRepository.closeDineInTable(orderId)
-            onResult(result)
-        }
-    }
 }

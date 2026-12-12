@@ -3,15 +3,9 @@ package com.example.food.domain.manager
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
-import com.example.food.data.model.OrderType
 import com.example.food.data.model.PaymentStatus
 import com.example.food.data.repository.OrderRepository
 import com.example.food.domain.util.OrderTypeResolver
-import com.example.food.data.remote.NotificationService
-import com.example.food.data.model.NotificationType
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
 
 /**
  * UnifiedOrderManager
@@ -28,9 +22,6 @@ class UnifiedOrderManager(
     private val orderRepository: OrderRepository,
     private val synchronizer: OrderStateSynchronizer
 ) {
-    private val qrPickupManager = QRPickupManager(orderRepository)
-    private val notificationService = NotificationService()
-
     // ── Order Creation ────────────────────────────────────────────────────────
 
     /**
@@ -103,36 +94,7 @@ class UnifiedOrderManager(
         // 3. Synchronize order status based on new payment status
         val syncResult = synchronizer.onPaymentStatusChanged(orderId, newPaymentStatus, order)
         
-        // 4. Handle QR features based on Order Type
-        if (newPaymentStatus == PaymentStatus.SUCCESS) {
-            when (order.orderType) {
-                OrderType.TAKEAWAY -> {
-                    qrPickupManager.assignQRToOrder(order)
-                    notifyCustomer(order, "Your Pickup QR is now ready.")
-                }
-                OrderType.DINE_IN -> {
-                    // In Arrive & Eat, payment confirm confirms the BOOKING first
-                    // The table is closed later when they click "Settle Bill" at the table.
-                    // For now, we just ensure status reflects the booking.
-                    notifyCustomer(order, "Booking confirmed! See you at ${order.dineInInfo?.expectedArrivalTime}")
-                }
-                else -> {}
-            }
-        }
-        
         return syncResult
-    }
-
-    private fun notifyCustomer(order: Order, message: String) {
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            notificationService.notify(
-                userId = order.customerId,
-                title = "Payment Received!",
-                message = message,
-                type = NotificationType.ORDER_STATUS_UPDATE,
-                relatedOrderId = order.orderId
-            )
-        }
     }
 
     // ── Retrieval ─────────────────────────────────────────────────────────────
