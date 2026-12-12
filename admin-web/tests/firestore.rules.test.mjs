@@ -6,7 +6,14 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  runTransaction,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
 
 const projectId = "zapfood-campus-lite-rules-test";
 const environment = await initializeTestEnvironment({
@@ -86,40 +93,75 @@ beforeEach(async () => {
     await setDoc(doc(db, "orders/deliveryOrder"), {
       customerId: "customer",
       vendorId: "vendorA",
-      orderType: "DELIVERY",
+      type: "DELIVERY",
       status: "READY",
-      paymentMethod: "CASH",
-      paymentStatus: "UNPAID",
-      totalAmount: 120,
+      paymentType: "CASH",
+      paymentStatus: "NOT_REQUIRED",
+      foodTotal: 100,
+      deliveryFee: 20,
+      total: 120,
+      deliveryArea: "AB block",
+      delivererId: "",
+      delivererName: "",
+      delivererPhone: "",
+    });
+    await setDoc(doc(db, "orders/takeawayOrder"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "TAKEAWAY",
+      status: "READY",
+      paymentType: "CASH",
+      paymentStatus: "NOT_REQUIRED",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
+      delivererName: "",
+      delivererPhone: "",
+    });
+    await setDoc(doc(db, "orders/deliveryOrder/private/contact"), {
+      phone: "0911000000",
+      place: "Room 12",
     });
     await setDoc(doc(db, "orders/transferOrder"), {
       customerId: "customer",
       vendorId: "vendorA",
-      orderType: "TAKEAWAY",
+      type: "TAKEAWAY",
       status: "PLACED",
-      paymentMethod: "TRANSFER",
+      paymentType: "TRANSFER",
       paymentStatus: "PENDING_CHECK",
-      paymentReference: "ref-123",
-      totalAmount: 100,
+      paymentRef: "ref-123",
+      receiptUrl: "https://example.test/receipt.png",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
     });
     await setDoc(doc(db, "orders/secondTransferOrder"), {
       customerId: "customer",
       vendorId: "vendorA",
-      orderType: "TAKEAWAY",
+      type: "TAKEAWAY",
       status: "PLACED",
-      paymentMethod: "TRANSFER",
+      paymentType: "TRANSFER",
       paymentStatus: "PENDING_CHECK",
-      paymentReference: "ref-123",
-      totalAmount: 100,
+      paymentRef: "ref-123",
+      receiptUrl: "https://example.test/receipt.png",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
     });
     await setDoc(doc(db, "orders/preparingOrder"), {
       customerId: "customer",
       vendorId: "vendorA",
-      orderType: "DELIVERY",
+      type: "DELIVERY",
       status: "PREPARING",
-      paymentMethod: "CASH",
-      paymentStatus: "UNPAID",
-      totalAmount: 120,
+      paymentType: "CASH",
+      paymentStatus: "NOT_REQUIRED",
+      foodTotal: 100,
+      deliveryFee: 20,
+      total: 120,
+      delivererId: "",
     });
   });
 });
@@ -283,7 +325,11 @@ test("a customer cannot cancel an order after it is preparing", async () => {
 test("a user without approved delivery status cannot claim a delivery", async () => {
   const db = environment.authenticatedContext("studentPending").firestore();
   await assertFails(
-    updateDoc(doc(db, "orders/deliveryOrder"), { delivererId: "studentPending" }),
+    updateDoc(doc(db, "orders/deliveryOrder"), {
+      delivererId: "studentPending",
+      delivererName: "Pending Student",
+      delivererPhone: "0911000003",
+    }),
   );
 });
 
@@ -291,10 +337,18 @@ test("only one approved student can claim a delivery order", async () => {
   const firstDb = environment.authenticatedContext("studentA").firestore();
   const secondDb = environment.authenticatedContext("studentB").firestore();
   await assertSucceeds(
-    updateDoc(doc(firstDb, "orders/deliveryOrder"), { delivererId: "studentA" }),
+    updateDoc(doc(firstDb, "orders/deliveryOrder"), {
+      delivererId: "studentA",
+      delivererName: "Student A",
+      delivererPhone: "0911000001",
+    }),
   );
   await assertFails(
-    updateDoc(doc(secondDb, "orders/deliveryOrder"), { delivererId: "studentB" }),
+    updateDoc(doc(secondDb, "orders/deliveryOrder"), {
+      delivererId: "studentB",
+      delivererName: "Student B",
+      delivererPhone: "0911000002",
+    }),
   );
   const result = await getDoc(doc(firstDb, "orders/deliveryOrder"));
   assert.equal(result.data().delivererId, "studentA");
@@ -303,8 +357,91 @@ test("only one approved student can claim a delivery order", async () => {
 test("a student cannot take their own order", async () => {
   const db = environment.authenticatedContext("customer").firestore();
   await assertFails(
-    updateDoc(doc(db, "orders/deliveryOrder"), { delivererId: "customer" }),
+    updateDoc(doc(db, "orders/deliveryOrder"), {
+      delivererId: "customer",
+      delivererName: "Customer",
+      delivererPhone: "0911000000",
+    }),
   );
+});
+
+test("two approved deliverers racing to claim an order have exactly one winner", async () => {
+  const studentA = environment.authenticatedContext("studentA").firestore();
+  const studentB = environment.authenticatedContext("studentB").firestore();
+  const attemptClaim = (db, id) =>
+    runTransaction(db, async (transaction) => {
+      const orderRef = doc(db, "orders/deliveryOrder");
+      const snapshot = await transaction.get(orderRef);
+      assert.equal(snapshot.data().delivererId, "");
+      transaction.update(orderRef, {
+        delivererId: id,
+        delivererName: id,
+        delivererPhone: "0911000000",
+      });
+    });
+
+  const results = await Promise.allSettled([
+    attemptClaim(studentA, "studentA"),
+    attemptClaim(studentB, "studentB"),
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected").length, 1);
+});
+
+test("a delivery order can be claimed only when type is DELIVERY", async () => {
+  const db = environment.authenticatedContext("studentA").firestore();
+  await assertFails(
+    updateDoc(doc(db, "orders/takeawayOrder"), {
+      delivererId: "studentA",
+      delivererName: "Student A",
+      delivererPhone: "0911000001",
+    }),
+  );
+});
+
+test("a deliverer can read contact only after claiming the order", async () => {
+  const studentA = environment.authenticatedContext("studentA").firestore();
+  const studentB = environment.authenticatedContext("studentB").firestore();
+  const contactRef = doc(studentA, "orders/deliveryOrder/private/contact");
+  await assertFails(getDoc(contactRef));
+  await assertSucceeds(
+    updateDoc(doc(studentA, "orders/deliveryOrder"), {
+      delivererId: "studentA",
+      delivererName: "Student A",
+      delivererPhone: "0911000001",
+    }),
+  );
+  await assertSucceeds(getDoc(contactRef));
+  await assertFails(
+    getDoc(doc(studentB, "orders/deliveryOrder/private/contact")),
+  );
+});
+
+test("the order customer and vendor can read private delivery contact", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  await assertSucceeds(
+    getDoc(doc(customerDb, "orders/deliveryOrder/private/contact")),
+  );
+  await assertSucceeds(
+    getDoc(doc(vendorDb, "orders/deliveryOrder/private/contact")),
+  );
+});
+
+test("a claimed deliverer may only follow READY to PICKED_UP to DELIVERED", async () => {
+  const db = environment.authenticatedContext("studentA").firestore();
+  const orderRef = doc(db, "orders/deliveryOrder");
+  await assertSucceeds(
+    updateDoc(orderRef, {
+      delivererId: "studentA",
+      delivererName: "Student A",
+      delivererPhone: "0911000001",
+    }),
+  );
+  await assertFails(updateDoc(orderRef, { status: "DELIVERED" }));
+  await assertSucceeds(updateDoc(orderRef, { status: "PICKED_UP" }));
+  await assertSucceeds(updateDoc(orderRef, { status: "DELIVERED" }));
+  await assertFails(updateDoc(orderRef, { status: "COMPLETED" }));
 });
 
 test("only the vendor can read its verify.et key", async () => {

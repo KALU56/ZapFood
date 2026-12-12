@@ -62,59 +62,74 @@ service cloud.firestore {
       ]);
     }
 
+    function validStatusTransition(oldStatus, newStatus, actor, orderType, paymentType, paymentStatus) {
+      return oldStatus == newStatus
+        || (actor == 'VENDOR'
+          && oldStatus == 'PLACED'
+          && ((newStatus == 'ACCEPTED'
+              && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'))
+            || newStatus == 'REJECTED'))
+        || (actor == 'CUSTOMER'
+          && oldStatus == 'PLACED'
+          && newStatus == 'CANCELLED')
+        || (actor == 'VENDOR' && oldStatus == 'ACCEPTED' && newStatus == 'PREPARING')
+        || (actor == 'VENDOR' && oldStatus == 'PREPARING' && newStatus == 'READY')
+        || (actor == 'VENDOR'
+          && oldStatus == 'READY'
+          && newStatus == 'COMPLETED'
+          && orderType in ['TAKEAWAY', 'ONSITE'])
+        || (actor == 'DELIVERER'
+          && oldStatus == 'READY'
+          && newStatus == 'PICKED_UP'
+          && orderType == 'DELIVERY')
+        || (actor == 'DELIVERER'
+          && oldStatus == 'PICKED_UP'
+          && newStatus == 'DELIVERED'
+          && orderType == 'DELIVERY');
+    }
+
     function validCustomerOrderCreate() {
       let data = request.resource.data;
       return data.customerId == request.auth.uid
         && data.vendorId is string
         && isApprovedVendor(data.vendorId)
         && data.status == 'PLACED'
-        && data.orderType in ['TAKEAWAY', 'ON_SITE', 'DELIVERY']
-        && data.paymentMethod in ['CASH', 'TRANSFER']
-        && (data.orderType != 'DELIVERY'
-          || (data.deliveryAddress is string && data.deliveryAddress.size() > 0))
-        && (data.paymentMethod == 'TRANSFER'
+        && data.type in ['TAKEAWAY', 'ONSITE', 'DELIVERY']
+        && data.paymentType in ['CASH', 'TRANSFER']
+        && data.foodTotal is number
+        && data.foodTotal >= 0
+        && data.deliveryFee == (data.type == 'DELIVERY' ? 20 : 0)
+        && data.total == data.foodTotal + data.deliveryFee
+        && (data.type != 'DELIVERY'
+          || (data.deliveryArea is string && data.deliveryArea.size() > 0))
+        && (data.paymentType == 'TRANSFER'
           ? (data.paymentStatus == 'PENDING_CHECK'
-            && data.paymentReference is string
-            && data.paymentReference.size() > 0
-            && data.paymentReference.matches('^[^/]+$')
-            && data.receiptUrl is string
-            && data.receiptUrl.size() > 0)
-          : data.paymentStatus == 'UNPAID')
-        && data.get('delivererId', null) == null;
-    }
-
-    function validVendorStatusTransition() {
-      let oldStatus = resource.data.status;
-      let newStatus = request.resource.data.status;
-      let orderType = resource.data.orderType;
-      return newStatus == oldStatus
-        || (oldStatus == 'PLACED' && newStatus in ['ACCEPTED', 'REJECTED'])
-        || (oldStatus == 'ACCEPTED' && newStatus in ['PREPARING', 'CANCELLED'])
-        || (oldStatus == 'PREPARING' && newStatus in ['READY', 'CANCELLED'])
-        || (oldStatus == 'READY'
-          && ((orderType in ['TAKEAWAY', 'ON_SITE'] && newStatus == 'PICKED_UP')
-            || (orderType == 'ON_SITE' && newStatus == 'COMPLETED')))
-        || (oldStatus == 'PICKED_UP' && newStatus == 'COMPLETED')
-        || (oldStatus == 'DELIVERED' && newStatus == 'COMPLETED');
+            && data.paymentRef is string
+            && data.paymentRef.size() > 0
+            && data.paymentRef.matches('^[^/]+$')
+            && data.get('receiptUrl', '') is string
+            && data.get('receiptUrl', '').size() > 0)
+          : data.paymentStatus == 'NOT_REQUIRED')
+        && data.get('delivererId', '') == '';
     }
 
     function validVendorPaymentStatus(orderId) {
-      let oldPaymentStatus = resource.data.get('paymentStatus', 'UNPAID');
+      let oldPaymentStatus = resource.data.get('paymentStatus', 'NOT_REQUIRED');
       let newPaymentStatus = request.resource.data.get('paymentStatus', oldPaymentStatus);
       return newPaymentStatus == oldPaymentStatus
-        || (resource.data.paymentMethod == 'TRANSFER'
+        || (resource.data.paymentType == 'TRANSFER'
           && oldPaymentStatus == 'PENDING_CHECK'
           && newPaymentStatus in ['PAID', 'FAILED']
           && (newPaymentStatus != 'PAID' || validPaymentReferenceAfter(orderId)))
-        || (resource.data.paymentMethod == 'CASH'
-          && oldPaymentStatus == 'UNPAID'
-          && newPaymentStatus == 'PAID');
+        || (resource.data.paymentType == 'CASH'
+          && oldPaymentStatus == 'NOT_REQUIRED'
+          && newPaymentStatus == 'NOT_REQUIRED');
     }
 
     // A transfer is recorded as paid only in the same atomic write that creates
     // its unique paymentRefs document. Rules cannot independently call verify.et.
     function validPaymentReferenceAfter(orderId) {
-      let reference = request.resource.data.paymentReference;
+      let reference = request.resource.data.paymentRef;
       let refPath = /databases/$(database)/documents/paymentRefs/$(reference);
       return reference is string
         && reference.size() > 0
@@ -124,7 +139,7 @@ service cloud.firestore {
         && getAfter(refPath).data.orderId == orderId
         && getAfter(refPath).data.vendorId == request.auth.uid
         && getAfter(refPath).data.reference == reference
-        && getAfter(refPath).data.amount >= resource.data.totalAmount
+        && getAfter(refPath).data.amount >= resource.data.total
         && getAfter(refPath).data.receiverAccount
           == vendorData(request.auth.uid).payAccountNumber
         && getAfter(refPath).data.receiverAccountType
@@ -133,39 +148,70 @@ service cloud.firestore {
 
     function validVendorOrderUpdate(orderId) {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return changed.hasOnly(['status', 'paymentStatus', 'updatedAt'])
-        && (!changed.hasAny(['status']) || validVendorStatusTransition())
+      return changed.hasOnly(['status', 'paymentStatus'])
+        && (!changed.hasAny(['status'])
+          || validStatusTransition(
+            resource.data.status,
+            request.resource.data.status,
+            'VENDOR',
+            resource.data.type,
+            resource.data.paymentType,
+            request.resource.data.paymentStatus
+          ))
         && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId))
         && (request.resource.data.status != 'ACCEPTED'
-          || resource.data.paymentMethod != 'TRANSFER'
+          || resource.data.paymentType != 'TRANSFER'
           || request.resource.data.paymentStatus == 'PAID');
     }
 
     function validCustomerCancel() {
       return resource.data.customerId == request.auth.uid
         && resource.data.status == 'PLACED'
-        && request.resource.data.status == 'CANCELLED'
-        && onlyChanged(['status', 'updatedAt']);
+        && validStatusTransition(
+          resource.data.status,
+          request.resource.data.status,
+          'CUSTOMER',
+          resource.data.type,
+          resource.data.paymentType,
+          resource.data.paymentStatus
+        )
+        && onlyChanged(['status']);
     }
 
-    function validDelivererAssignment() {
+    function validDelivererClaim() {
       return hasApprovedDeliveryStatus(request.auth.uid)
-        && resource.data.orderType == 'DELIVERY'
-        && resource.data.status == 'READY'
+        && resource.data.type == 'DELIVERY'
+        && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY']
         && resource.data.customerId != request.auth.uid
-        && resource.data.get('delivererId', null) in [null, '']
+        && resource.data.get('delivererId', '') == ''
         && request.resource.data.delivererId == request.auth.uid
-        && onlyChanged(['delivererId']);
+        && request.resource.data.delivererName is string
+        && request.resource.data.delivererPhone is string
+        && onlyChanged(['delivererId', 'delivererName', 'delivererPhone']);
     }
 
-    function validAssignedDelivererStatusUpdate() {
-      let oldStatus = resource.data.status;
-      let newStatus = request.resource.data.status;
+    function validDelivererRelease() {
       return hasApprovedDeliveryStatus(request.auth.uid)
         && resource.data.delivererId == request.auth.uid
-        && resource.data.orderType == 'DELIVERY'
-        && ((oldStatus == 'READY' && newStatus == 'PICKED_UP')
-          || (oldStatus == 'PICKED_UP' && newStatus == 'DELIVERED'))
+        && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY']
+        && request.resource.data.delivererId == ''
+        && request.resource.data.delivererName == ''
+        && request.resource.data.delivererPhone == ''
+        && onlyChanged(['delivererId', 'delivererName', 'delivererPhone']);
+    }
+
+    function validDelivererStatusUpdate() {
+      return hasApprovedDeliveryStatus(request.auth.uid)
+        && resource.data.delivererId == request.auth.uid
+        && resource.data.type == 'DELIVERY'
+        && validStatusTransition(
+          resource.data.status,
+          request.resource.data.status,
+          'DELIVERER',
+          resource.data.type,
+          resource.data.paymentType,
+          resource.data.paymentStatus
+        )
         && onlyChanged(['status']);
     }
 
@@ -331,8 +377,12 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.customerId == request.auth.uid
           || resource.data.vendorId == request.auth.uid
-          || resource.data.get('delivererId', null) == request.auth.uid
-          || isAdmin());
+          || isAdmin()
+          || (hasApprovedDeliveryStatus(request.auth.uid)
+            && resource.data.type == 'DELIVERY'
+            && (resource.data.get('delivererId', '') == ''
+              && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY']
+              || resource.data.get('delivererId', '') == request.auth.uid)));
 
       allow update: if signedIn()
         && resource.data.vendorId == request.auth.uid
@@ -341,9 +391,33 @@ service cloud.firestore {
 
       allow update: if signedIn() && validCustomerCancel();
 
-      allow update: if signedIn() && validDelivererAssignment();
+      allow update: if signedIn() && validDelivererClaim();
 
-      allow update: if signedIn() && validAssignedDelivererStatusUpdate();
+      allow update: if signedIn() && validDelivererRelease();
+
+      allow update: if signedIn() && validDelivererStatusUpdate();
+
+      // Private delivery contact is visible only to the order parties and claimed deliverer.
+      match /private/contact {
+        allow read: if signedIn()
+          && (get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId == request.auth.uid
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.get('delivererId', '') == request.auth.uid);
+        allow update: if signedIn()
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'
+          && request.resource.data.keys().hasOnly(['phone', 'place'])
+          && request.resource.data.phone is string
+          && request.resource.data.place is string;
+        allow create: if signedIn()
+          && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'
+          && request.resource.data.keys().hasOnly(['phone', 'place'])
+          && request.resource.data.phone is string
+          && request.resource.data.place is string;
+        allow delete: if false;
+      }
 
       allow delete: if isAdmin();
     }
@@ -361,11 +435,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.vendorId
           == request.auth.uid
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentMethod
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentType
           == 'TRANSFER'
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus
           == 'PENDING_CHECK'
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentReference
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentRef
           == referenceId
         && request.resource.data.vendorId == request.auth.uid
         && request.resource.data.orderId is string
@@ -373,7 +447,7 @@ service cloud.firestore {
           == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerId
         && request.resource.data.reference == referenceId
         && request.resource.data.amount
-          >= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.totalAmount
+          >= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total
         && request.resource.data.receiverAccount == vendorData(request.auth.uid).payAccountNumber
         && request.resource.data.receiverAccountType == vendorData(request.auth.uid).payAccountType;
 
