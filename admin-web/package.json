@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:rules": "node --test tests/firestore.rules.test.mjs"
+    "test:rules": "node --test --test-concurrency=1 tests/*.rules.test.mjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",

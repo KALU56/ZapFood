@@ -7,12 +7,16 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import {
+  collection,
   deleteDoc,
   doc,
+  getDocs,
   getDoc,
+  query,
   runTransaction,
   setDoc,
   updateDoc,
+  where,
 } from "firebase/firestore";
 
 const projectId = "zapfood-campus-lite-rules-test";
@@ -82,15 +86,26 @@ beforeEach(async () => {
     await setDoc(doc(db, "admins/admin"), {});
     await setDoc(doc(db, "vendors/vendorA"), {
       status: "approved",
-      verificationStatus: "APPROVED",
       payAccountNumber: "100200",
       payAccountType: "bank",
     });
     await setDoc(doc(db, "vendors/vendorB"), {
       status: "approved",
-      verificationStatus: "APPROVED",
       payAccountNumber: "300400",
       payAccountType: "bank",
+    });
+    await setDoc(doc(db, "vendors/pendingVendor"), {
+      status: "pending",
+      payAccountNumber: "500600",
+      payAccountType: "bank",
+    });
+    await setDoc(doc(db, "meals/availableMeal"), {
+      vendorId: "vendorA",
+      available: true,
+    });
+    await setDoc(doc(db, "meals/unavailableMeal"), {
+      vendorId: "vendorA",
+      available: false,
     });
     await setDoc(doc(db, "vendors/vendorA/private/keys"), {
       verifyKey: "test-secret",
@@ -257,7 +272,6 @@ test("a new vendor profile must start with pending status", async () => {
     setDoc(doc(db, "vendors/vendorApplicant"), {
       userId: "vendorApplicant",
       status: "pending",
-      verificationStatus: "PENDING_REVIEW",
     }),
   );
   const approvedApplicantDb = environment.authenticatedContext("vendorApprovedApplicant").firestore();
@@ -265,6 +279,12 @@ test("a new vendor profile must start with pending status", async () => {
     setDoc(doc(approvedApplicantDb, "vendors/vendorApprovedApplicant"), {
       userId: "vendorApprovedApplicant",
       status: "approved",
+    }),
+  );
+  await assertFails(
+    setDoc(doc(approvedApplicantDb, "vendors/vendorApprovedApplicant"), {
+      userId: "vendorApprovedApplicant",
+      status: "pending",
       verificationStatus: "APPROVED",
     }),
   );
@@ -642,4 +662,91 @@ test("only the vendor can read its verify.et key", async () => {
   await assertFails(
     getDoc(doc(vendorDb, "vendors/vendorB/private/keys")),
   );
+});
+
+test("customers can query only available meals while the owning vendor sees sold-out meals", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+
+  const availableMeals = await assertSucceeds(
+    getDocs(query(collection(customerDb, "meals"), where("available", "==", true))),
+  );
+  assert.deepEqual(availableMeals.docs.map((meal) => meal.id), ["availableMeal"]);
+  await assertFails(getDocs(collection(customerDb, "meals")));
+
+  const vendorMeals = await assertSucceeds(
+    getDocs(query(collection(vendorDb, "meals"), where("vendorId", "==", "vendorA"))),
+  );
+  assert.equal(vendorMeals.size, 2);
+});
+
+test("public vendor queries must prove the vendor is approved", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  const approvedVendors = await assertSucceeds(
+    getDocs(query(collection(customerDb, "vendors"), where("status", "==", "approved"))),
+  );
+  assert.deepEqual(
+    approvedVendors.docs.map((vendor) => vendor.id).sort(),
+    ["vendorA", "vendorB"],
+  );
+  await assertFails(getDocs(collection(customerDb, "vendors")));
+});
+
+test("users can manage only their own bounded profile data", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  const otherDb = environment.authenticatedContext("reviewOtherCustomer").firestore();
+
+  await assertSucceeds(
+    updateDoc(doc(customerDb, "users/customer"), {
+      savedAddresses: [{ addressId: "home", city: "Debre Berhan" }],
+      notifications: [{ id: "n1", title: "Order update", createdAt: 1 }],
+      notificationSettings: { orderUpdates: true, promotions: false },
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(otherDb, "users/customer"), {
+      savedAddresses: [{ addressId: "intrusion" }],
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, "users/customer"), {
+      savedAddresses: Array.from({ length: 21 }, (_, index) => ({ addressId: `${index}` })),
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, "users/customer"), {
+      notifications: Array.from({ length: 101 }, (_, index) => ({ id: `${index}` })),
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, "users/customer"), {
+      notificationSettings: { orderUpdates: "yes" },
+    }),
+  );
+});
+
+test("a user can delete only their own user profile", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  const otherDb = environment.authenticatedContext("reviewOtherCustomer").firestore();
+
+  await assertFails(deleteDoc(doc(otherDb, "users/customer")));
+  await assertSucceeds(deleteDoc(doc(customerDb, "users/customer")));
+});
+
+test("vendors can update their boolean active flag and business profile fields only", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, "vendors/vendorA"), {
+      isActive: false,
+      cuisineType: "Ethiopian",
+      businessAddress: "Campus",
+    }),
+  );
+  await assertFails(updateDoc(doc(vendorDb, "vendors/vendorA"), { isActive: "false" }));
+  await assertFails(updateDoc(doc(vendorDb, "vendors/vendorA"), { status: "suspended" }));
+});
+
+test("admins can update vendor active status", async () => {
+  const adminDb = environment.authenticatedContext("admin").firestore();
+  await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { isActive: false }));
 });
