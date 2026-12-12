@@ -17,6 +17,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 
 const projectId = "zapfood-campus-lite-rules-test";
@@ -152,8 +153,9 @@ beforeEach(async () => {
       type: "TAKEAWAY",
       status: "PLACED",
       paymentType: "TRANSFER",
+      paymentBank: "Telebirr",
       paymentStatus: "PENDING_CHECK",
-      paymentRef: "ref-123",
+      paymentRef: "REF123",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,
@@ -165,8 +167,9 @@ beforeEach(async () => {
       type: "TAKEAWAY",
       status: "PLACED",
       paymentType: "TRANSFER",
+      paymentBank: "Telebirr",
       paymentStatus: "PENDING_CHECK",
-      paymentRef: "ref-123",
+      paymentRef: "REF123",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,
@@ -403,57 +406,129 @@ test("delivery applications require all four non-empty fields", async () => {
   );
 });
 
-test("a customer cannot mark their transfer order paid", async () => {
-  const db = environment.authenticatedContext("customer").firestore();
+test("a vendor cannot mark a transfer as paid without creating its payment reference", async () => {
+  const db = environment.authenticatedContext("vendorA").firestore();
   await assertFails(
     updateDoc(doc(db, "orders/transferOrder"), { paymentStatus: "PAID" }),
   );
 });
 
-test("a second order cannot create a payment reference that already exists", async () => {
+test("marking paid atomically creates a unique payment reference", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const firstBatch = writeBatch(vendorDb);
+  firstBatch.update(doc(vendorDb, "orders/transferOrder"), { paymentStatus: "PAID" });
+  firstBatch.set(doc(vendorDb, "paymentRefs/REF123"), {
+    orderId: "transferOrder",
+    vendorId: "vendorA",
+    amount: 100,
+    method: "manual",
+    verifiedAt: new Date(),
+  });
+  await assertSucceeds(firstBatch.commit());
+
+  const duplicateBatch = writeBatch(vendorDb);
+  duplicateBatch.update(doc(vendorDb, "orders/secondTransferOrder"), {
+    paymentStatus: "PAID",
+  });
+  duplicateBatch.set(doc(vendorDb, "paymentRefs/REF123"), {
+    orderId: "secondTransferOrder",
+    vendorId: "vendorA",
+    amount: 100,
+    method: "manual",
+    verifiedAt: new Date(),
+  });
+  await assertFails(duplicateBatch.commit());
+});
+
+test("payment references cannot be updated or deleted", async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "paymentRefs/ref-123"), {
-      customerId: "customer",
+    await setDoc(doc(context.firestore(), "paymentRefs/REF123"), {
       vendorId: "vendorA",
       orderId: "transferOrder",
-      reference: "ref-123",
       amount: 100,
-      receiverAccount: "100200",
-      receiverAccountType: "bank",
+      method: "manual",
+      verifiedAt: new Date(),
     });
   });
 
   const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const paymentRef = doc(vendorDb, "paymentRefs/REF123");
+  await assertFails(updateDoc(paymentRef, { amount: 200 }));
+  await assertFails(deleteDoc(paymentRef));
+});
+
+test("customers cannot set PAID or create payment references", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
   await assertFails(
-    setDoc(doc(vendorDb, "paymentRefs/ref-123"), {
-      customerId: "customer",
+    updateDoc(doc(customerDb, "orders/transferOrder"), { paymentStatus: "PAID" }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, "orders/transferOrder"), { paymentStatus: "FAILED" }),
+  );
+  await assertFails(
+    setDoc(doc(customerDb, "paymentRefs/REF123"), {
+      orderId: "transferOrder",
       vendorId: "vendorA",
-      orderId: "secondTransferOrder",
-      reference: "ref-123",
       amount: 100,
-      receiverAccount: "100200",
-      receiverAccountType: "bank",
+      method: "manual",
+      verifiedAt: new Date(),
     }),
   );
 });
 
-test("a vendor cannot update or delete a payment reference", async () => {
+test("another vendor cannot mark this vendor's transfer as paid", async () => {
+  const vendorDb = environment.authenticatedContext("vendorB").firestore();
+  const batch = writeBatch(vendorDb);
+  batch.update(doc(vendorDb, "orders/transferOrder"), { paymentStatus: "PAID" });
+  batch.set(doc(vendorDb, "paymentRefs/REF123"), {
+    orderId: "transferOrder",
+    vendorId: "vendorB",
+    amount: 100,
+    method: "manual",
+    verifiedAt: new Date(),
+  });
+  await assertFails(batch.commit());
+});
+
+test("a customer can resubmit a rejected transfer while placed only", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, "orders/transferOrder"), { paymentStatus: "FAILED" }),
+  );
+
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  await assertSucceeds(
+    updateDoc(doc(customerDb, "orders/transferOrder"), {
+      paymentBank: "CBE Birr",
+      paymentRef: "NEWREF456",
+      paymentExtra: "12345",
+      paymentStatus: "PENDING_CHECK",
+    }),
+  );
+
   await environment.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), "paymentRefs/ref-123"), {
+    await setDoc(doc(context.firestore(), "orders/acceptedFailedTransfer"), {
       customerId: "customer",
       vendorId: "vendorA",
-      orderId: "transferOrder",
-      reference: "ref-123",
-      amount: 100,
-      receiverAccount: "100200",
-      receiverAccountType: "bank",
+      type: "TAKEAWAY",
+      status: "ACCEPTED",
+      paymentType: "TRANSFER",
+      paymentBank: "Telebirr",
+      paymentStatus: "FAILED",
+      paymentRef: "OLDREF",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
     });
   });
-
-  const vendorDb = environment.authenticatedContext("vendorA").firestore();
-  const paymentRef = doc(vendorDb, "paymentRefs/ref-123");
-  await assertFails(updateDoc(paymentRef, { amount: 200 }));
-  await assertFails(deleteDoc(paymentRef));
+  await assertFails(
+    updateDoc(doc(customerDb, "orders/acceptedFailedTransfer"), {
+      paymentBank: "CBE",
+      paymentRef: "NEWREF",
+      paymentStatus: "PENDING_CHECK",
+    }),
+  );
 });
 
 test("a customer cannot cancel an order after it is preparing", async () => {
@@ -749,7 +824,7 @@ test("admins can update vendor active status", async () => {
   await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { isActive: false }));
 });
 
-test("a customer can create a transfer order with a payment reference only", async () => {
+test("a customer can create a transfer order with a bank and normalized reference", async () => {
   const customerDb = environment.authenticatedContext("customer").firestore();
   await assertSucceeds(
     setDoc(doc(customerDb, "orders/newTransferOrder"), {
@@ -758,8 +833,9 @@ test("a customer can create a transfer order with a payment reference only", asy
       type: "TAKEAWAY",
       status: "PLACED",
       paymentType: "TRANSFER",
+      paymentBank: "Telebirr",
       paymentStatus: "PENDING_CHECK",
-      paymentRef: "FT-2026-0001",
+      paymentRef: "FT-20260001",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,
@@ -773,8 +849,25 @@ test("a customer can create a transfer order with a payment reference only", asy
       type: "TAKEAWAY",
       status: "PLACED",
       paymentType: "TRANSFER",
+      paymentBank: "Telebirr",
       paymentStatus: "PENDING_CHECK",
       paymentRef: "",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
+    }),
+  );
+  await assertFails(
+    setDoc(doc(customerDb, "orders/spacedRefTransferOrder"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "TAKEAWAY",
+      status: "PLACED",
+      paymentType: "TRANSFER",
+      paymentBank: "Telebirr",
+      paymentStatus: "PENDING_CHECK",
+      paymentRef: "FT 2026 0001",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,

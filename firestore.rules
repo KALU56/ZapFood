@@ -142,11 +142,51 @@ service cloud.firestore {
           || (data.deliveryArea is string && data.deliveryArea.size() > 0))
         && (data.paymentType == 'TRANSFER'
           ? (data.paymentStatus == 'PENDING_CHECK'
+            && data.paymentBank in [
+              'Telebirr',
+              'CBE',
+              'CBE Birr',
+              'Bank of Abyssinia',
+              'Awash',
+              'Dashen',
+              'M-Pesa'
+            ]
             && data.paymentRef is string
             && data.paymentRef.size() > 0
-            && data.paymentRef.matches('^[^/]+$'))
+            && data.paymentRef.matches('^[^/\\s a-z]+$')
+            && (data.get('paymentExtra', null) == null
+              || data.paymentExtra is string))
           : data.paymentStatus == 'NOT_REQUIRED')
         && data.get('delivererId', '') == '';
+    }
+
+    function validCustomerPaymentResubmission() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return resource.data.customerId == request.auth.uid
+        && resource.data.status == 'PLACED'
+        && resource.data.paymentType == 'TRANSFER'
+        && resource.data.paymentStatus == 'FAILED'
+        && request.resource.data.paymentStatus == 'PENDING_CHECK'
+        && changed.hasOnly([
+          'paymentBank',
+          'paymentRef',
+          'paymentExtra',
+          'paymentStatus'
+        ])
+        && request.resource.data.paymentBank in [
+          'Telebirr',
+          'CBE',
+          'CBE Birr',
+          'Bank of Abyssinia',
+          'Awash',
+          'Dashen',
+          'M-Pesa'
+        ]
+        && request.resource.data.paymentRef is string
+        && request.resource.data.paymentRef.size() > 0
+        && request.resource.data.paymentRef.matches('^[^/\\s a-z]+$')
+        && (request.resource.data.get('paymentExtra', null) == null
+          || request.resource.data.paymentExtra is string);
     }
 
     function validVendorPaymentStatus(orderId) {
@@ -154,6 +194,7 @@ service cloud.firestore {
       let newPaymentStatus = request.resource.data.get('paymentStatus', oldPaymentStatus);
       return newPaymentStatus == oldPaymentStatus
         || (resource.data.paymentType == 'TRANSFER'
+          && resource.data.status == 'PLACED'
           && oldPaymentStatus == 'PENDING_CHECK'
           && newPaymentStatus in ['PAID', 'FAILED']
           && (newPaymentStatus != 'PAID' || validPaymentReferenceAfter(orderId)))
@@ -169,17 +210,14 @@ service cloud.firestore {
       let refPath = /databases/$(database)/documents/paymentRefs/$(reference);
       return reference is string
         && reference.size() > 0
-        && reference.matches('^[^/]+$')
+        && reference.matches('^[^/\\s a-z]+$')
         && !exists(refPath)
         && existsAfter(refPath)
         && getAfter(refPath).data.orderId == orderId
         && getAfter(refPath).data.vendorId == request.auth.uid
-        && getAfter(refPath).data.reference == reference
-        && getAfter(refPath).data.amount >= resource.data.total
-        && getAfter(refPath).data.receiverAccount
-          == vendorData(request.auth.uid).payAccountNumber
-        && getAfter(refPath).data.receiverAccountType
-          == vendorData(request.auth.uid).payAccountType;
+        && getAfter(refPath).data.amount == resource.data.total
+        && getAfter(refPath).data.method == 'manual'
+        && getAfter(refPath).data.verifiedAt is timestamp;
     }
 
     function validVendorOrderUpdate(orderId) {
@@ -361,7 +399,12 @@ service cloud.firestore {
             'ownerId'
           ])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isActive'])
-          || request.resource.data.isActive is bool);
+          || request.resource.data.isActive is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['payAccountType', 'payAccountNumber', 'payAccountName'])
+          || (request.resource.data.get('payAccountType', '') is string
+            && request.resource.data.get('payAccountNumber', '') is string
+            && request.resource.data.get('payAccountName', '') is string));
 
       allow update: if isAdmin()
         && onlyChanged([
@@ -440,6 +483,8 @@ service cloud.firestore {
 
       allow update: if signedIn() && validCustomerCancel();
 
+      allow update: if signedIn() && validCustomerPaymentResubmission();
+
       allow update: if signedIn() && validDelivererClaim();
 
       allow update: if signedIn() && validDelivererRelease();
@@ -473,32 +518,37 @@ service cloud.firestore {
 
     // A reference is unique by document ID and is written only by its order's vendor.
     match /paymentRefs/{referenceId} {
-      allow read: if signedIn()
-        && (resource.data.customerId == request.auth.uid
-          || resource.data.vendorId == request.auth.uid
-          || isAdmin());
+      allow get: if signedIn();
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.vendorId == request.auth.uid);
 
       allow create: if signedIn()
         && !exists(/databases/$(database)/documents/paymentRefs/$(referenceId))
-        && referenceId.matches('^[^/]+$')
-        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.vendorId
+        && referenceId.matches('^[^/\\s a-z]+$')
+        && request.resource.data.keys().hasOnly([
+          'orderId',
+          'vendorId',
+          'amount',
+          'method',
+          'verifiedAt'
+        ])
+        && request.resource.data.orderId is string
+        && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.vendorId
           == request.auth.uid
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentType
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentType
           == 'TRANSFER'
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus
-          == 'PENDING_CHECK'
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentRef
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus
+          == 'PAID'
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status
+          == 'PLACED'
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentRef
           == referenceId
         && request.resource.data.vendorId == request.auth.uid
-        && request.resource.data.orderId is string
-        && request.resource.data.customerId
-          == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerId
-        && request.resource.data.reference == referenceId
         && request.resource.data.amount
-          >= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total
-        && request.resource.data.receiverAccount == vendorData(request.auth.uid).payAccountNumber
-        && request.resource.data.receiverAccountType == vendorData(request.auth.uid).payAccountType;
+          == getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total
+        && request.resource.data.method == 'manual'
+        && request.resource.data.verifiedAt is timestamp;
 
       allow update, delete: if false;
     }
