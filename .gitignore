@@ -31,6 +31,7 @@ local.properties
 
 # Secrets and credentials
 app/google-services.json
+admin-web/.env.local
 firebase-service-account.json
 backend/firebase-service-account.json
 backend/.env

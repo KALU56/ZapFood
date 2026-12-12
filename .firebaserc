@@ -1,5 +1,6 @@
 {
+  "_comment": "Replace this placeholder with the ID of your new Firebase project.",
   "projects": {
-    "default": "zapfood-36ba7"
+    "default": "REPLACE_WITH_YOUR_FIREBASE_PROJECT_ID"
   }
 }
