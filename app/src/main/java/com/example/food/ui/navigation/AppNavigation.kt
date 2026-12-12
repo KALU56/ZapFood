@@ -29,22 +29,16 @@ import com.example.food.ui.screens.address.AddressFormScreen
 import com.example.food.ui.screens.orders.OrderHistoryScreen
 import com.example.food.ui.screens.orders.OrderTrackingScreen
 import com.example.food.ui.viewmodel.UserViewModel
-import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.SearchViewModel
 import com.example.food.data.repository.RecentSearchRepository
 import com.example.food.ui.screens.search.GlobalSearchScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.food.ui.screens.auth.PreferencesOnboardingScreen
-import com.example.food.ui.screens.menu.SmartPreferenceScreen
-import com.example.food.ui.screens.menu.CustomPlanCreatorScreen
 import com.example.food.ui.screens.checkout.CheckoutScreen
 import com.example.food.ui.screens.cart.OrderSuccessScreen
-import com.example.food.ui.screens.details.MealPlanDetailsScreen
 import com.example.food.ui.screens.vendor.VendorDashboardScreen
 import com.example.food.ui.screens.vendor.VendorOrdersScreen
 import com.example.food.ui.screens.vendor.VendorMenuManagementScreen
-import com.example.food.ui.screens.vendor.VendorAnalyticsScreen
 import com.example.food.ui.screens.vendor.VendorStoreScreen
 import com.example.food.ui.screens.vendor.VendorPickupScannerScreen
 import com.example.food.ui.screens.vendor.VendorMenuQRScreen
@@ -81,7 +75,6 @@ import com.example.food.MainActivity
 fun AppNavigation(
     navController: NavHostController,
     userViewModel: UserViewModel = viewModel(),
-    mealPlanViewModel: MealPlanViewModel = viewModel(),
     mealViewModel: com.example.food.ui.viewmodel.MealViewModel = viewModel(),
     orderViewModel: com.example.food.ui.viewmodel.OrderViewModel = viewModel(),
     cartViewModel: CartViewModel = viewModel(),
@@ -107,7 +100,6 @@ fun AppNavigation(
         Screen.VendorDashboard.route,
         Screen.VendorOrders.route,
         Screen.VendorMenu.route,
-        Screen.VendorAnalytics.route,
         Screen.VendorStore.route
     )
     val adminBottomBarRoutes = listOf(
@@ -361,30 +353,12 @@ fun AppNavigation(
                 )
             }
 
-            composable(route = Screen.PreferencesOnboarding.route) {
-                PreferencesOnboardingScreen(
-                    onComplete = { goals, diets ->
-                        // Save to ViewModel and navigate home
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.PreferencesOnboarding.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
-            
             composable(route = Screen.Home.route) {
                 HomeScreen(
                     userViewModel = userViewModel,
-                    mealPlanViewModel = mealPlanViewModel,
                     mealViewModel = mealViewModel,
                     onNavigateToDetails = { productId ->
                         navController.navigate(Screen.ProductDetails.createRoute(productId))
-                    },
-                    onNavigateToMealPlanDetails = { planId ->
-                        navController.navigate(Screen.MealPlanDetails.createRoute(planId))
-                    },
-                    onNavigateToSmartPreference = {
-                        navController.navigate(Screen.SmartPreference.route)
                     },
                     onNavigateToSearch = {
                         navController.navigate(Screen.Search.route)
@@ -407,9 +381,6 @@ fun AppNavigation(
             
             composable(route = Screen.Menu.route) {
                 MenuScreen(
-                    onNavigateToAI = { navController.navigate(Screen.SmartPreference.route) },
-                    onNavigateToCustom = { navController.navigate(Screen.CustomPlanCreator.route) },
-                    onNavigateToBrowse = { navController.navigate(Screen.Home.route) },
                     onNavigateToMeal = { mealId -> 
                         navController.navigate(Screen.ProductDetails.createRoute(mealId))
                     },
@@ -419,32 +390,8 @@ fun AppNavigation(
                     onNavigateToCart = {
                         navController.navigate(Screen.Cart.route)
                     },
-                    userViewModel = userViewModel,
                     mealViewModel = mealViewModel,
                     cartViewModel = cartViewModel
-                )
-            }
-            
-            composable(route = Screen.SmartPreference.route) {
-                com.example.food.ui.screens.menu.SmartPreferenceScreen(
-                    userViewModel = userViewModel,
-                    onPreferencesSaved = {
-                        navController.popBackStack()
-                    },
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(route = Screen.CustomPlanCreator.route) {
-                CustomPlanCreatorScreen(
-                    mealViewModel = mealViewModel,
-                    mealPlanViewModel = mealPlanViewModel,
-                    onNavigateBack = { navController.popBackStack() },
-                    onPlanCreated = {
-                        navController.navigate(Screen.Cart.route) {
-                            popUpTo(Screen.CustomPlanCreator.route) { inclusive = true }
-                        }
-                    }
                 )
             }
             
@@ -591,23 +538,6 @@ fun AppNavigation(
                 )
             }
 
-            composable(
-                route = Screen.MealPlanDetails.route,
-                arguments = listOf(navArgument("planId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val planId = backStackEntry.arguments?.getString("planId") ?: ""
-                val rewardViewModel: com.example.food.ui.viewmodel.RewardViewModel = viewModel()
-                MealPlanDetailsScreen(
-                    planId = planId,
-                    mealPlanViewModel = mealPlanViewModel,
-                    mealViewModel = mealViewModel,
-                    userViewModel = userViewModel,
-                    cartViewModel = cartViewModel,
-                    rewardViewModel = rewardViewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
             composable(route = Screen.VendorDashboard.route) {
                 val vendorUIState by vendorStateManager.uiState.collectAsState()
 
@@ -677,10 +607,6 @@ fun AppNavigation(
                 )
             }
 
-            composable(route = Screen.VendorAnalytics.route) {
-                VendorAnalyticsScreen(orderViewModel = orderViewModel)
-            }
-
             composable(route = Screen.VendorStore.route) {
                 VendorStoreScreen(
                     userViewModel = userViewModel,
@@ -711,8 +637,7 @@ fun AppNavigation(
                     onNavigateToOrders = { navController.navigate(Screen.AdminOrderMonitoring.route) },
                     onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) },
                     viewModel = adminViewModel,
-                    mealViewModel = mealViewModel,
-                    mealPlanViewModel = mealPlanViewModel
+                    mealViewModel = mealViewModel
                 )
             }
 

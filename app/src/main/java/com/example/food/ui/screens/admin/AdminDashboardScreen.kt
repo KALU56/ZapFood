@@ -32,11 +32,9 @@ fun AdminDashboardScreen(
     onNavigateToOrders: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     viewModel: AdminViewModel = viewModel(),
-    mealViewModel: com.example.food.ui.viewmodel.MealViewModel = viewModel(),
-    mealPlanViewModel: com.example.food.ui.viewmodel.MealPlanViewModel = viewModel()
+    mealViewModel: com.example.food.ui.viewmodel.MealViewModel = viewModel()
 ) {
     val dashboardData by viewModel.dashboardState.collectAsState()
-    val health by viewModel.systemHealth.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showBroadcastDialog by remember { mutableStateOf(false) }
@@ -65,21 +63,6 @@ fun AdminDashboardScreen(
                 ) {
                     Column {
                         Text("System Overview", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(if (health.errorRate < 1.0) Color(0xFF4CAF50) else Color.Red)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                if (health.errorRate < 1.0) "All Systems Operational" else "System Warning", 
-                                color = Color.Gray, 
-                                fontSize = 14.sp
-                            )
-                        }
                     }
                     IconButton(onClick = onNavigateToNotifications) {
                         val warnings = if (dashboardData is Resource.Success) dashboardData.data?.systemWarnings ?: 0 else 0

@@ -1,7 +1,6 @@
 package com.example.food.ui.screens.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,15 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.food.ui.viewmodel.UserViewModel
-import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.MealViewModel
 import com.example.food.R
 import androidx.compose.ui.text.style.TextOverflow
-import com.example.food.data.model.MealPlan
 import com.example.food.data.model.Meal
-import com.example.food.ui.components.MPCodeDialog
 import com.example.food.core.util.Resource
-import com.example.food.domain.usecase.EthiopianBehaviorIntelligence
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.ui.viewmodel.SmartTableViewModel
 import kotlinx.coroutines.launch
@@ -42,11 +37,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     userViewModel: UserViewModel,
-    mealPlanViewModel: MealPlanViewModel,
     mealViewModel: MealViewModel,
     onNavigateToDetails: (String) -> Unit,
-    onNavigateToMealPlanDetails: (String) -> Unit,
-    onNavigateToSmartPreference: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToVendorDiscovery: () -> Unit,
@@ -56,11 +48,9 @@ fun HomeScreen(
     notificationViewModel: com.example.food.ui.viewmodel.NotificationViewModel = viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
-    val discoverPlansState by mealPlanViewModel.discoverPlansState.collectAsState()
     val mealsState by mealViewModel.mealsState.collectAsState()
     val smartTableState by smartTableViewModel.uiState.collectAsState()
     
-    val mealPlans = (discoverPlansState as? Resource.Success)?.data ?: emptyList()
     val meals = (mealsState as? Resource.Success)?.data ?: emptyList()
     
     val colorScheme = MaterialTheme.colorScheme
@@ -72,13 +62,8 @@ fun HomeScreen(
     )
 
     var selectedFilter by remember { mutableStateOf<FoodFilter?>(null) }
-    var showFastingPrompt by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        if (EthiopianBehaviorIntelligence.isFastingDay()) {
-            showFastingPrompt = true
-        }
-        mealPlanViewModel.fetchDiscoverPlans()
         mealViewModel.fetchMeals()
     }
 
@@ -130,53 +115,6 @@ fun HomeScreen(
                     icon = "📍",
                     modifier = Modifier.fillMaxWidth().clickable { onNavigateToVendorDiscovery() }
                 )
-            }
-        }
-
-        // Smart Hybrid Fasting Prompt
-        if (showFastingPrompt) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isSystemInDarkTheme()) Color(0xFF1E3A2F) else Color(0xFFE8F5E9))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🌱", fontSize = 24.sp)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                "Today is a fasting day",
-                                color = if (isSystemInDarkTheme()) Color.White else Color(0xFF2E7D32),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Looking for the best fasting stews in the city?",
-                            color = if (isSystemInDarkTheme()) Color.LightGray else Color(0xFF555555),
-                            fontSize = 14.sp
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(
-                                onClick = { 
-                                    showFastingPrompt = false 
-                                    mealViewModel.applyCategory(com.example.food.data.model.EthiopianFoodCategory.FASTING_FOODS)
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
-                            ) {
-                                Text("Show Me")
-                            }
-                            TextButton(onClick = { showFastingPrompt = false }) {
-                                Text("Maybe later", color = if (isSystemInDarkTheme()) Color.LightGray else Color.Gray)
-                            }
-                        }
-                    }
-                }
             }
         }
 

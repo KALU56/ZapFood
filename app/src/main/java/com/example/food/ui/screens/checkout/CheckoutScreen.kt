@@ -164,10 +164,6 @@ fun CheckoutScreen(
                     val currentUser = user ?: return@CheckoutBottomBar
                     checkoutViewModel.setPlacingOrder(true)
 
-                    val allMealIds = mutableListOf<String>()
-                    cartState.meals.forEach { pair -> repeat(pair.second) { allMealIds.add(pair.first.id) } }
-                    val planId = cartState.mealPlans.firstOrNull()?.first?.id
-
                     // Get vendorId from first meal
                     val vendorIdFromMeal = cartState.meals.firstOrNull()?.first?.vendorId ?: ""
                     android.util.Log.d("CHECKOUT", "VendorId from meal: $vendorIdFromMeal")

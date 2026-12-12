@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.*
 import com.example.food.domain.usecase.AdminUseCase
-import com.example.food.domain.usecase.AnalyticsUseCase
 import com.example.food.domain.usecase.VendorAction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,8 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AdminViewModel(
-    private val adminUseCase: AdminUseCase = AdminUseCase(),
-    private val analyticsUseCase: AnalyticsUseCase = AnalyticsUseCase()
+    private val adminUseCase: AdminUseCase = AdminUseCase()
 ) : ViewModel() {
 
     private val _dashboardState = MutableStateFlow<Resource<AdminDashboardData>>(Resource.Loading())
@@ -31,9 +29,6 @@ class AdminViewModel(
 
     private val _driversState = MutableStateFlow<Resource<List<Driver>>>(Resource.Loading())
     val driversState: StateFlow<Resource<List<Driver>>> = _driversState.asStateFlow()
-
-    private val _systemHealth = MutableStateFlow(analyticsUseCase.getSystemHealth())
-    val systemHealth: StateFlow<SystemHealth> = _systemHealth.asStateFlow()
 
     private val _systemConfigState = MutableStateFlow(SystemConfig())
     val systemConfigState: StateFlow<SystemConfig> = _systemConfigState.asStateFlow()
@@ -57,9 +52,6 @@ class AdminViewModel(
         viewModelScope.launch {
             adminUseCase.observeDashboardData().collect {
                 _dashboardState.value = it
-                if (it is Resource.Success) {
-                    _systemHealth.value = analyticsUseCase.getSystemHealth()
-                }
             }
         }
     }

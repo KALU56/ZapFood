@@ -16,14 +16,12 @@ class OrderUseCase(
     private val orderRepository: OrderRepository = OrderRepository(),
     private val mealRepository: MealRepository = MealRepository(),
     private val notificationService: NotificationService = NotificationService(),
-    private val userPreferenceUseCase: UserPreferenceUseCase = UserPreferenceUseCase(),
-    private val analyticsPreparationUseCase: AnalyticsPreparationUseCase = AnalyticsPreparationUseCase(),
     private val qrVerificationService: com.example.food.domain.manager.QRVerificationService = com.example.food.domain.manager.QRVerificationService(orderRepository)
 ) {
     /**
      * Customer places an order for a list of meals.
      */
-    suspend fun placeOrder(user: User, mealIds: List<String>, mealPlanId: String? = null): Resource<Order> {
+    suspend fun placeOrder(user: User, mealIds: List<String>): Resource<Order> {
         if (user.role != UserRole.CUSTOMER) {
             return Resource.Error("Only customers can place orders")
         }
@@ -61,7 +59,6 @@ class OrderUseCase(
             customerName = user.displayName ?: "Unknown",
             vendorId = vendorId ?: "",
             businessName = businessName ?: "",
-            mealPlanId = mealPlanId,
             items = orderItems,
             totalAmount = com.example.food.domain.manager.PricingEngine.calculateTotal(subtotal, deliveryFee, packagingFee, 0.0),
             deliveryFee = deliveryFee,
@@ -72,11 +69,6 @@ class OrderUseCase(
 
         val result = orderRepository.saveOrder(order)
         if (result is Resource.Success) {
-            // Fire and forget behavior profile update
-            CoroutineScope(Dispatchers.IO).launch {
-                userPreferenceUseCase.updateProfileAfterOrder(order)
-                analyticsPreparationUseCase.processOrderAnalytics(order)
-            }
             return Resource.Success(order)
         }
         return Resource.Error(result.message ?: "Failed to place order")

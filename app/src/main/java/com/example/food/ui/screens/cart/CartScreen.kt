@@ -42,7 +42,7 @@ fun CartScreen(
     ) {
         TopNavBar(title = "My Cart")
 
-        if (cartState.meals.isEmpty() && cartState.mealPlans.isEmpty()) {
+        if (cartState.meals.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
@@ -73,17 +73,6 @@ fun CartScreen(
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                items(cartState.mealPlans, key = { it.first.id }) { (plan, quantity) ->
-                    CartItemCard(
-                        name = plan.name,
-                        price = plan.price,
-                        imageUrl = plan.imageUrl,
-                        quantity = quantity,
-                        onIncrease = { cartViewModel.addMealPlan(plan) },
-                        onDecrease = { cartViewModel.decreaseMealPlan(plan.id) },
-                        onRemove = { cartViewModel.removeMealPlan(plan.id) }
-                    )
-                }
                 items(cartState.meals, key = { it.first.id }) { (meal, quantity) ->
                     CartItemCard(
                         name = meal.name,

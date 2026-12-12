@@ -38,9 +38,9 @@ class OrderViewModel(
         }
     }
 
-    fun placeOrder(user: User, mealIds: List<String>, mealPlanId: String? = null, onResult: (Resource<Order>) -> Unit) {
+    fun placeOrder(user: User, mealIds: List<String>, onResult: (Resource<Order>) -> Unit) {
         viewModelScope.launch {
-            val result = orderUseCase.placeOrder(user, mealIds, mealPlanId)
+            val result = orderUseCase.placeOrder(user, mealIds)
             onResult(result)
         }
     }

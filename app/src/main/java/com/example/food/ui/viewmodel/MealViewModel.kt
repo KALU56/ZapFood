@@ -1,7 +1,5 @@
 package com.example.food.ui.viewmodel
 
-import com.example.food.core.util.AnalyticsTracker
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource

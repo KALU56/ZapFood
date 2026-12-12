@@ -5,46 +5,6 @@ import com.example.food.data.model.*
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-class MPCodeRepository {
-    private val firestore = FirebaseFirestore.getInstance()
-    private val codesCollection = firestore.collection("mp_codes")
-    private val usageCollection = firestore.collection("mp_code_usages")
-
-    suspend fun saveCode(mpCode: MPCode): Resource<Unit> {
-        return try {
-            codesCollection.document(mpCode.code).set(mpCode).await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to save code")
-        }
-    }
-
-    suspend fun getCode(code: String): MPCode? {
-        return try {
-            val doc = codesCollection.document(code).get().await()
-            doc.toObject(MPCode::class.java)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    suspend fun trackUsage(usage: MPCodeUsage): Resource<Unit> {
-        return try {
-            firestore.runTransaction { transaction ->
-                val codeRef = codesCollection.document(usage.code)
-                val currentCode = transaction.get(codeRef).toObject(MPCode::class.java)
-                    ?: throw Exception("Code not found")
-                
-                transaction.update(codeRef, "usageCount", currentCode.usageCount + 1)
-                transaction.set(usageCollection.document(usage.id), usage)
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to track usage")
-        }
-    }
-}
-
 class RewardRepository {
     private val firestore = FirebaseFirestore.getInstance()
     private val rewardsCollection = firestore.collection("rewards")

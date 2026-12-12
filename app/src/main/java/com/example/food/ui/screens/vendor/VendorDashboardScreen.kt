@@ -102,11 +102,6 @@ fun VendorDashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Business Metrics Row
-            item {
-                BusinessMetricsGrid(paidOrdersState)
-            }
-
             // Quick Actions
             item {
                 Text("Quick Actions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -122,107 +117,10 @@ fun VendorDashboardScreen(
                 }
             }
 
-            // Performance Insights (Mini)
-            item {
-                PerformanceInsightCard(paidOrdersState)
-            }
-
             // Urgent Notifications / Pending
             item {
                 UrgentOrdersList(paidOrdersState)
             }
-        }
-    }
-}
-
-@Composable
-fun BusinessMetricsGrid(ordersState: Resource<List<com.example.food.data.model.Order>>) {
-    val orders = (ordersState as? Resource.Success)?.data ?: emptyList()
-    val activeOrders = orders.count {
-        it.orderStatus != com.example.food.data.model.OrderStatus.DELIVERED &&
-        it.orderStatus != com.example.food.data.model.OrderStatus.CANCELLED
-    }
-    // Revenue = sum of actual paid order amounts (no mock multiplier)
-    val todayRevenue = orders
-        .filter { it.paymentStatus == com.example.food.data.model.PaymentStatus.SUCCESS ||
-                  it.paymentMethod == com.example.food.data.model.PaymentMethod.CASH }
-        .sumOf { it.totalAmount }
-    val pendingPickups = orders.count { it.orderStatus == com.example.food.data.model.OrderStatus.READY &&
-        it.orderType == com.example.food.data.model.OrderType.TAKEAWAY }
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            MetricCard(
-                title = "Active Orders",
-                value = activeOrders.toString(),
-                icon = Icons.Default.Assignment,
-                color = Color(0xFFF16B24),
-                modifier = Modifier.weight(1f)
-            )
-            MetricCard(
-                title = "Today's Revenue",
-                value = "ETB ${"%,.0f".format(todayRevenue)}",
-                icon = Icons.Default.Payments,
-                color = Color(0xFF4CAF50),
-                modifier = Modifier.weight(1f)
-            )
-        }
-        // Second row: pending pickups
-        if (pendingPickups > 0) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1A1A1A),
-                shape = RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF16B24).copy(alpha = 0.4f))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.QrCode, contentDescription = null, tint = Color(0xFFF16B24))
-                        Spacer(Modifier.width(12.dp))
-                        Text("$pendingPickups order(s) awaiting QR pickup scan", color = Color.White, fontSize = 13.sp)
-                    }
-                    Surface(
-                        color = Color(0xFFF16B24).copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            "SCAN NOW",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            color = Color(0xFFF16B24),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun MetricCard(title: String, value: String, icon: ImageVector, color: Color, modifier: Modifier) {
-    Surface(
-        modifier = modifier,
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(text = value, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White)
-            Text(text = title, fontSize = 12.sp, color = Color.Gray)
         }
     }
 }
@@ -243,43 +141,6 @@ fun QuickActionCard(title: String, icon: ImageVector, color: Color, modifier: Mo
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(text = title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        }
-    }
-}
-
-@Composable
-fun PerformanceInsightCard(ordersState: Resource<List<com.example.food.data.model.Order>>) {
-    val orders = (ordersState as? Resource.Success)?.data ?: emptyList()
-    val allItems = orders.flatMap { it.items }
-    
-    val mostPopularMeal = allItems
-        .groupBy { it.name }
-        .mapValues { entry -> entry.value.sumOf { it.quantity } }
-        .maxByOrNull { it.value }
-
-    val insightText = if (mostPopularMeal != null) {
-        "Your \"${mostPopularMeal.key}\" is trending! It has been ordered ${mostPopularMeal.value} times. Consider increasing prep stock."
-    } else {
-        "No sales data yet. Performance insights will appear automatically once you start receiving orders!"
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.TrendingUp, contentDescription = null, tint = Color(0xFF4CAF50))
-                Spacer(Modifier.width(8.dp))
-                Text("Performance Insight", color = Color.White, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = insightText,
-                color = Color.LightGray,
-                fontSize = 14.sp
-            )
         }
     }
 }

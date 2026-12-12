@@ -1,7 +1,6 @@
 package com.example.food.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -22,7 +21,6 @@ sealed class VendorNavItem(val title: String, val icon: ImageVector, val route: 
     object Dashboard : VendorNavItem("Dashboard", Icons.Default.Dashboard,     Screen.VendorDashboard.route)
     object Orders    : VendorNavItem("Orders",    Icons.Default.ListAlt,       Screen.VendorOrders.route)
     object Scanner   : VendorNavItem("QR Scan",   Icons.Default.QrCodeScanner, Screen.VendorPickupScan.route)
-    object Analytics : VendorNavItem("Analytics", Icons.Default.Analytics,     Screen.VendorAnalytics.route)
     object Store     : VendorNavItem("Store",     Icons.Default.Store,          Screen.VendorStore.route)
 }
 
@@ -35,7 +33,6 @@ fun VendorBottomNavBar(
         VendorNavItem.Dashboard,
         VendorNavItem.Orders,
         VendorNavItem.Scanner,
-        VendorNavItem.Analytics,
         VendorNavItem.Store
     )
     val orange = Color(0xFFF16B24)

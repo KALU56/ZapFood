@@ -262,19 +262,6 @@ fun MealFormDialog(
                         value = name,
                         onValueChange = { 
                             name = it 
-                            if (it.length > 2 && initialMeal == null) {
-                                val suggestion = com.example.food.domain.usecase.EthiopianFoodKnowledge.suggestMetadataForMeal(it)
-                                category = suggestion.category
-                                fastingFriendly = suggestion.fastingFriendly
-                                veganFriendly = suggestion.veganFriendly
-                                foodType = suggestion.foodType
-                                dietType = suggestion.dietType
-                                proteinLevel = suggestion.proteinLevel
-                                spiceLevel = suggestion.spiceLevel
-                                tags = suggestion.tags.joinToString(", ")
-                                ingredients = suggestion.ingredients
-                                mealRegion = suggestion.mealRegion
-                            }
                         },
                         label = { Text("Meal Name") },
                         modifier = Modifier.fillMaxWidth(),

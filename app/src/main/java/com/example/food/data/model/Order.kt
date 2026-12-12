@@ -102,7 +102,6 @@ data class Order(
     val customerPhone: String = "",
     val vendorId: String = "",
     val businessName: String = "",
-    val mealPlanId: String? = null,
     val items: List<OrderItem> = emptyList(),
     val totalAmount: Double = 0.0,
     val deliveryFee: Double = 0.0,
