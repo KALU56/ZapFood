@@ -57,6 +57,10 @@ beforeEach(async () => {
       role: "CUSTOMER",
       deliveryStatus: "rejected",
     });
+    await setDoc(doc(db, "users/reviewOtherCustomer"), {
+      role: "CUSTOMER",
+      deliveryStatus: "none",
+    });
     await setDoc(doc(db, "users/vendorA"), {
       role: "VENDOR",
       deliveryStatus: "none",
@@ -167,6 +171,30 @@ beforeEach(async () => {
       total: 120,
       delivererId: "",
     });
+    await setDoc(doc(db, "orders/reviewDelivered"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "DELIVERY",
+      status: "DELIVERED",
+    });
+    await setDoc(doc(db, "orders/reviewPlaced"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "TAKEAWAY",
+      status: "PLACED",
+    });
+    await setDoc(doc(db, "orders/reviewCancelled"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "ONSITE",
+      status: "CANCELLED",
+    });
+    await setDoc(doc(db, "orders/reviewCompleted"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "ONSITE",
+      status: "COMPLETED",
+    });
   });
 });
 
@@ -263,6 +291,32 @@ test("a user cannot approve their own delivery status", async () => {
   const db = environment.authenticatedContext("customer").firestore();
   await assertFails(
     updateDoc(doc(db, "users/customer"), { deliveryStatus: "approved" }),
+  );
+});
+
+test("only an admin can approve or reject a delivery application", async () => {
+  const adminDb = environment.authenticatedContext("admin").firestore();
+  const customerDb = environment.authenticatedContext("customer").firestore();
+
+  await assertSucceeds(
+    updateDoc(doc(adminDb, "users/studentPending"), {
+      deliveryStatus: "approved",
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(adminDb, "users/customer"), {
+      deliveryStatus: "rejected",
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, "users/studentPending"), {
+      deliveryStatus: "approved",
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, "users/studentPending"), {
+      deliveryStatus: "rejected",
+    }),
   );
 });
 
@@ -511,6 +565,65 @@ test("a claimed deliverer may only follow READY to PICKED_UP to DELIVERED", asyn
   await assertSucceeds(updateDoc(orderRef, { status: "PICKED_UP" }));
   await assertSucceeds(updateDoc(orderRef, { status: "DELIVERED" }));
   await assertFails(updateDoc(orderRef, { status: "COMPLETED" }));
+});
+
+test("a customer can review a delivered delivery order", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  await assertSucceeds(
+    setDoc(doc(db, "reviews/reviewDelivered"), {
+      orderId: "reviewDelivered",
+      customerId: "customer",
+      vendorId: "vendorA",
+      rating: 5,
+    }),
+  );
+});
+
+test("reviews are denied for placed and cancelled orders", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  for (const orderId of ["reviewPlaced", "reviewCancelled"]) {
+    await assertFails(
+      setDoc(doc(db, `reviews/${orderId}`), {
+        orderId,
+        customerId: "customer",
+        vendorId: "vendorA",
+        rating: 4,
+      }),
+    );
+  }
+});
+
+test("a customer cannot submit a second review for the same order", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  const review = doc(db, "reviews/reviewCompleted");
+  await assertSucceeds(
+    setDoc(review, {
+      orderId: "reviewCompleted",
+      customerId: "customer",
+      vendorId: "vendorA",
+      rating: 5,
+    }),
+  );
+  await assertFails(
+    setDoc(review, {
+      orderId: "reviewCompleted",
+      customerId: "customer",
+      vendorId: "vendorA",
+      rating: 4,
+    }),
+  );
+});
+
+test("another customer cannot review an order", async () => {
+  const db = environment.authenticatedContext("reviewOtherCustomer").firestore();
+  await assertFails(
+    setDoc(doc(db, "reviews/reviewDelivered"), {
+      orderId: "reviewDelivered",
+      customerId: "reviewOtherCustomer",
+      vendorId: "vendorA",
+      rating: 5,
+    }),
+  );
 });
 
 test("only the vendor can read its verify.et key", async () => {

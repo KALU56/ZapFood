@@ -489,8 +489,11 @@ service cloud.firestore {
           == request.auth.uid
         && request.resource.data.vendorId
           == get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId
-        && get(/databases/$(database)/documents/orders/$(orderId)).data.status
-          in ['PICKED_UP', 'DELIVERED', 'COMPLETED']
+        && ((get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'COMPLETED'
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.type
+              in ['TAKEAWAY', 'ONSITE'])
+          || (get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'DELIVERED'
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'))
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5;
