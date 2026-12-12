@@ -1,0 +1,146 @@
+package com.example.food.data.model
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OrderStatusTransitionTest {
+    private fun allowed(
+        from: OrderStatus,
+        to: OrderStatus,
+        actor: OrderActor,
+        type: OrderType = OrderType.DELIVERY,
+        paymentType: PaymentType = PaymentType.CASH,
+        paymentStatus: PaymentStatus = PaymentStatus.NOT_REQUIRED
+    ) = OrderStatusTransition.isAllowed(from, to, actor, type, paymentType, paymentStatus)
+
+    @Test
+    fun allSpecifiedTransitionsAreAllowed() {
+        assertTrue(allowed(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderActor.VENDOR))
+        assertTrue(allowed(OrderStatus.PLACED, OrderStatus.REJECTED, OrderActor.VENDOR))
+        assertTrue(allowed(OrderStatus.PLACED, OrderStatus.CANCELLED, OrderActor.CUSTOMER))
+        assertTrue(allowed(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderActor.VENDOR))
+        assertTrue(allowed(OrderStatus.PREPARING, OrderStatus.READY, OrderActor.VENDOR))
+        assertTrue(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.COMPLETED,
+                OrderActor.VENDOR,
+                type = OrderType.TAKEAWAY
+            )
+        )
+        assertTrue(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.COMPLETED,
+                OrderActor.VENDOR,
+                type = OrderType.ONSITE
+            )
+        )
+        assertTrue(allowed(OrderStatus.READY, OrderStatus.PICKED_UP, OrderActor.DELIVERER))
+        assertTrue(allowed(OrderStatus.PICKED_UP, OrderStatus.DELIVERED, OrderActor.DELIVERER))
+    }
+
+    @Test
+    fun transferOrderCanOnlyBeAcceptedAfterPaymentIsPaid() {
+        assertFalse(
+            allowed(
+                OrderStatus.PLACED,
+                OrderStatus.ACCEPTED,
+                OrderActor.VENDOR,
+                paymentType = PaymentType.TRANSFER,
+                paymentStatus = PaymentStatus.PENDING_CHECK
+            )
+        )
+        assertTrue(
+            allowed(
+                OrderStatus.PLACED,
+                OrderStatus.ACCEPTED,
+                OrderActor.VENDOR,
+                paymentType = PaymentType.TRANSFER,
+                paymentStatus = PaymentStatus.PAID
+            )
+        )
+    }
+
+    @Test
+    fun allOtherActorAndStatusCombinationsAreRejected() {
+        val allowed = setOf(
+            Triple(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderActor.VENDOR),
+            Triple(OrderStatus.PLACED, OrderStatus.REJECTED, OrderActor.VENDOR),
+            Triple(OrderStatus.PLACED, OrderStatus.CANCELLED, OrderActor.CUSTOMER),
+            Triple(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderActor.VENDOR),
+            Triple(OrderStatus.PREPARING, OrderStatus.READY, OrderActor.VENDOR),
+            Triple(OrderStatus.READY, OrderStatus.PICKED_UP, OrderActor.DELIVERER),
+            Triple(OrderStatus.PICKED_UP, OrderStatus.DELIVERED, OrderActor.DELIVERER)
+        )
+        OrderActor.values().forEach { actor ->
+            OrderStatus.values().forEach { from ->
+                OrderStatus.values().forEach { to ->
+                    val shouldBeAllowed = Triple(from, to, actor) in allowed
+                    assertTrue(
+                        "$actor transition $from -> $to should be $shouldBeAllowed",
+                        this.allowed(from, to, actor) == shouldBeAllowed
+                    )
+                }
+            }
+        }
+
+        assertFalse(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.COMPLETED,
+                OrderActor.VENDOR,
+                type = OrderType.DELIVERY
+            )
+        )
+        assertFalse(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.PICKED_UP,
+                OrderActor.DELIVERER,
+                type = OrderType.TAKEAWAY
+            )
+        )
+    }
+}
+
+class DeliveryClaimPolicyTest {
+    @Test
+    fun onlyApprovedNonCustomersCanClaimUnclaimedDeliveryOrdersBeforePickup() {
+        val order = Order(
+            customerId = "customer",
+            type = OrderType.DELIVERY,
+            status = OrderStatus.ACCEPTED
+        )
+        assertTrue(DeliveryClaimPolicy.canClaim(order, "student", "approved"))
+
+        listOf(OrderStatus.PREPARING, OrderStatus.READY).forEach { status ->
+            assertTrue(
+                DeliveryClaimPolicy.canClaim(
+                    order.copy(status = status),
+                    "student",
+                    "approved"
+                )
+            )
+        }
+        assertFalse(DeliveryClaimPolicy.canClaim(order, "student", "pending"))
+        assertFalse(DeliveryClaimPolicy.canClaim(order, "customer", "approved"))
+        assertFalse(DeliveryClaimPolicy.canClaim(order.copy(type = OrderType.TAKEAWAY), "student", "approved"))
+        assertFalse(DeliveryClaimPolicy.canClaim(order.copy(status = OrderStatus.PLACED), "student", "approved"))
+        assertFalse(
+            DeliveryClaimPolicy.canClaim(
+                order.copy(status = OrderStatus.PICKED_UP),
+                "student",
+                "approved"
+            )
+        )
+        assertFalse(
+            DeliveryClaimPolicy.canClaim(
+                order.copy(delivererId = "anotherStudent"),
+                "student",
+                "approved"
+            )
+        )
+    }
+}

@@ -1,14 +1,20 @@
 package com.example.food.domain.usecase
 
 import com.example.food.core.util.Resource
-import com.example.food.data.model.*
-import com.example.food.data.repository.OrderRepository
-import com.example.food.data.repository.MealRepository
+import com.example.food.data.model.NotificationType
+import com.example.food.data.model.Order
+import com.example.food.data.model.OrderActor
+import com.example.food.data.model.OrderItem
+import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.OrderStatusTransition
+import com.example.food.data.model.OrderType
+import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.PaymentType
+import com.example.food.data.model.User
+import com.example.food.data.model.UserRole
 import com.example.food.data.remote.NotificationService
-
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import com.example.food.data.repository.MealRepository
+import com.example.food.data.repository.OrderRepository
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -17,159 +23,94 @@ class OrderUseCase(
     private val mealRepository: MealRepository = MealRepository(),
     private val notificationService: NotificationService = NotificationService()
 ) {
-    /**
-     * Customer places an order for a list of meals.
-     */
     suspend fun placeOrder(user: User, mealIds: List<String>): Resource<Order> {
-        if (user.role != UserRole.CUSTOMER) {
-            return Resource.Error("Only customers can place orders")
-        }
-
+        if (user.role != UserRole.CUSTOMER) return Resource.Error("Only customers can place orders")
         if (mealIds.isEmpty()) return Resource.Error("Cannot place an empty order")
 
-        // Group IDs to handle quantities
-        val idCounts = mealIds.groupingBy { it }.eachCount()
-        val orderItems = mutableListOf<OrderItem>()
-        var subtotal = 0.0
+        val itemCounts = mealIds.groupingBy { it }.eachCount()
+        val items = mutableListOf<OrderItem>()
+        var foodTotal = 0.0
         var vendorId: String? = null
-        var businessName: String? = null
+        var vendorName: String? = null
 
-        for ((id, quantity) in idCounts) {
-            val meal = mealRepository.getMealById(id) ?: return Resource.Error("Meal not found: $id")
+        for ((mealId, quantity) in itemCounts) {
+            val meal = mealRepository.getMealById(mealId) ?: return Resource.Error("Meal not found: $mealId")
             if (!meal.isAvailable) return Resource.Error("Meal unavailable: ${meal.name}")
-
-            // Enforce single-vendor per order for simplicity
-            if (vendorId == null) {
-                vendorId = meal.vendorId
-                businessName = meal.businessName
-            } else if (vendorId != meal.vendorId) {
+            if (vendorId != null && vendorId != meal.vendorId) {
                 return Resource.Error("Orders must contain meals from a single vendor")
             }
-
-            orderItems.add(OrderItem(meal.id, meal.name, meal.price, quantity, meal.category, meal.fastingFriendly))
-            subtotal += (meal.price * quantity)
+            vendorId = meal.vendorId
+            vendorName = meal.businessName
+            items += OrderItem(meal.id, meal.name, meal.price, quantity, meal.category, meal.fastingFriendly)
+            foodTotal += meal.price * quantity
         }
 
-        val deliveryFee = com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(OrderType.DELIVERY)
-        val packagingFee = com.example.food.domain.manager.PricingEngine.calculatePackagingFee(OrderType.DELIVERY)
         val order = Order(
             orderId = UUID.randomUUID().toString(),
             customerId = user.userId,
             customerName = user.displayName ?: "Unknown",
-            vendorId = vendorId ?: "",
-            businessName = businessName ?: "",
-            items = orderItems,
-            totalAmount = com.example.food.domain.manager.PricingEngine.calculateTotal(subtotal, deliveryFee, packagingFee),
-            deliveryFee = deliveryFee,
-            orderStatus = OrderStatus.PENDING,
-            createdAt = System.currentTimeMillis(),
-            updatedAt = System.currentTimeMillis()
+            vendorId = vendorId.orEmpty(),
+            businessName = vendorName.orEmpty(),
+            items = items,
+            foodTotal = foodTotal,
+            total = foodTotal,
+            type = OrderType.TAKEAWAY,
+            paymentType = PaymentType.CASH,
+            paymentStatus = PaymentStatus.NOT_REQUIRED
         )
-
-        val result = orderRepository.saveOrder(order)
-        if (result is Resource.Success) {
-            return Resource.Success(order)
-        }
-        return Resource.Error(result.message ?: "Failed to place order")
-    }
-
-    /**
-     * Strict State Machine Transition Check
-     */
-    private fun canTransition(current: OrderStatus, next: OrderStatus): Boolean {
-        return when (current) {
-            OrderStatus.INITIATED         -> next == OrderStatus.PAYMENT_PENDING || next == OrderStatus.CANCELLED || next == OrderStatus.PENDING || next == OrderStatus.SENT_TO_VENDOR
-            OrderStatus.PAYMENT_PENDING   -> next == OrderStatus.PAYMENT_PROCESSING || next == OrderStatus.CANCELLED || next == OrderStatus.PAID
-            OrderStatus.PAYMENT_PROCESSING -> next == OrderStatus.PAID || next == OrderStatus.CANCELLED
-            OrderStatus.PAID              -> next == OrderStatus.SENT_TO_VENDOR || next == OrderStatus.CANCELLED
-            OrderStatus.SENT_TO_VENDOR    -> next == OrderStatus.ACCEPTED || next == OrderStatus.CANCELLED
-
-            OrderStatus.PENDING, OrderStatus.BOOKED -> next == OrderStatus.ACCEPTED || next == OrderStatus.CANCELLED || next == OrderStatus.ARRIVED
-            OrderStatus.ACCEPTED  -> next == OrderStatus.PREPARING || next == OrderStatus.CANCELLED
-            OrderStatus.PREPARING -> next == OrderStatus.READY
-            OrderStatus.READY     -> next == OrderStatus.ON_THE_WAY || next == OrderStatus.DELIVERED || next == OrderStatus.COMPLETED
-            OrderStatus.ARRIVED   -> next == OrderStatus.READY || next == OrderStatus.DELIVERED || next == OrderStatus.COMPLETED
-            OrderStatus.ON_THE_WAY -> next == OrderStatus.DELIVERED
-            OrderStatus.DELIVERED -> false  // Terminal state
-            OrderStatus.COMPLETED -> false
-            OrderStatus.CANCELLED -> false  // Terminal state
+        return when (val result = orderRepository.saveOrder(order)) {
+            is Resource.Success -> Resource.Success(order)
+            is Resource.Error -> Resource.Error(result.message ?: "Failed to place order")
+            is Resource.Loading -> Resource.Loading()
         }
     }
 
     suspend fun updateOrderStatus(user: User, orderId: String, nextStatus: OrderStatus): Resource<Unit> {
         val order = orderRepository.getOrderById(orderId) ?: return Resource.Error("Order not found")
-
-        // 1. Authorization checks
-        when (user.role) {
+        val actor = when (user.role) {
             UserRole.VENDOR -> {
                 if (order.vendorId != user.userId) return Resource.Error("Unauthorized: You do not own this order")
+                OrderActor.VENDOR
             }
             UserRole.CUSTOMER -> {
                 if (order.customerId != user.userId) return Resource.Error("Unauthorized: This is not your order")
-                // Customers can only cancel
-                if (nextStatus != OrderStatus.CANCELLED) return Resource.Error("Unauthorized: Customers can only cancel orders")
+                OrderActor.CUSTOMER
             }
-            UserRole.ADMIN -> {} // Admins can do anything
+            UserRole.ADMIN -> return Resource.Error("Admins cannot change order status in the app")
         }
 
-        // 2. Business Logic & Payment checks
-        if (nextStatus == OrderStatus.ACCEPTED) {
-            // Vendors cannot accept unpaid digital orders (for Cash on Delivery, it stays INITIATED)
-            if (order.paymentMethod != PaymentMethod.CASH && order.paymentStatus != PaymentStatus.SUCCESS) {
-                return Resource.Error("Order cannot be accepted until payment is successful")
-            }
+        if (!OrderStatusTransition.isAllowed(
+                order.status,
+                nextStatus,
+                actor,
+                order.type,
+                order.paymentType,
+                order.paymentStatus
+            )
+        ) {
+            return Resource.Error("Invalid ${actor.name.lowercase()} transition from ${order.status} to $nextStatus")
         }
 
-        if (nextStatus == OrderStatus.CANCELLED) {
-            if (user.role == UserRole.CUSTOMER && order.orderStatus != OrderStatus.PENDING) {
-                return Resource.Error("Cannot cancel order once it is accepted by vendor")
-            }
-            
-            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.example.food.domain.manager.DeliveryManager().cancelRequestForOrder(orderId) }
-        }
-
-        // 3. State Machine enforcement
-        if (!canTransition(order.orderStatus, nextStatus)) {
-            return Resource.Error("Invalid transition from ${order.orderStatus} to $nextStatus")
-        }
-
-        val result = orderRepository.updateOrderStatus(
-            orderId = orderId,
-            status = nextStatus,
-            actor = user.role.name,
-            actorName = user.displayName ?: user.userId
-        )
-
+        val result = orderRepository.updateOrderStatus(orderId, nextStatus, actor)
         if (result is Resource.Success) {
             val notificationType = when (nextStatus) {
-                OrderStatus.ACCEPTED   -> NotificationType.ORDER_ACCEPTED
-                OrderStatus.PREPARING  -> NotificationType.MEAL_PREPARING
-                OrderStatus.READY      -> NotificationType.ORDER_READY
-                OrderStatus.ARRIVED    -> NotificationType.ORDER_STATUS_UPDATE
-                OrderStatus.ON_THE_WAY -> NotificationType.DELIVERY_ON_THE_WAY
-                OrderStatus.DELIVERED,
-                OrderStatus.COMPLETED  -> NotificationType.ORDER_DELIVERED
-                OrderStatus.CANCELLED  -> NotificationType.ORDER_CANCELLED
-                else                   -> NotificationType.ORDER_STATUS_UPDATE
+                OrderStatus.ACCEPTED -> NotificationType.ORDER_ACCEPTED
+                OrderStatus.PREPARING -> NotificationType.MEAL_PREPARING
+                OrderStatus.READY -> NotificationType.ORDER_READY
+                OrderStatus.DELIVERED, OrderStatus.COMPLETED -> NotificationType.ORDER_DELIVERED
+                OrderStatus.CANCELLED, OrderStatus.REJECTED -> NotificationType.ORDER_CANCELLED
+                else -> NotificationType.ORDER_STATUS_UPDATE
             }
-            
-            // Notify the customer about the status update
-            notificationService.notifyOrderUpdate(
-                userId = order.customerId,
-                orderId = orderId,
-                type = notificationType
-            )
+            notificationService.notifyOrderUpdate(order.customerId, orderId, notificationType)
         }
-
         return result
     }
 
-    fun getMyOrders(userId: String): Flow<Resource<List<Order>>> {
-        return orderRepository.getOrdersForUser(userId)
-    }
+    suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> =
+        orderRepository.updatePaymentStatus(orderId, status)
 
-    fun getIncomingOrders(vendorId: String): Flow<Resource<List<Order>>> {
-        return orderRepository.getOrdersForVendor(vendorId)
-    }
+    fun getMyOrders(userId: String): Flow<Resource<List<Order>>> = orderRepository.getOrdersForUser(userId)
 
+    fun getIncomingOrders(vendorId: String): Flow<Resource<List<Order>>> =
+        orderRepository.getOrdersForVendor(vendorId)
 }

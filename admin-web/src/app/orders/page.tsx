@@ -10,12 +10,15 @@ import type { Order, OrderStatus } from "@/types/admin";
 
 const STATUS_FILTERS: (OrderStatus | "ALL")[] = [
   "ALL",
-  "PENDING",
+  "PLACED",
+  "ACCEPTED",
   "PREPARING",
   "READY",
-  "ON_THE_WAY",
+  "PICKED_UP",
   "DELIVERED",
+  "COMPLETED",
   "CANCELLED",
+  "REJECTED",
 ];
 
 export default function OrdersPage() {
@@ -41,8 +44,40 @@ export default function OrdersPage() {
 
   const filtered = useMemo(() => {
     if (statusFilter === "ALL") return orders;
-    return orders.filter((o) => o.orderStatus === statusFilter);
+    return orders.filter((o) => o.status === statusFilter);
   }, [orders, statusFilter]);
+
+  const monthlyVendorTotals = useMemo(() => {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+    const totals = new Map<
+      string,
+      { vendorName: string; completedOrders: number; foodTotal: number }
+    >();
+
+    orders
+      .filter(
+        (order) =>
+          order.status === "COMPLETED" &&
+          order.createdAt >= monthStart &&
+          order.createdAt < nextMonthStart
+      )
+      .forEach((order) => {
+        const current = totals.get(order.vendorId) ?? {
+          vendorName: order.businessName || order.vendorId,
+          completedOrders: 0,
+          foodTotal: 0,
+        };
+        current.completedOrders += 1;
+        current.foodTotal += order.foodTotal;
+        totals.set(order.vendorId, current);
+      });
+
+    return [...totals.entries()]
+      .map(([vendorId, total]) => ({ vendorId, ...total }))
+      .sort((a, b) => b.foodTotal - a.foodTotal);
+  }, [orders]);
 
   return (
     <Layout
@@ -71,6 +106,34 @@ export default function OrdersPage() {
             {error}
           </div>
         )}
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-[#1E222B] dark:bg-[#111318]">
+          <h2 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-white">
+            This month: completed orders by vendor
+          </h2>
+          {monthlyVendorTotals.length === 0 ? (
+            <p className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
+              No completed orders this month.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {monthlyVendorTotals.map((vendor) => (
+                <div
+                  key={vendor.vendorId}
+                  className="rounded-lg border border-zinc-100 p-3 dark:border-[#1E222B]"
+                >
+                  <p className="truncate text-xs font-medium text-zinc-900 dark:text-white">
+                    {vendor.vendorName}
+                  </p>
+                  <p className="mt-1 text-[11px] text-zinc-500 dark:text-[#9CA3AF]">
+                    {vendor.completedOrders} completed · food total{" "}
+                    {formatETB(vendor.foodTotal)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {loading ? (
           <div className="h-64 bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#1E222B] rounded-xl animate-pulse" />
@@ -108,12 +171,12 @@ export default function OrdersPage() {
               {
                 key: "type",
                 header: "Type",
-                render: (o) => <StatusBadge label={o.orderType} />,
+                render: (o) => <StatusBadge label={o.type} />,
               },
               {
                 key: "status",
                 header: "Order Status",
-                render: (o) => <StatusBadge label={o.orderStatus} />,
+                render: (o) => <StatusBadge label={o.status} />,
               },
               {
                 key: "payment",
@@ -130,12 +193,12 @@ export default function OrdersPage() {
                 ),
               },
               {
-                key: "totalAmount",
+                key: "total",
                 header: "Total",
                 align: "right",
                 render: (o) => (
                   <span className="font-mono font-medium text-zinc-900 dark:text-white tabular-nums">
-                    {formatETB(o.totalAmount)}
+                    {formatETB(o.total)}
                   </span>
                 ),
               },

@@ -314,12 +314,12 @@ export default function DashboardPage() {
                 {
                   key: "type",
                   header: "Type",
-                  render: (o) => <StatusBadge label={o.orderType} />,
+                  render: (o) => <StatusBadge label={o.type} />,
                 },
                 {
                   key: "status",
                   header: "Status",
-                  render: (o) => <StatusBadge label={o.orderStatus} />,
+                  render: (o) => <StatusBadge label={o.status} />,
                 },
                 {
                   key: "created",
@@ -336,7 +336,7 @@ export default function DashboardPage() {
                   align: "right",
                   render: (o) => (
                     <span className="font-mono font-medium text-zinc-900 dark:text-white tabular-nums">
-                      {formatETB(o.totalAmount)}
+                      {formatETB(o.total)}
                     </span>
                   ),
                 },

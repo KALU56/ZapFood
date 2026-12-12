@@ -34,23 +34,25 @@ fun DeliveryTrackingSection(
         viewModel.observeDelivery(orderId)
     }
 
-    if (order == null || order.orderType != OrderType.DELIVERY) return
+    if (order == null || order.type != OrderType.DELIVERY) return
 
     val context = LocalContext.current
-    val assignment = order.deliveryAssignment
-    val status = order.orderStatus
+    val status = order.status
 
     val isCancelled = status == OrderStatus.CANCELLED
     val isDelivered = status == OrderStatus.DELIVERED
-    val isOnTheWay = status == OrderStatus.ON_THE_WAY
+    val isOnTheWay = status == OrderStatus.PICKED_UP
     val isReady = status == OrderStatus.READY
     val isPreparing = status == OrderStatus.PREPARING || isReady || isOnTheWay || isDelivered
     val isAccepted = status == OrderStatus.ACCEPTED || isPreparing
-    val isPlaced = true
+    val isPlaced = status != OrderStatus.PLACED
 
-    val lookingForDriver = isReady && assignment?.driverId == null
-    val assignedDriver = assignment?.takeIf { it.driverId != null && !lookingForDriver }
-    val driverAssigned = assignedDriver != null
+    val lookingForDriver = order.delivererId.isBlank() && status in listOf(
+        OrderStatus.ACCEPTED,
+        OrderStatus.PREPARING,
+        OrderStatus.READY
+    )
+    val driverAssigned = order.delivererId.isNotBlank()
 
     Column(
         modifier = Modifier
@@ -84,7 +86,7 @@ fun DeliveryTrackingSection(
         }
 
         // Driver Info Card
-        if (assignedDriver != null) {
+        if (driverAssigned) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = Color(0xFF1A1A1A),
@@ -99,14 +101,13 @@ fun DeliveryTrackingSection(
                 ) {
                     Column {
                         Text(text = "Assigned Driver", fontSize = 12.sp, color = Color.Gray)
-                        Text(text = assignedDriver.driverName ?: "Driver", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text(text = "Vehicle: ${assignedDriver.vehicleType ?: "MOTORBIKE"}", fontSize = 12.sp, color = Color.LightGray)
+                        Text(text = order.delivererName.ifBlank { "Student" }, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
 
-                    if (!assignedDriver.driverPhone.isNullOrEmpty()) {
+                    if (order.delivererPhone.isNotBlank()) {
                         Button(
                             onClick = {
-                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${assignedDriver.driverPhone}"))
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${order.delivererPhone}"))
                                 context.startActivity(intent)
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D)),

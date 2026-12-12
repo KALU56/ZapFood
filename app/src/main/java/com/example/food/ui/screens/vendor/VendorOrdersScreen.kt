@@ -37,7 +37,7 @@ fun VendorOrdersScreen(
     val ordersState by orderViewModel.vendorOrders.collectAsState()
     
     var selectedTab by remember { mutableStateOf(0) }
-    val tabs = listOf("New", "Preparing", "Ready", "Pickup", "Completed", "Cancelled")
+    val tabs = listOf("New", "Preparing", "Ready", "Delivery", "Completed", "Cancelled")
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -53,13 +53,14 @@ fun VendorOrdersScreen(
             val targetOrder = (ordersState as Resource.Success<List<Order>>).data
                 ?.firstOrNull { it.orderId == highlightOrderId }
             if (targetOrder != null) {
-                selectedTab = when (targetOrder.orderStatus) {
-                    OrderStatus.PENDING, OrderStatus.BOOKED, OrderStatus.SENT_TO_VENDOR, OrderStatus.ACCEPTED -> 0
-                    OrderStatus.PREPARING -> 1
+                selectedTab = when (targetOrder.status) {
+                    OrderStatus.PLACED -> 0
+                    OrderStatus.ACCEPTED, OrderStatus.PREPARING -> 1
                     OrderStatus.READY -> 2
-                    OrderStatus.ON_THE_WAY, OrderStatus.ARRIVED -> 3
-                    OrderStatus.DELIVERED, OrderStatus.COMPLETED -> 4
+                    OrderStatus.PICKED_UP, OrderStatus.DELIVERED -> 3
+                    OrderStatus.COMPLETED -> 4
                     OrderStatus.CANCELLED -> 5
+                    OrderStatus.REJECTED -> 5
                     else -> selectedTab
                 }
             }
@@ -103,17 +104,17 @@ fun VendorOrdersScreen(
             val allOrders = (ordersState as? Resource.Success)?.data ?: emptyList()
             android.util.Log.d("VENDOR_ORDERS", "Total orders fetched: ${allOrders.size}")
             allOrders.forEach { order ->
-                android.util.Log.d("VENDOR_ORDERS", "Order: ${order.orderId}, vendorId: ${order.vendorId}, status: ${order.orderStatus}, paymentStatus: ${order.paymentStatus}")
+                android.util.Log.d("VENDOR_ORDERS", "Order: ${order.orderId}, vendorId: ${order.vendorId}, status: ${order.status}, paymentStatus: ${order.paymentStatus}")
             }
             // Remove payment gate - show all orders regardless of payment status
             val orders = allOrders
             when (selectedTab) {
-                0 -> orders.filter { it.orderStatus == OrderStatus.PENDING || it.orderStatus == OrderStatus.BOOKED || it.orderStatus == OrderStatus.SENT_TO_VENDOR || it.orderStatus == OrderStatus.ACCEPTED }
-                1 -> orders.filter { it.orderStatus == OrderStatus.PREPARING }
-                2 -> orders.filter { it.orderStatus == OrderStatus.READY }
-                3 -> orders.filter { it.orderStatus == OrderStatus.ON_THE_WAY || it.orderStatus == OrderStatus.ARRIVED }
-                4 -> orders.filter { it.orderStatus == OrderStatus.DELIVERED || it.orderStatus == OrderStatus.COMPLETED }
-                5 -> orders.filter { it.orderStatus == OrderStatus.CANCELLED }
+                0 -> orders.filter { it.status == OrderStatus.PLACED }
+                1 -> orders.filter { it.status == OrderStatus.ACCEPTED || it.status == OrderStatus.PREPARING }
+                2 -> orders.filter { it.status == OrderStatus.READY }
+                3 -> orders.filter { it.status == OrderStatus.PICKED_UP || it.status == OrderStatus.DELIVERED }
+                4 -> orders.filter { it.status == OrderStatus.COMPLETED }
+                5 -> orders.filter { it.status == OrderStatus.CANCELLED || it.status == OrderStatus.REJECTED }
                 else -> orders
             }
         }
@@ -165,7 +166,6 @@ fun VendorProfessionalOrderCard(
     onUpdateStatus: (OrderStatus) -> Unit,
     isHighlighted: Boolean = false
 ) {
-    val context = LocalContext.current
     val dateFormat = remember { SimpleDateFormat("HH:mm, dd MMM", Locale.getDefault()) }
     
     Surface(
@@ -183,29 +183,22 @@ fun VendorProfessionalOrderCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = "Order #${order.orderId.take(6).uppercase()}", fontWeight = FontWeight.Black, color = Color.White, fontSize = 16.sp)
                         Spacer(Modifier.width(8.dp))
-                        OrderStatusBadge(order.orderStatus)
+                        OrderStatusBadge(order.status)
                     }
                     Text(text = order.customerName, fontSize = 12.sp, color = Color.Gray)
-                    if (order.customerPhone.isNotEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(text = order.customerPhone, fontSize = 11.sp, color = Color.Gray)
-                        }
-                    }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(text = dateFormat.format(Date(order.createdAt)), fontSize = 12.sp, color = Color.Gray)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = if (order.orderType == com.example.food.data.model.OrderType.DELIVERY) Icons.Default.LocalShipping else Icons.Default.ShoppingBag,
+                            imageVector = if (order.type == com.example.food.data.model.OrderType.DELIVERY) Icons.Default.LocalShipping else Icons.Default.ShoppingBag,
                             contentDescription = null,
                             tint = Color(0xFFF16B24),
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = order.orderType.name,
+                            text = order.type.name,
                             fontSize = 10.sp,
                             color = Color(0xFFF16B24),
                             fontWeight = FontWeight.Bold
@@ -213,7 +206,7 @@ fun VendorProfessionalOrderCard(
                     }
                 }
             }
-            order.dineInInfo?.tableNumber?.takeIf { it.isNotBlank() }?.let { note ->
+            order.tableNote.takeIf { it.isNotBlank() }?.let { note ->
                 Text(
                     text = "On-site note: $note",
                     fontSize = 12.sp,
@@ -232,8 +225,7 @@ fun VendorProfessionalOrderCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Delivery Address Section
-            if (order.deliveryInfo != null) {
+            if (order.type == com.example.food.data.model.OrderType.DELIVERY) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = Color(0xFF2A2A2A),
@@ -243,47 +235,14 @@ fun VendorProfessionalOrderCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFFF16B24), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Delivery Address", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(text = "Delivery Area", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = order.deliveryInfo!!.address,
+                            text = order.deliveryArea,
                             fontSize = 13.sp,
                             color = Color.LightGray
                         )
-                        Text(
-                            text = order.deliveryInfo!!.city,
-                            fontSize = 13.sp,
-                            color = Color.LightGray
-                        )
-                        if (order.deliveryInfo!!.instructions != null && order.deliveryInfo!!.instructions!!.isNotEmpty()) {
-                            Text(
-                                text = "Instructions: ${order.deliveryInfo!!.instructions}",
-                                fontSize = 12.sp,
-                                color = Color.Gray
-                            )
-                        }
-                        if (order.deliveryInfo!!.latitude != null && order.deliveryInfo!!.longitude != null) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = {
-                                    val gmmIntentUri = android.net.Uri.parse(
-                                        "geo:${order.deliveryInfo!!.latitude},${order.deliveryInfo!!.longitude}?q=${order.deliveryInfo!!.latitude},${order.deliveryInfo!!.longitude}"
-                                    )
-                                    val mapIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, gmmIntentUri)
-                                    mapIntent.setPackage("com.google.android.apps.maps")
-                                    mapIntent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(mapIntent)
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4)),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Open in Google Maps", fontSize = 12.sp)
-                            }
-                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -306,14 +265,14 @@ fun VendorProfessionalOrderCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = if (order.paymentMethod == com.example.food.data.model.PaymentMethod.CASH) Icons.Default.Money else Icons.Default.CreditCard,
+                        imageVector = if (order.paymentType == com.example.food.data.model.PaymentType.CASH) Icons.Default.Money else Icons.Default.CreditCard,
                         contentDescription = null,
                         tint = Color.Gray,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${order.paymentMethod.name} • ${order.paymentStatus.name}",
+                        text = "${order.paymentType.name} • ${order.paymentStatus.name}",
                         fontSize = 11.sp,
                         color = Color.Gray
                     )
@@ -326,7 +285,7 @@ fun VendorProfessionalOrderCard(
                 Column {
                     Text(text = "Total Amount", fontSize = 10.sp, color = Color.Gray)
                     Text(
-                        text = "ETB ${"%,.0f".format(order.totalAmount)}",
+                        text = "ETB ${"%,.0f".format(order.total)}",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Black,
                         color = Color(0xFFF16B24)
@@ -335,8 +294,8 @@ fun VendorProfessionalOrderCard(
                 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Contextual Actions
-                    when (order.orderStatus) {
-                        OrderStatus.PENDING, OrderStatus.BOOKED -> {
+                    when (order.status) {
+                        OrderStatus.PLACED -> {
                             Button(
                                 onClick = { onUpdateStatus(OrderStatus.ACCEPTED) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
@@ -363,21 +322,15 @@ fun VendorProfessionalOrderCard(
                                 Text("Mark Ready", fontSize = 12.sp)
                             }
                         }
-                        OrderStatus.READY, OrderStatus.ARRIVED -> {
-                            val isPickupHandoff = order.orderType == com.example.food.data.model.OrderType.TAKEAWAY ||
-                                order.orderType == com.example.food.data.model.OrderType.DINE_IN
-                            Button(
-                                onClick = {
-                                    onUpdateStatus(
-                                        if (isPickupHandoff) OrderStatus.COMPLETED else OrderStatus.DELIVERED
-                                    )
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isPickupHandoff) Color(0xFF4CAF50) else Color(0xFFF16B24)
-                                ),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(if (isPickupHandoff) "Completed" else "Mark Delivered", fontSize = 12.sp)
+                        OrderStatus.READY -> {
+                            if (order.type != com.example.food.data.model.OrderType.DELIVERY) {
+                                Button(
+                                    onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Completed", fontSize = 12.sp)
+                                }
                             }
                         }
                         else -> {}
@@ -391,12 +344,11 @@ fun VendorProfessionalOrderCard(
 @Composable
 fun OrderStatusBadge(status: OrderStatus) {
     val color = when (status) {
-        OrderStatus.PENDING, OrderStatus.BOOKED -> Color(0xFFF16B24)
+        OrderStatus.PLACED -> Color(0xFFF16B24)
         OrderStatus.ACCEPTED, OrderStatus.PREPARING -> Color(0xFF2196F3)
-        OrderStatus.READY -> Color(0xFF4CAF50)
-        OrderStatus.ARRIVED -> Color.Yellow
-        OrderStatus.DELIVERED -> Color.Gray
-        OrderStatus.CANCELLED -> Color.Red
+        OrderStatus.READY, OrderStatus.COMPLETED -> Color(0xFF4CAF50)
+        OrderStatus.PICKED_UP, OrderStatus.DELIVERED -> Color.Gray
+        OrderStatus.CANCELLED, OrderStatus.REJECTED -> Color.Red
         else -> Color.Gray
     }
     Surface(

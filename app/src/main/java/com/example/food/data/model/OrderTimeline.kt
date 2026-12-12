@@ -7,7 +7,7 @@ package com.example.food.data.model
 data class OrderTimeline(
     val orderId: String,
     val history: List<OrderStatusHistory> = emptyList(),
-    val currentStatus: OrderStatus = OrderStatus.PENDING,
+    val currentStatus: OrderStatus = OrderStatus.PLACED,
     val estimatedDeliveryTime: Long? = null,
     val orderType: OrderType = OrderType.DELIVERY,
     val dineInNote: String = ""

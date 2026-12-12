@@ -2,268 +2,192 @@ package com.example.food.data.repository
 
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
-import com.example.food.data.model.DeliveryConstants
-import com.example.food.data.model.DeliveryRequest
-import com.example.food.data.model.Driver
+import com.example.food.data.model.DeliveryClaimPolicy
 import com.example.food.data.model.Order
+import com.example.food.data.model.OrderActor
 import com.example.food.data.model.OrderStatus
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.FieldValue
+import com.example.food.data.model.OrderStatusTransition
+import com.example.food.data.model.OrderType
+import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.PaymentType
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-sealed class DeliveryException(message: String) : Exception(message) {
-    object RequestNotFound : DeliveryException("Delivery request not found.")
-    object AlreadyTaken : DeliveryException("This request was already taken by another student.")
-}
+class FirebaseDeliveryRepository(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
+) : DeliveryRepoInterface {
+    private val orders = db.collection("orders")
 
-class FirebaseDeliveryRepository : DeliveryRepository {
-    private val db = FirebaseFirestore.getInstance()
-    private val orderRepository = OrderRepository()
-
-    override suspend fun createRequest(order: Order): Resource<Unit> {
-        return try {
-            val request = DeliveryRequest(
-                orderId = order.orderId,
-                vendorId = order.vendorId,
-                vendorName = order.businessName,
-                pickupAddress = order.deliveryInfo?.address ?: "",
-                pickupLocation = if (order.deliveryInfo?.latitude != null && order.deliveryInfo.longitude != null) {
-                    com.google.firebase.firestore.GeoPoint(
-                        order.deliveryInfo.latitude,
-                        order.deliveryInfo.longitude
-                    )
-                } else {
-                    null
-                },
-                dropoffArea = order.deliveryInfo?.city ?: "Debre Berhan",
-                deliveryFee = order.deliveryFee,
-                status = "OPEN",
-                createdAt = Timestamp.now()
-            )
-            db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-                .document(order.orderId)
-                .set(request)
-                .await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to create delivery request")
-        }
-    }
-
-    override suspend fun cancelRequest(orderId: String): Resource<Unit> {
-        return try {
-            db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-                .document(orderId)
-                .update("status", "CANCELLED")
-                .await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to cancel request")
-        }
-    }
-
-    override fun observeOpenRequests(): Flow<Resource<List<DeliveryRequest>>> = callbackFlow {
+    override fun observeOpenDeliveries(): Flow<Resource<List<Order>>> = callbackFlow {
         trySend(Resource.Loading())
-        val listener = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-            .whereEqualTo("status", "OPEN")
+        val listener = orders
+            .whereEqualTo("type", OrderType.DELIVERY.name)
+            .whereEqualTo("delivererId", "")
+            .whereIn(
+                "status",
+                listOf(OrderStatus.ACCEPTED.name, OrderStatus.PREPARING.name, OrderStatus.READY.name)
+            )
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Failed to observe requests"))
-                    return@addSnapshotListener
-                }
-                val requests = snapshot?.documents?.mapNotNull { document ->
+                    trySend(Resource.Error(error.localizedMessage ?: "Failed to observe open deliveries"))
+                } else {
                     try {
-                        document.toObject(DeliveryRequest::class.java)
+                        val deliveries = snapshot?.documents
+                            ?.map { document ->
+                                document.toObject(Order::class.java)
+                                    ?: error("Unable to read order ${document.id}")
+                            }
+                            .orEmpty()
+                            .sortedByDescending { it.createdAt }
+                        trySend(Resource.Success(deliveries))
                     } catch (e: Exception) {
-                        null
+                        trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
                     }
-                }.orEmpty()
-                trySend(Resource.Success(requests))
+                }
             }
         awaitClose { listener.remove() }
     }
 
-    override fun observeActiveRequestForDriver(driverId: String): Flow<Resource<DeliveryRequest?>> = callbackFlow {
+    override suspend fun claim(orderId: String): Resource<Unit> = try {
+        val uid = auth.currentUser?.uid ?: error("Sign in before claiming a delivery.")
+        val userRef = db.collection("users").document(uid)
+        val orderRef = orders.document(orderId)
+        db.runTransaction { transaction ->
+            val user = transaction.get(userRef)
+            val order = transaction.get(orderRef)
+            require(order.exists()) { "Order not found." }
+            val orderModel = order.toObject(Order::class.java)
+                ?: error("Unable to read order $orderId.")
+            require(
+                DeliveryClaimPolicy.canClaim(
+                    orderModel,
+                    uid,
+                    user.getString("deliveryStatus").orEmpty()
+                )
+            ) {
+                "This order is not available for you to claim."
+            }
+
+            transaction.update(
+                orderRef,
+                mapOf(
+                    "delivererId" to uid,
+                    "delivererName" to user.getString("displayName").orEmpty(),
+                    "delivererPhone" to user.getString("phoneNumber").orEmpty()
+                )
+            )
+            null
+        }.await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to claim delivery")
+    }
+
+    override suspend fun release(orderId: String): Resource<Unit> = try {
+        val uid = auth.currentUser?.uid ?: error("Sign in before releasing a delivery.")
+        val orderRef = orders.document(orderId)
+        db.runTransaction { transaction ->
+            val snapshot = transaction.get(orderRef)
+            require(snapshot.exists()) { "Order not found." }
+            require(snapshot.getString("delivererId") == uid) { "You have not claimed this delivery." }
+            val status = OrderStatus.valueOf(snapshot.getString("status") ?: error("Order status is missing."))
+            require(status in listOf(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)) {
+                "A delivery cannot be released after pickup."
+            }
+            transaction.update(
+                orderRef,
+                mapOf("delivererId" to "", "delivererName" to "", "delivererPhone" to "")
+            )
+            null
+        }.await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to release delivery")
+    }
+
+    override suspend fun markPickedUp(orderId: String): Resource<Unit> =
+        transitionClaimedOrder(orderId, OrderStatus.PICKED_UP)
+
+    override suspend fun markDelivered(orderId: String): Resource<Unit> =
+        transitionClaimedOrder(orderId, OrderStatus.DELIVERED)
+
+    private suspend fun transitionClaimedOrder(orderId: String, nextStatus: OrderStatus): Resource<Unit> = try {
+        val uid = auth.currentUser?.uid ?: error("Sign in before updating a delivery.")
+        val orderRef = orders.document(orderId)
+        db.runTransaction { transaction ->
+            val snapshot = transaction.get(orderRef)
+            require(snapshot.exists()) { "Order not found." }
+            require(snapshot.getString("delivererId") == uid) { "You have not claimed this delivery." }
+            val status = OrderStatus.valueOf(snapshot.getString("status") ?: error("Order status is missing."))
+            val type = OrderType.valueOf(snapshot.getString("type") ?: error("Order type is missing."))
+            val paymentType = PaymentType.valueOf(snapshot.getString("paymentType") ?: "CASH")
+            val paymentStatus = PaymentStatus.valueOf(snapshot.getString("paymentStatus") ?: "NOT_REQUIRED")
+            require(
+                OrderStatusTransition.isAllowed(
+                    status,
+                    nextStatus,
+                    OrderActor.DELIVERER,
+                    type,
+                    paymentType,
+                    paymentStatus
+                )
+            ) { "Invalid deliverer transition from $status to $nextStatus." }
+            transaction.update(orderRef, "status", nextStatus.name)
+            null
+        }.await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to update delivery")
+    }
+
+    override fun observeMyActiveDelivery(): Flow<Resource<Order?>> = callbackFlow {
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            trySend(Resource.Error("Sign in to view your active delivery."))
+            close()
+            return@callbackFlow
+        }
         trySend(Resource.Loading())
-        val listener = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-            .whereEqualTo("driverId", driverId)
+        val listener = orders
+            .whereEqualTo("delivererId", uid)
+            .whereIn(
+                "status",
+                listOf(
+                    OrderStatus.ACCEPTED.name,
+                    OrderStatus.PREPARING.name,
+                    OrderStatus.READY.name,
+                    OrderStatus.PICKED_UP.name
+                )
+            )
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(Resource.Error(error.localizedMessage ?: "Failed to observe active delivery"))
-                    return@addSnapshotListener
-                }
-                val request = snapshot?.documents?.mapNotNull { document ->
+                } else {
                     try {
-                        document.toObject(DeliveryRequest::class.java)
+                        val active = snapshot?.documents
+                            ?.map { document ->
+                                document.toObject(Order::class.java)
+                                    ?: error("Unable to read order ${document.id}")
+                            }
+                            ?.maxByOrNull { it.createdAt }
+                        trySend(Resource.Success(active))
                     } catch (e: Exception) {
-                        null
+                        trySend(Resource.Error(e.localizedMessage ?: "Failed to parse active delivery"))
                     }
-                }?.firstOrNull { it.status == "ACCEPTED" || it.status == "PICKED_UP" }
-                trySend(Resource.Success(request))
-            }
-        awaitClose { listener.remove() }
-    }
-
-    override fun observeRequest(orderId: String): Flow<Resource<DeliveryRequest?>> = callbackFlow {
-        trySend(Resource.Loading())
-        val listener = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-            .document(orderId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Failed to observe request"))
-                    return@addSnapshotListener
                 }
-                trySend(Resource.Success(snapshot?.toObject(DeliveryRequest::class.java)))
             }
         awaitClose { listener.remove() }
     }
 
-    override suspend fun acceptRequest(orderId: String, driver: Driver): Resource<Unit> {
-        return try {
-            val requestRef = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS).document(orderId)
-            val orderRef = db.collection("orders").document(orderId)
-            db.runTransaction { transaction ->
-                val request = transaction.get(requestRef).toObject(DeliveryRequest::class.java)
-                    ?: throw DeliveryException.RequestNotFound
-                val orderSnapshot = transaction.get(orderRef)
-                if (!orderSnapshot.exists()) throw DeliveryException.RequestNotFound
-                if (request.status != "OPEN") throw DeliveryException.AlreadyTaken
-
-                val now = FieldValue.serverTimestamp()
-                transaction.update(requestRef, mapOf(
-                    "status" to "ACCEPTED",
-                    "driverId" to driver.uid,
-                    "acceptedAt" to now
-                ))
-                transaction.update(orderRef, "deliveryAssignment", mapOf(
-                    "driverId" to driver.uid,
-                    "driverName" to driver.name,
-                    "driverPhone" to driver.phone,
-                    "vehicleType" to driver.vehicleType,
-                    "status" to "ACCEPTED",
-                    "assignedAt" to now
-                ))
-                null
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to accept request")
-        }
-    }
-
-    override suspend fun markPickedUp(orderId: String, driverId: String): Resource<Unit> {
-        return try {
-            val requestRef = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS).document(orderId)
-            val orderRef = db.collection("orders").document(orderId)
-            var driverName = ""
-            db.runTransaction { transaction ->
-                val request = transaction.get(requestRef).toObject(DeliveryRequest::class.java)
-                    ?: throw DeliveryException.RequestNotFound
-                if (request.driverId != driverId) throw Exception("Unauthorized student")
-                if (request.status != "ACCEPTED") throw Exception("Request must be accepted before pickup")
-
-                val orderSnapshot = transaction.get(orderRef)
-                val assignment = orderSnapshot.get("deliveryAssignment") as? Map<*, *>
-                driverName = assignment?.get("driverName") as? String ?: ""
-                val now = FieldValue.serverTimestamp()
-                transaction.update(requestRef, mapOf(
-                    "status" to "PICKED_UP",
-                    "pickedUpAt" to now
-                ))
-                transaction.update(orderRef, "deliveryAssignment.status", "PICKED_UP")
-                transaction.update(orderRef, "deliveryAssignment.pickedUpAt", now)
-                null
-            }.await()
-
-            orderRepository.updateOrderStatus(
-                orderId = orderId,
-                status = OrderStatus.ON_THE_WAY,
-                actor = "DRIVER",
-                actorName = driverName,
-                notes = "Student picked up order"
-            )
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to mark picked up")
-        }
-    }
-
-    override suspend fun markDelivered(orderId: String, driverId: String): Resource<Unit> {
-        return try {
-            val requestRef = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS).document(orderId)
-            val driverRef = db.collection(DeliveryConstants.COLLECTION_DRIVERS).document(driverId)
-            val orderRef = db.collection("orders").document(orderId)
-            var driverName = ""
-            db.runTransaction { transaction ->
-                val request = transaction.get(requestRef).toObject(DeliveryRequest::class.java)
-                    ?: throw DeliveryException.RequestNotFound
-                if (request.driverId != driverId) throw Exception("Unauthorized student")
-                if (request.status != "PICKED_UP") throw Exception("Request must be picked up before delivery")
-
-                val orderSnapshot = transaction.get(orderRef)
-                val assignment = orderSnapshot.get("deliveryAssignment") as? Map<*, *>
-                driverName = assignment?.get("driverName") as? String ?: ""
-                val now = FieldValue.serverTimestamp()
-                transaction.update(requestRef, mapOf(
-                    "status" to "DELIVERED",
-                    "deliveredAt" to now
-                ))
-                transaction.update(orderRef, "deliveryAssignment.status", "DELIVERED")
-                transaction.update(orderRef, "deliveryAssignment.deliveredAt", now)
-                transaction.update(driverRef, "totalDeliveries", FieldValue.increment(1))
-                null
-            }.await()
-
-            orderRepository.updateOrderStatus(
-                orderId = orderId,
-                status = OrderStatus.DELIVERED,
-                actor = "DRIVER",
-                actorName = driverName,
-                notes = "Student delivered order"
-            )
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to mark delivered")
-        }
-    }
-
-    suspend fun getCustomerContact(orderId: String): Resource<DeliveryContact?> {
-        return try {
-            val document = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-                .document(orderId)
-                .collection(DeliveryConstants.SUBCOLLECTION_PRIVATE)
-                .document(DeliveryConstants.DOCUMENT_CONTACT)
-                .get()
-                .await()
-            Resource.Success(document.toObject(DeliveryContact::class.java))
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to get customer contact")
-        }
-    }
-
-    fun observeDriverHistory(driverId: String): Flow<Resource<List<DeliveryRequest>>> = callbackFlow {
-        trySend(Resource.Loading())
-        val listener = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-            .whereEqualTo("driverId", driverId)
-            .whereEqualTo("status", "DELIVERED")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Failed to load history"))
-                    return@addSnapshotListener
-                }
-                val requests = snapshot?.documents?.mapNotNull { document ->
-                    try {
-                        document.toObject(DeliveryRequest::class.java)
-                    } catch (e: Exception) {
-                        null
-                    }
-                }?.sortedByDescending { it.deliveredAt?.toDate()?.time ?: 0L }.orEmpty()
-                trySend(Resource.Success(requests))
-            }
-        awaitClose { listener.remove() }
+    override suspend fun getCustomerContact(orderId: String): Resource<DeliveryContact?> = try {
+        val snapshot = orders.document(orderId).collection("private").document("contact").get().await()
+        Resource.Success(snapshot.toObject(DeliveryContact::class.java))
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to load customer contact")
     }
 }

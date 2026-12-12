@@ -48,16 +48,16 @@ fun OrderHistoryScreen(
         val state = ordersState
         if (state is Resource.Success) {
             state.data?.firstOrNull()?.let { latestOrder ->
-                val notificationKey = "${latestOrder.orderId}_${latestOrder.orderStatus.name}"
+                val notificationKey = "${latestOrder.orderId}_${latestOrder.status.name}"
                 if (!notifiedOrderStates.contains(notificationKey)) {
-                    if (latestOrder.orderStatus == com.example.food.data.model.OrderStatus.ACCEPTED || 
-                        latestOrder.orderStatus == com.example.food.data.model.OrderStatus.PREPARING) {
+                    if (latestOrder.status == com.example.food.data.model.OrderStatus.ACCEPTED ||
+                        latestOrder.status == com.example.food.data.model.OrderStatus.PREPARING) {
                         user?.userId?.let { uid ->
                             com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
                                 context,
                                 uid,
-                                "Order Update: ${latestOrder.orderStatus.name}",
-                                "Order #${latestOrder.orderId.take(8)} is now ${latestOrder.orderStatus.name}"
+                                "Order Update: ${latestOrder.status.name}",
+                                "Order #${latestOrder.orderId.take(8)} is now ${latestOrder.status.name}"
                             )
                             notifiedOrderStates.add(notificationKey)
                         }
@@ -169,7 +169,7 @@ fun OrderHistoryCard(
                 Column {
                     Text(text = "Total Amount", fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
                     Text(
-                        text = "ETB ${order.totalAmount}",
+                        text = "ETB ${order.total}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary
@@ -179,11 +179,11 @@ fun OrderHistoryCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PaymentBadge(status = order.paymentStatus)
                     Spacer(modifier = Modifier.width(8.dp))
-                    StatusBadge(status = order.orderStatus)
+                    StatusBadge(status = order.status)
                 }
             }
 
-            if (order.orderStatus == OrderStatus.PENDING) {
+            if (order.status == OrderStatus.PLACED) {
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedButton(
                     onClick = onCancel,
@@ -196,9 +196,14 @@ fun OrderHistoryCard(
                 }
             }
             
-            if (order.orderStatus == OrderStatus.PENDING || order.orderStatus == OrderStatus.ACCEPTED || 
-                order.orderStatus == OrderStatus.PREPARING || order.orderStatus == OrderStatus.READY || 
-                order.orderStatus == OrderStatus.ON_THE_WAY) {
+            if (order.status in setOf(
+                    OrderStatus.PLACED,
+                    OrderStatus.ACCEPTED,
+                    OrderStatus.PREPARING,
+                    OrderStatus.READY,
+                    OrderStatus.PICKED_UP
+                )
+            ) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
                     onClick = { onNavigateToTracking(order.orderId) },
@@ -213,7 +218,7 @@ fun OrderHistoryCard(
                 }
             }
 
-            if (order.orderStatus == OrderStatus.DELIVERED) {
+            if (order.status == OrderStatus.DELIVERED || order.status == OrderStatus.COMPLETED) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onLeaveFeedback,
@@ -231,10 +236,9 @@ fun OrderHistoryCard(
 @Composable
 fun PaymentBadge(status: PaymentStatus) {
     val color = when (status) {
-        PaymentStatus.INITIATED, PaymentStatus.PROCESSING -> Color.Gray
-        PaymentStatus.SUCCESS -> Color(0xFF32CD32)
+        PaymentStatus.NOT_REQUIRED, PaymentStatus.PENDING_CHECK -> Color.Gray
+        PaymentStatus.PAID -> Color(0xFF32CD32)
         PaymentStatus.FAILED -> Color.Red
-        PaymentStatus.REFUNDED -> Color(0xFF00BFFF)
     }
     
     Surface(
@@ -255,14 +259,12 @@ fun PaymentBadge(status: PaymentStatus) {
 @Composable
 fun StatusBadge(status: OrderStatus) {
     val color = when (status) {
-        OrderStatus.INITIATED, OrderStatus.PAYMENT_PENDING, OrderStatus.PAYMENT_PROCESSING -> Color.Gray
-        OrderStatus.PAID, OrderStatus.SENT_TO_VENDOR -> Color(0xFFE91E63)
-        OrderStatus.PENDING, OrderStatus.BOOKED -> Color(0xFFFFA500)
+        OrderStatus.PLACED -> Color(0xFFFFA500)
         OrderStatus.ACCEPTED, OrderStatus.PREPARING -> Color(0xFF00BFFF)
-        OrderStatus.READY, OrderStatus.ON_THE_WAY, OrderStatus.ARRIVED -> Color(0xFF32CD32)
+        OrderStatus.READY, OrderStatus.PICKED_UP -> Color(0xFF32CD32)
         OrderStatus.DELIVERED -> Color(0xFF008000)
         OrderStatus.COMPLETED -> Color(0xFF4CAF50)
-        OrderStatus.CANCELLED -> Color(0xFFFF0000)
+        OrderStatus.CANCELLED, OrderStatus.REJECTED -> Color(0xFFFF0000)
     }
     
     Surface(

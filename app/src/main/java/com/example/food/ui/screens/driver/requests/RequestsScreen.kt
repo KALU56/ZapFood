@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.food.data.model.DeliveryRequest
+import com.example.food.data.model.Order
 import com.example.food.ui.viewmodel.DeliveryUiState
 import com.example.food.ui.viewmodel.DeliveryViewModel
 
@@ -22,8 +22,8 @@ fun RequestsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(state.activeRequest?.orderId) {
-        if (state.activeRequest != null) {
+    LaunchedEffect(state.activeDelivery?.orderId) {
+        if (state.activeDelivery != null) {
             onNavigateToActive()
         }
     }
@@ -51,7 +51,7 @@ fun RequestsScreen(
             ) {
                 CircularProgressIndicator()
             }
-        } else if (state.openRequests.isEmpty()) {
+        } else if (state.openDeliveries.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -69,12 +69,12 @@ fun RequestsScreen(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(state.openRequests) { request ->
+                items(state.openDeliveries) { request ->
                     RequestCard(
                         request = request,
-                        isAccepting = state.isAccepting,
-                        onAccept = { viewModel.acceptRequest(request.orderId) },
-                        onSkip = { viewModel.skipRequest(request.orderId) }
+                        isAccepting = state.isClaiming,
+                        onAccept = { viewModel.claim(request.orderId) },
+                        onSkip = { viewModel.skipDelivery(request.orderId) }
                     )
                 }
             }
@@ -93,7 +93,7 @@ fun RequestsScreen(
 
 @Composable
 fun RequestCard(
-    request: DeliveryRequest,
+    request: Order,
     isAccepting: Boolean,
     onAccept: () -> Unit,
     onSkip: () -> Unit
@@ -113,7 +113,7 @@ fun RequestCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = request.vendorName.ifEmpty { "Restaurant" },
+                    text = request.businessName.ifEmpty { "Vendor ${request.vendorId.take(6)}" },
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = MaterialTheme.colorScheme.onSurface
@@ -129,12 +129,12 @@ fun RequestCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Pickup: ${request.pickupAddress}",
+                text = "Order: #${request.orderId.takeLast(6)}",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Drop-off Area: ${request.dropoffArea}",
+                text = "Delivery Area: ${request.deliveryArea}",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

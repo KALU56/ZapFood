@@ -139,21 +139,19 @@ fun OrderTrackingContent(
 ) {
     val statuses = if (timeline.orderType == com.example.food.data.model.OrderType.DELIVERY) {
         listOf(
-            OrderStatus.PENDING,
+            OrderStatus.PLACED,
             OrderStatus.ACCEPTED,
             OrderStatus.PREPARING,
             OrderStatus.READY,
-            OrderStatus.ON_THE_WAY,
+            OrderStatus.PICKED_UP,
             OrderStatus.DELIVERED
         )
     } else {
         listOf(
-            OrderStatus.PENDING,
-            OrderStatus.BOOKED,
+            OrderStatus.PLACED,
             OrderStatus.ACCEPTED,
             OrderStatus.PREPARING,
             OrderStatus.READY,
-            OrderStatus.ARRIVED,
             OrderStatus.COMPLETED
         )
     }
@@ -167,7 +165,7 @@ fun OrderTrackingContent(
         // Header Card
         TrackingHeaderCard(timeline)
 
-        if (timeline.orderType == com.example.food.data.model.OrderType.DINE_IN &&
+        if (timeline.orderType == com.example.food.data.model.OrderType.ONSITE &&
             timeline.dineInNote.isNotBlank()
         ) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -224,14 +222,14 @@ fun TrackingHeaderCard(timeline: OrderTimeline) {
     val headerTitle = when (timeline.orderType) {
         com.example.food.data.model.OrderType.DELIVERY -> "Estimated Delivery"
         com.example.food.data.model.OrderType.TAKEAWAY -> "Estimated Pickup"
-        com.example.food.data.model.OrderType.DINE_IN -> "Estimated Service"
+        com.example.food.data.model.OrderType.ONSITE -> "Estimated Service"
         else -> "Estimated Time"
     }
     
     val headerIcon = when (timeline.orderType) {
         com.example.food.data.model.OrderType.DELIVERY -> Icons.Default.DirectionsBike
         com.example.food.data.model.OrderType.TAKEAWAY -> Icons.Default.ShoppingBag
-        com.example.food.data.model.OrderType.DINE_IN -> Icons.Default.Restaurant
+        com.example.food.data.model.OrderType.ONSITE -> Icons.Default.Restaurant
         else -> Icons.Default.Timer
     }
 
@@ -326,12 +324,11 @@ fun TimelineItem(
     }
 
     val icon = when (status) {
-        OrderStatus.PENDING, OrderStatus.BOOKED -> Icons.Default.Receipt
+        OrderStatus.PLACED -> Icons.Default.Receipt
         OrderStatus.ACCEPTED -> Icons.Default.CheckCircle
         OrderStatus.PREPARING -> Icons.Default.Restaurant
         OrderStatus.READY -> Icons.Default.Fastfood
-        OrderStatus.ARRIVED -> Icons.Default.Restaurant
-        OrderStatus.ON_THE_WAY -> Icons.Default.DirectionsBike
+        OrderStatus.PICKED_UP -> Icons.Default.DirectionsBike
         OrderStatus.DELIVERED -> Icons.Default.Celebration
         else -> Icons.Default.Help
     }

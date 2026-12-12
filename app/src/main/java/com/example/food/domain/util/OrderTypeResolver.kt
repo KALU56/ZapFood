@@ -7,8 +7,7 @@ import com.example.food.data.model.OrderType
  * OrderTypeResolver
  *
  * Validates and resolves type-specific constraints for each order type.
- * Ensures that the correct info block (deliveryInfo / pickupInfo / dineInInfo)
- * is present before an order is submitted.
+ * Validates only the information required by each order type.
  */
 object OrderTypeResolver {
 
@@ -18,39 +17,26 @@ object OrderTypeResolver {
     }
 
     /**
-     * Validates that the required type-specific info block is populated
+     * Validates that the required type-specific information is populated
      * for the given order's [OrderType].
      */
     fun validate(order: Order): ValidationResult {
-        return when (order.orderType) {
+        return when (order.type) {
             OrderType.DELIVERY -> {
-                val info = order.deliveryInfo
                 when {
-                    info == null ->
-                        ValidationResult.Invalid("Delivery order requires deliveryInfo to be set.")
-                    info.address.isBlank() ->
-                        ValidationResult.Invalid("Delivery order requires a valid delivery address.")
+                    order.deliveryArea.isBlank() ->
+                        ValidationResult.Invalid("Delivery order requires a delivery area.")
                     else -> ValidationResult.Valid
                 }
             }
             OrderType.TAKEAWAY -> {
-                val info = order.pickupInfo
-                when {
-                    info == null ->
-                        ValidationResult.Invalid("Takeaway order requires pickupInfo to be set.")
-                    info.pickupBranch.isBlank() ->
-                        ValidationResult.Invalid("Takeaway order requires a valid pickup branch.")
-                    else -> ValidationResult.Valid
-                }
+                ValidationResult.Valid
             }
-            OrderType.DINE_IN -> {
-                val info = order.dineInInfo
-                when {
-                    info == null ->
-                        ValidationResult.Invalid("Dine-in order requires dineInInfo to be set.")
-                    info.tableNumber.isBlank() ->
-                        ValidationResult.Invalid("Dine-in order requires a table or seat note.")
-                    else -> ValidationResult.Valid
+            OrderType.ONSITE -> {
+                if (order.tableNote.isBlank()) {
+                    ValidationResult.Invalid("On-site orders require a table or seat note.")
+                } else {
+                    ValidationResult.Valid
                 }
             }
         }
@@ -62,7 +48,7 @@ object OrderTypeResolver {
     fun labelFor(type: OrderType): String = when (type) {
         OrderType.DELIVERY -> "Delivery"
         OrderType.TAKEAWAY -> "Takeaway"
-        OrderType.DINE_IN  -> "Dine-In"
+        OrderType.ONSITE  -> "On-site"
     }
 
     /**

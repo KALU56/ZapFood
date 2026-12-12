@@ -77,32 +77,21 @@ export interface VendorApplication {
 }
 
 export type OrderStatus =
-  | "INITIATED"
-  | "PAYMENT_PENDING"
-  | "PAYMENT_PROCESSING"
-  | "PAID"
-  | "SENT_TO_VENDOR"
-  | "PENDING"
+  | "PLACED"
   | "ACCEPTED"
   | "PREPARING"
   | "READY"
-  | "ON_THE_WAY"
+  | "PICKED_UP"
   | "DELIVERED"
   | "COMPLETED"
   | "CANCELLED"
-  | "BOOKED"
-  | "ARRIVED";
+  | "REJECTED";
 
-export type OrderType = "DELIVERY" | "TAKEAWAY" | "DINE_IN";
+export type OrderType = "TAKEAWAY" | "ONSITE" | "DELIVERY";
 
-export type PaymentStatus =
-  | "INITIATED"
-  | "PROCESSING"
-  | "SUCCESS"
-  | "FAILED"
-  | "REFUNDED";
+export type PaymentStatus = "NOT_REQUIRED" | "PENDING_CHECK" | "PAID" | "FAILED";
 
-export type PaymentMethod = "CARD" | "MOBILE_MONEY" | "CASH";
+export type PaymentType = "CASH" | "TRANSFER";
 
 export interface OrderItem {
   mealId: string;
@@ -117,34 +106,24 @@ export interface Order {
   orderId: string;
   customerId: string;
   customerName: string;
-  customerPhone?: string;
   vendorId: string;
   businessName?: string;
-  mealPlanId?: string | null;
   items: OrderItem[];
-  totalAmount: number;
-  deliveryFee?: number;
-  orderStatus: OrderStatus;
+  foodTotal: number;
+  deliveryFee: number;
+  total: number;
+  type: OrderType;
+  deliveryArea?: string;
+  tableNote?: string;
+  paymentRef?: string | null;
+  receiptUrl?: string | null;
   paymentStatus: PaymentStatus;
-  paymentMethod: PaymentMethod;
-  orderType: OrderType;
+  paymentType: PaymentType;
+  status: OrderStatus;
+  delivererId?: string;
+  delivererName?: string;
+  delivererPhone?: string;
   createdAt: number;
-  updatedAt: number;
-}
-
-export interface Payment {
-  paymentId: string;
-  orderId: string;
-  userId: string;
-  amount: number;
-  currency: string;
-  method: PaymentMethod;
-  status: PaymentStatus;
-  transactionRef?: string | null;
-  chapaRef?: string | null;
-  checkoutUrl?: string | null;
-  createdAt: number;
-  updatedAt: number;
 }
 
 export type TicketCategory = "PAYMENT" | "DELIVERY" | "TECHNICAL" | "GENERAL";

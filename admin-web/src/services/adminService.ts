@@ -17,7 +17,6 @@ import type {
   AdminLog,
   Order,
   OrderStatus,
-  Payment,
   SystemBroadcast,
   SystemConfig,
   User,
@@ -27,11 +26,11 @@ import type {
 } from "@/types/admin";
 
 const LIVE_STATUSES: OrderStatus[] = [
-  "PENDING",
+  "PLACED",
   "ACCEPTED",
   "PREPARING",
   "READY",
-  "ON_THE_WAY",
+  "PICKED_UP",
 ];
 
 function computeDashboardData(
@@ -45,19 +44,21 @@ function computeDashboardData(
   const todayStartMs = startOfToday.getTime();
 
   const todayOrdersList = orders.filter((o) => o.createdAt >= todayStartMs);
-  const deliveredOrders = orders.filter((o) => o.orderStatus === "DELIVERED");
+  const deliveredOrders = orders.filter(
+    (o) => o.status === "DELIVERED" || o.status === "COMPLETED"
+  );
   const totalRevenue = deliveredOrders.reduce(
-    (sum, o) => sum + (o.totalAmount || 0),
+    (sum, o) => sum + (o.total || 0),
     0
   );
   const commission = totalRevenue * (commissionRateVal / 100);
   const pendingPayout = totalRevenue * (1 - commissionRateVal / 100);
 
   const liveOrders = orders.filter((o) =>
-    LIVE_STATUSES.includes(o.orderStatus)
+    LIVE_STATUSES.includes(o.status)
   ).length;
   const failedOrders = orders.filter(
-    (o) => o.orderStatus === "CANCELLED"
+    (o) => o.status === "CANCELLED" || o.status === "REJECTED"
   ).length;
 
   const pendingVendors = vendors.filter(
@@ -122,7 +123,7 @@ function computeDashboardData(
     if (revenueByDayMap.has(label)) {
       revenueByDayMap.set(
         label,
-        (revenueByDayMap.get(label) || 0) + (order.totalAmount || 0)
+        (revenueByDayMap.get(label) || 0) + (order.total || 0)
       );
     }
   }
@@ -188,13 +189,19 @@ export function observeDashboardData(
           customerName: raw.customerName || "",
           vendorId: raw.vendorId || "",
           items: Array.isArray(raw.items) ? raw.items : [],
-          totalAmount: raw.totalAmount ?? 0,
-          orderStatus: raw.orderStatus || "PENDING",
-          paymentStatus: raw.paymentStatus || "INITIATED",
-          paymentMethod: raw.paymentMethod || "CASH",
-          orderType: raw.orderType || "DELIVERY",
+          foodTotal: raw.foodTotal ?? 0,
+          deliveryFee: raw.deliveryFee ?? 0,
+          total: raw.total ?? 0,
+          status: raw.status || "PLACED",
+          paymentStatus: raw.paymentStatus || "NOT_REQUIRED",
+          paymentType: raw.paymentType || "CASH",
+          type: raw.type || "TAKEAWAY",
+          deliveryArea: raw.deliveryArea ?? "",
+          tableNote: raw.tableNote ?? "",
+          delivererId: raw.delivererId ?? "",
+          delivererName: raw.delivererName ?? "",
+          delivererPhone: raw.delivererPhone ?? "",
           createdAt: raw.createdAt ?? 0,
-          updatedAt: raw.updatedAt ?? 0,
         };
       });
       emit();
@@ -339,28 +346,6 @@ export async function updateVendorStatus(
   await updateDoc(doc(db, "users", userId), {
     isActive: action === "APPROVE",
   });
-}
-
-export async function getAllPayments(): Promise<Payment[]> {
-  const db = getFirebaseDb();
-  const snap = await getDocs(collection(db, "payments"));
-  return snap.docs
-    .map((d) => {
-      const raw = d.data() as Partial<Payment>;
-      return {
-        ...raw,
-        paymentId: raw.paymentId || d.id,
-        orderId: raw.orderId || "",
-        userId: raw.userId || "",
-        amount: raw.amount ?? 0,
-        currency: raw.currency || "ETB",
-        method: raw.method || "CARD",
-        status: raw.status || "INITIATED",
-        createdAt: raw.createdAt ?? 0,
-        updatedAt: raw.updatedAt ?? 0,
-      };
-    })
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
 export async function sendBroadcast(

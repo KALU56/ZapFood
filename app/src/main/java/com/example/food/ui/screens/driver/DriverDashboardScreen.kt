@@ -12,16 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.food.data.model.DeliveryConstants
-import com.example.food.data.model.Driver
 import com.example.food.ui.screens.driver.active.ActiveDeliveryScreen
 import com.example.food.ui.screens.driver.history.HistoryScreen
 import com.example.food.ui.screens.driver.requests.RequestsScreen
 import com.example.food.ui.viewmodel.DeliveryViewModel
 import com.example.food.ui.viewmodel.UserViewModel
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,7 +29,6 @@ fun DriverDashboardScreen(
     val user by userViewModel.user.collectAsState()
     val state by deliveryViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val db = FirebaseFirestore.getInstance()
 
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) } // 0: Requests, 1: Active, 2: History
 
@@ -45,25 +39,13 @@ fun DriverDashboardScreen(
     }
 
     LaunchedEffect(user) {
-        val u = user ?: return@LaunchedEffect
-        val driverRef = db.collection(DeliveryConstants.COLLECTION_DRIVERS).document(u.userId)
-        val snapshot = driverRef.get().await()
-        val driver = snapshot.toObject(Driver::class.java) ?: Driver(
-            uid = u.userId,
-            name = u.displayName ?: "Driver",
-            phone = u.phoneNumber,
-            verificationStatus = "PENDING",
-            createdAt = Timestamp.now()
-        )
-        if (!snapshot.exists()) {
-            driverRef.set(driver).await()
+        if (user?.deliveryStatus == "approved") {
+            deliveryViewModel.startObserving()
         }
-        deliveryViewModel.initDriver(driver)
     }
 
-    val driver = state.driver
-    val verificationStatus = driver?.verificationStatus?.uppercase() ?: "PENDING"
-    val isApproved = verificationStatus == "APPROVED" || verificationStatus == "ACTIVE"
+    val verificationStatus = user?.deliveryStatus?.uppercase() ?: "PENDING"
+    val isApproved = verificationStatus == "APPROVED"
 
     if (!isApproved) {
         DriverVerificationStateScreen(
@@ -73,7 +55,7 @@ fun DriverDashboardScreen(
         return
     }
 
-    val currentOrderId = state.activeRequest?.orderId
+    val currentOrderId = state.activeDelivery?.orderId
 
     // Automatically switch to Active tab if currentOrderId != null
     LaunchedEffect(currentOrderId) {

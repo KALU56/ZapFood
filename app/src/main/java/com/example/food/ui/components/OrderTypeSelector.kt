@@ -59,12 +59,12 @@ fun OrderTypeSelector(
             )
             
             OrderTypeCard(
-                type = OrderType.DINE_IN,
-                title = "Dine-In",
+                type = OrderType.ONSITE,
+                title = "On-site",
                 subtitle = "Eat at venue",
                 icon = Icons.Default.Restaurant,
-                isSelected = selectedType == OrderType.DINE_IN,
-                onClick = { if (enabled) onTypeSelected(OrderType.DINE_IN) },
+                isSelected = selectedType == OrderType.ONSITE,
+                onClick = { if (enabled) onTypeSelected(OrderType.ONSITE) },
                 modifier = Modifier.weight(1f),
                 enabled = enabled
             )

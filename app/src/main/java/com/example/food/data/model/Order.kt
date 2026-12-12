@@ -3,61 +3,39 @@ package com.example.food.data.model
 import java.util.UUID
 
 enum class OrderStatus {
-    // Payment-Gated digital flows states
-    INITIATED,
-    PAYMENT_PENDING,
-    PAYMENT_PROCESSING,
-    PAID,
-    SENT_TO_VENDOR,
-
-    // Standard flow states
-    PENDING,
+    PLACED,
     ACCEPTED,
     PREPARING,
     READY,
-    ON_THE_WAY,
+    PICKED_UP,
     DELIVERED,
     COMPLETED,
     CANCELLED,
-
-    // Arrive & Eat States
-    BOOKED,
-    ARRIVED
+    REJECTED
 }
-
-enum class DeliveryStatus {
-    IDLE,
-    OPEN,
-    OFFERED,
-    ACCEPTED,
-    PICKED_UP,
-    NEARBY,
-    DELIVERED,
-    CANCELLED,
-    EXPIRED;
-
-    fun canTransitionTo(next: DeliveryStatus): Boolean {
-        if (this == next) return true
-        return when (this) {
-            OPEN -> next == OFFERED || next == ACCEPTED || next == CANCELLED
-            OFFERED -> next == ACCEPTED || next == OPEN || next == EXPIRED || next == CANCELLED
-            EXPIRED -> next == OPEN
-            ACCEPTED -> next == PICKED_UP || next == CANCELLED
-            PICKED_UP -> next == DELIVERED || next == NEARBY
-            NEARBY -> next == DELIVERED
-            IDLE -> next == OPEN || next == ACCEPTED
-            DELIVERED -> false
-            CANCELLED -> false
-        }
-    }
-}
-
-// Enums are now managed in Payment.kt to maintain a single source of truth for the payment domain
 
 enum class OrderType {
-    DELIVERY,
     TAKEAWAY,
-    DINE_IN
+    ONSITE,
+    DELIVERY
+}
+
+enum class PaymentType {
+    CASH,
+    TRANSFER
+}
+
+enum class PaymentStatus {
+    NOT_REQUIRED,
+    PENDING_CHECK,
+    PAID,
+    FAILED
+}
+
+enum class OrderActor {
+    CUSTOMER,
+    VENDOR,
+    DELIVERER
 }
 
 data class OrderItem(
@@ -71,18 +49,8 @@ data class OrderItem(
 
 data class DeliveryDetails(
     val address: String = "",
-    val city: String = "Addis Ababa",
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val instructions: String? = null,
-    val estimatedArrival: Long? = null,
+    val city: String = "",
     val contactPhone: String? = null
-)
-
-data class TakeawayDetails(
-    val pickupBranch: String = "",
-    val pickupTime: Long? = null,
-    val readyNotificationSent: Boolean = false
 )
 
 data class DineInDetails(
@@ -93,28 +61,27 @@ data class Order(
     val orderId: String = UUID.randomUUID().toString(),
     val customerId: String = "",
     val customerName: String = "",
-    val customerPhone: String = "",
     val vendorId: String = "",
     val businessName: String = "",
     val items: List<OrderItem> = emptyList(),
-    val totalAmount: Double = 0.0,
+    val foodTotal: Double = 0.0,
     val deliveryFee: Double = 0.0,
-    val orderStatus: OrderStatus = OrderStatus.PENDING,
-    val paymentStatus: PaymentStatus = PaymentStatus.INITIATED,
-    val paymentMethod: PaymentMethod = PaymentMethod.CARD,
-    val orderType: OrderType = OrderType.DELIVERY,
+    val total: Double = 0.0,
+    val type: OrderType = OrderType.TAKEAWAY,
+    val deliveryArea: String = "",
+    val tableNote: String = "",
+    val paymentType: PaymentType = PaymentType.CASH,
+    val paymentRef: String? = null,
+    val receiptUrl: String? = null,
+    val paymentStatus: PaymentStatus = PaymentStatus.NOT_REQUIRED,
+    val status: OrderStatus = OrderStatus.PLACED,
+    val delivererId: String = "",
+    val delivererName: String = "",
+    val delivererPhone: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
 
-    // Unified Info Fields
-    val deliveryInfo: DeliveryDetails? = null,
-    val pickupInfo: TakeawayDetails? = null,
-    val dineInInfo: DineInDetails? = null,
-
-    val deliveryTrackingId: String = "",
-    val deliveryStatus: DeliveryStatus = DeliveryStatus.IDLE,
-    val statusHistory: List<OrderStatusHistory> = emptyList(),
-
-    val deliveryAssignment: DeliveryAssignment? = null,
-
-    val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+data class DeliveryContact(
+    val phone: String = "",
+    val place: String = ""
 )

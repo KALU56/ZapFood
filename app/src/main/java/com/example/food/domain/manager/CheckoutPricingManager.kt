@@ -8,14 +8,13 @@ class CheckoutPricingManager {
         orderType: OrderType
     ): CheckoutSummary {
         val deliveryFee = PricingEngine.calculateDeliveryFee(orderType)
-        val packagingFee = PricingEngine.calculatePackagingFee(orderType)
         val tax = PricingEngine.calculateTax(subtotal)
-        val total = PricingEngine.calculateTotal(subtotal, deliveryFee, packagingFee)
+        val total = PricingEngine.calculateTotal(subtotal, deliveryFee)
 
         return CheckoutSummary(
             subtotal = subtotal,
             deliveryFee = deliveryFee,
-            packagingFee = packagingFee,
+            packagingFee = 0.0,
             tax = tax,
             total = total
         )

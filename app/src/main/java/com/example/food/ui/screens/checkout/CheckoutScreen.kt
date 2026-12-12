@@ -89,24 +89,33 @@ fun CheckoutScreen(
                     val baseOrder = Order(
                         customerId = currentUser.userId,
                         customerName = currentUser.displayName ?: "Guest",
-                        customerPhone = uiState.deliveryInfo?.contactPhone ?: currentUser.phoneNumber ?: "",
                         vendorId = vendorIdFromMeal,
                         businessName = "ZapFood Vendor",
                         items = cartState.meals.map { OrderItem(it.first.id, it.first.name, it.first.price, it.second) },
-                        totalAmount = total,
+                        foodTotal = subtotal,
                         deliveryFee = deliveryFee,
-                        orderType = uiState.orderType,
-                        // Unified info fields
-                        deliveryInfo = if (uiState.orderType == OrderType.DELIVERY) uiState.deliveryInfo else null,
-                        pickupInfo   = if (uiState.orderType == OrderType.TAKEAWAY) uiState.pickupInfo   else null,
-                        dineInInfo   = if (uiState.orderType == OrderType.DINE_IN)  uiState.dineInInfo   else null,
-                        paymentMethod = uiState.paymentMethod
+                        total = total,
+                        type = uiState.orderType,
+                        deliveryArea = uiState.deliveryInfo.city,
+                        tableNote = uiState.dineInInfo.tableNumber,
+                        paymentType = uiState.paymentType
                     )
 
                     android.util.Log.d("CHECKOUT", "Order created with vendorId: ${baseOrder.vendorId}")
 
                     // Route through UnifiedOrderManager via CheckoutViewModel
-                    checkoutViewModel.placeOrder(baseOrder) { resource ->
+                    val deliveryContact = if (uiState.orderType == OrderType.DELIVERY) {
+                        DeliveryContact(
+                            phone = uiState.deliveryInfo.contactPhone
+                                ?.takeIf(String::isNotBlank)
+                                ?: currentUser.phoneNumber,
+                            place = uiState.deliveryInfo.address
+                        )
+                    } else {
+                        null
+                    }
+
+                    checkoutViewModel.placeOrder(baseOrder, deliveryContact) { resource ->
                         checkoutViewModel.setPlacingOrder(false)
                         if (resource is Resource.Success) {
                             val order = resource.data!!
@@ -137,8 +146,12 @@ fun CheckoutScreen(
                 AnimatedContent(targetState = uiState.orderType, transitionSpec = { fadeIn() togetherWith fadeOut() }) { type ->
                     when (type) {
                         OrderType.DELIVERY -> DeliverySection(uiState.deliveryInfo) { checkoutViewModel.updateDeliveryInfo(it) }
-                        OrderType.TAKEAWAY -> TakeawaySection(uiState.pickupInfo)   { checkoutViewModel.updatePickupInfo(it) }
-                        OrderType.DINE_IN  -> DineInSection(uiState.dineInInfo)    { checkoutViewModel.updateDineInInfo(it) }
+                        OrderType.TAKEAWAY -> Text(
+                            "Pick up your order from the vendor when it is ready.",
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OrderType.ONSITE -> DineInSection(uiState.dineInInfo)    { checkoutViewModel.updateDineInInfo(it) }
                     }
                 }
             }
@@ -200,17 +213,19 @@ fun DeliverySection(
             value = details.address,
             onValueChange = { onUpdate(details.copy(address = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery Address") },
+            label = { Text("Exact delivery place") },
+            placeholder = { Text("Building, room, or pickup point") },
             shape = RoundedCornerShape(12.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
-            value = details.instructions ?: "",
-            onValueChange = { onUpdate(details.copy(instructions = it)) },
+            value = details.city,
+            onValueChange = { onUpdate(details.copy(city = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery Instructions") },
+            label = { Text("Delivery area") },
+            placeholder = { Text("For example, AB block") },
             shape = RoundedCornerShape(12.dp),
-            maxLines = 3
+            singleLine = true
         )
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
@@ -220,21 +235,6 @@ fun DeliverySection(
             label = { Text("Contact Phone Number") },
             shape = RoundedCornerShape(12.dp),
             leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) }
-        )
-    }
-}
-
-@Composable
-fun TakeawaySection(details: TakeawayDetails, onUpdate: (TakeawayDetails) -> Unit) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text("Pickup Branch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedTextField(
-            value = details.pickupBranch,
-            onValueChange = { onUpdate(details.copy(pickupBranch = it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Select Branch") },
-            shape = RoundedCornerShape(12.dp)
         )
     }
 }

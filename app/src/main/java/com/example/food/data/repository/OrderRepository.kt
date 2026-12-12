@@ -1,191 +1,145 @@
 package com.example.food.data.repository
 
 import com.example.food.core.util.Resource
+import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.Order
+import com.example.food.data.model.OrderActor
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.OrderTimeline
+import com.example.food.data.model.OrderType
+import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.PaymentType
+import com.example.food.data.model.OrderStatusHistory
+import com.example.food.data.model.OrderStatusTransition
+import com.example.food.domain.manager.PricingEngine
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-import com.example.food.data.model.DeliveryStatus
-import com.example.food.data.model.OrderStatusHistory
-import com.example.food.data.model.OrderTimeline
-import com.google.firebase.firestore.FieldValue
-
 class OrderRepository {
     private val firestore = FirebaseFirestore.getInstance()
     private val ordersCollection = firestore.collection("orders")
 
-    suspend fun saveOrder(order: Order): Resource<Unit> {
+    suspend fun saveOrder(order: Order, deliveryContact: DeliveryContact? = null): Resource<Unit> {
         return try {
-            android.util.Log.d("ORDER_REPO", "Saving order: ${order.orderId}, vendorId: ${order.vendorId}, customerId: ${order.customerId}")
-            android.util.Log.d("ORDER_REPO", "Order customerPhone: ${order.customerPhone}")
-            android.util.Log.d("ORDER_REPO", "Order deliveryInfo: ${order.deliveryInfo}")
-            ordersCollection.document(order.orderId).set(order).await()
-            android.util.Log.d("ORDER_REPO", "Order saved successfully")
+            require(order.deliveryFee == if (order.type == OrderType.DELIVERY) PricingEngine.DELIVERY_FEE else 0.0) {
+                "Delivery fee does not match the order type."
+            }
+            require(order.total == order.foodTotal + order.deliveryFee) {
+                "Order total must equal food total plus delivery fee."
+            }
+            if (order.type == OrderType.DELIVERY) {
+                require(deliveryContact != null && deliveryContact.place.isNotBlank() && deliveryContact.phone.isNotBlank()) {
+                    "Delivery requires a customer phone number and exact delivery place."
+                }
+            }
+
+            val batch = firestore.batch()
+            val orderRef = ordersCollection.document(order.orderId)
+            batch.set(orderRef, order)
+            if (order.type == OrderType.DELIVERY) {
+                batch.set(orderRef.collection("private").document("contact"), deliveryContact!!)
+            }
+            batch.commit().await()
             Resource.Success(Unit)
         } catch (e: Exception) {
-            android.util.Log.e("ORDER_REPO", "Failed to save order: ${e.localizedMessage}", e)
             Resource.Error(e.localizedMessage ?: "Failed to save order")
         }
     }
 
-    suspend fun getOrderById(orderId: String): Order? {
-        return try {
-            val doc = ordersCollection.document(orderId).get().await()
-            doc.toObject(Order::class.java)
-        } catch (e: Exception) {
+    suspend fun getOrderById(orderId: String): Order? =
+        try {
+            ordersCollection.document(orderId).get().await().toObject(Order::class.java)
+        } catch (_: Exception) {
             null
         }
-    }
 
     fun observeOrderTimeline(orderId: String): Flow<Resource<OrderTimeline>> = callbackFlow {
         trySend(Resource.Loading())
-        val listener = ordersCollection.document(orderId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Timeline fetch failed"))
-                    return@addSnapshotListener
-                }
+        val listener = ordersCollection.document(orderId).addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                trySend(Resource.Error(error.localizedMessage ?: "Timeline fetch failed"))
+            } else {
                 val order = snapshot?.toObject(Order::class.java)
-                if (order != null) {
-                    android.util.Log.d("ORDER_SYNC", "Realtime update received for timeline [${order.orderId}]: ${order.orderStatus}")
-                    val timeline = OrderTimeline(
-                        orderId = order.orderId,
-                        history = order.statusHistory,
-                        currentStatus = order.orderStatus,
-                        orderType = order.orderType,
-                        dineInNote = order.dineInInfo?.tableNumber.orEmpty()
-                    )
-                    trySend(Resource.Success(timeline))
-                } else {
+                if (order == null) {
                     trySend(Resource.Error("Order not found"))
+                } else {
+                    trySend(
+                        Resource.Success(
+                            OrderTimeline(
+                                orderId = order.orderId,
+                                history = emptyList<OrderStatusHistory>(),
+                                currentStatus = order.status,
+                                orderType = order.type,
+                                dineInNote = order.tableNote
+                            )
+                        )
+                    )
                 }
             }
+        }
         awaitClose { listener.remove() }
     }
 
-    fun getOrdersForUser(userId: String): Flow<Resource<List<Order>>> = callbackFlow {
-        trySend(Resource.Loading())
-        val listener = ordersCollection
-            .whereEqualTo("customerId", userId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
-                    return@addSnapshotListener
-                }
-                val orders = snapshot?.documents?.mapNotNull { doc ->
-                    try {
-                        doc.toObject(Order::class.java).also { order ->
-                            android.util.Log.d("ORDER_SYNC", "Realtime update received for customer: ${order?.orderStatus}")
-                        }
-                    } catch (e: Exception) {
-                        null
-                    }
-                } ?: emptyList()
-                // Sort in memory to avoid index requirements
-                val sortedOrders = orders.sortedByDescending { it.createdAt }
-                trySend(Resource.Success(sortedOrders))
-            }
-        awaitClose { listener.remove() }
-    }
+    fun getOrdersForUser(userId: String): Flow<Resource<List<Order>>> = observeOrders("customerId", userId)
 
-    fun getOrdersForVendor(vendorId: String): Flow<Resource<List<Order>>> = callbackFlow {
-        trySend(Resource.Loading())
-        
-        // Simple single-field query to guarantee it works without composite indexes
-        val query = ordersCollection.whereEqualTo("vendorId", vendorId)
+    fun getOrdersForVendor(vendorId: String): Flow<Resource<List<Order>>> = observeOrders("vendorId", vendorId)
 
-        val listener = query.addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
-                    return@addSnapshotListener
-                }
-                val rawOrders = snapshot?.documents?.mapNotNull { doc ->
-                    try {
-                        doc.toObject(Order::class.java).also { order ->
-                            android.util.Log.d("ORDER_SYNC", "Realtime update received for vendor: ${order?.orderStatus}")
-                        }
-                    } catch (e: Exception) {
-                        null
-                    }
-                } ?: emptyList()
-                
-                // Filter and sort in-memory
-                val filteredOrders = com.example.food.domain.manager.VendorOrderGatekeeper().filterVendorOrders(rawOrders)
-                val sortedOrders = filteredOrders.sortedByDescending { it.createdAt }
-                trySend(Resource.Success(sortedOrders))
+    private fun observeOrders(field: String, value: String): Flow<Resource<List<Order>>> = callbackFlow {
+        trySend(Resource.Loading())
+        val listener = ordersCollection.whereEqualTo(field, value).addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
+            } else {
+                val orders = snapshot?.documents?.mapNotNull { it.toObject(Order::class.java) }
+                    .orEmpty()
+                    .sortedByDescending { it.createdAt }
+                trySend(Resource.Success(orders))
             }
+        }
         awaitClose { listener.remove() }
     }
 
     suspend fun updateOrderStatus(
-        orderId: String, 
-        status: OrderStatus, 
-        actor: String = "SYSTEM",
-        actorName: String = "",
-        notes: String = ""
-    ): Resource<Unit> {
-        return try {
-            val docRef = ordersCollection.document(orderId)
-            
-            firestore.runTransaction { transaction ->
-                val snapshot = transaction.get(docRef)
-                val currentStatus = snapshot.getString("orderStatus")
-                
-                // Business logic: Block updates on terminal orders
-                if (currentStatus == OrderStatus.CANCELLED.name ||
-                    currentStatus == OrderStatus.DELIVERED.name ||
-                    currentStatus == OrderStatus.COMPLETED.name) {
-                    throw Exception("Cannot update status of a terminal order")
-                }
-
-                val historyEntry = OrderStatusHistory(
-                    status = status,
-                    actor = actor,
-                    actorName = actorName,
-                    notes = notes,
-                    timestamp = System.currentTimeMillis()
+        orderId: String,
+        status: OrderStatus,
+        actor: OrderActor
+    ): Resource<Unit> = try {
+        val orderRef = ordersCollection.document(orderId)
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(orderRef)
+            require(snapshot.exists()) { "Order not found." }
+            val currentStatus = OrderStatus.valueOf(snapshot.getString("status") ?: error("Order status is missing."))
+            val type = OrderType.valueOf(snapshot.getString("type") ?: error("Order type is missing."))
+            val paymentType = PaymentType.valueOf(snapshot.getString("paymentType") ?: "CASH")
+            val paymentStatus = PaymentStatus.valueOf(snapshot.getString("paymentStatus") ?: "NOT_REQUIRED")
+            require(
+                OrderStatusTransition.isAllowed(
+                    currentStatus,
+                    status,
+                    actor,
+                    type,
+                    paymentType,
+                    paymentStatus
                 )
-                
-                transaction.update(docRef, "orderStatus", status)
-                transaction.update(docRef, "updatedAt", System.currentTimeMillis())
-                transaction.update(docRef, "statusHistory", FieldValue.arrayUnion(historyEntry))
-                
-                null
-            }.await()
-            
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to update order status")
-        }
+            ) {
+                "Invalid ${actor.name.lowercase()} transition from $currentStatus to $status."
+            }
+            transaction.update(orderRef, "status", status.name)
+            null
+        }.await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to update order status")
     }
 
-    suspend fun updateDeliveryStatus(orderId: String, status: DeliveryStatus): Resource<Unit> {
-        return try {
-            ordersCollection.document(orderId).update(
-                "deliveryStatus", status,
-                "updatedAt", System.currentTimeMillis()
-            ).await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to update delivery status")
-        }
-    }
-
-    suspend fun updatePaymentStatus(orderId: String, status: com.example.food.data.model.PaymentStatus): Resource<Unit> {
-        return try {
-            ordersCollection.document(orderId).update(
-                "paymentStatus", status,
-                "updatedAt", System.currentTimeMillis()
-            ).await()
+    suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> =
+        try {
+            ordersCollection.document(orderId).update("paymentStatus", status.name).await()
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Failed to update payment status")
         }
-    }
-
 }

@@ -47,8 +47,8 @@ fun VendorDashboardScreen(
     val paidOrdersState = when (val state = ordersState) {
         is com.example.food.core.util.Resource.Success -> {
             val paidOrders = state.data?.filter { order ->
-                order.paymentStatus == com.example.food.data.model.PaymentStatus.SUCCESS ||
-                order.paymentMethod == com.example.food.data.model.PaymentMethod.CASH
+                order.paymentStatus == com.example.food.data.model.PaymentStatus.PAID ||
+                order.paymentType == com.example.food.data.model.PaymentType.CASH
             } ?: emptyList()
             com.example.food.core.util.Resource.Success(paidOrders)
         }
@@ -139,7 +139,7 @@ fun QuickActionCard(title: String, icon: ImageVector, color: Color, modifier: Mo
 @Composable
 fun UrgentOrdersList(ordersState: Resource<List<com.example.food.data.model.Order>>) {
     val orders = (ordersState as? Resource.Success)?.data?.filter { 
-        it.orderStatus == com.example.food.data.model.OrderStatus.READY || it.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED 
+        it.status == com.example.food.data.model.OrderStatus.READY
     } ?: emptyList()
 
     Column {
@@ -186,23 +186,23 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                         .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (order.orderStatus == com.example.food.data.model.OrderStatus.ARRIVED) Color.Yellow.copy(alpha = 0.1f)
+                            if (order.status == com.example.food.data.model.OrderStatus.READY) Color.Yellow.copy(alpha = 0.1f)
                             else Color(0xFF9C27B0).copy(alpha = 0.1f)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        if (order.orderType == com.example.food.data.model.OrderType.DINE_IN) Icons.Default.Restaurant else Icons.Default.ShoppingBag,
+                        if (order.type == com.example.food.data.model.OrderType.ONSITE) Icons.Default.Restaurant else Icons.Default.ShoppingBag,
                         contentDescription = null,
-                        tint = if (order.orderType == com.example.food.data.model.OrderType.DINE_IN) Color.Yellow else Color(0xFF9C27B0)
+                        tint = if (order.type == com.example.food.data.model.OrderType.ONSITE) Color.Yellow else Color(0xFF9C27B0)
                     )
                 }
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(text = order.customerName, color = Color.White, fontWeight = FontWeight.Bold)
                     Text(
-                        text = if (order.orderType == com.example.food.data.model.OrderType.DINE_IN) {
-                            order.dineInInfo?.tableNumber?.takeIf { it.isNotBlank() }?.let { "On-site: $it" } ?: "On-site order ready"
+                        text = if (order.type == com.example.food.data.model.OrderType.ONSITE) {
+                            order.tableNote.takeIf { it.isNotBlank() }?.let { "On-site: $it" } ?: "On-site order ready"
                         } else {
                             "Awaiting Pickup"
                         },

@@ -2,105 +2,26 @@ package com.example.food.domain.manager
 
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
-import com.example.food.data.model.DeliveryConstants
-import com.example.food.data.model.DeliveryRequest
 import com.example.food.data.model.Order
-import com.example.food.data.model.PaymentMethod
-import com.example.food.data.model.PaymentStatus
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.GeoPoint
-import kotlinx.coroutines.tasks.await
+import com.example.food.data.repository.DeliveryRepoInterface
+import com.example.food.data.repository.FirebaseDeliveryRepository
+import kotlinx.coroutines.flow.Flow
 
-class DeliveryManager {
-    private val db = FirebaseFirestore.getInstance()
-    private val requestsCollection = db.collection(DeliveryConstants.COLLECTION_DELIVERY_REQUESTS)
-    private val vendorsCollection = db.collection("vendors")
-    private val ordersCollection = db.collection("orders")
+class DeliveryManager(
+    private val repository: DeliveryRepoInterface = FirebaseDeliveryRepository()
+) {
+    fun observeOpenDeliveries(): Flow<Resource<List<Order>>> = repository.observeOpenDeliveries()
 
-    suspend fun createRequest(order: Order, vendorId: String): Resource<Unit> {
-        return try {
-            val vendorDoc = vendorsCollection.document(vendorId).get().await()
-            val latitude = vendorDoc.getDouble("latitude")
-            val longitude = vendorDoc.getDouble("longitude")
-            val vendorAddress = vendorDoc.getString("address") ?: order.businessName
+    suspend fun claim(orderId: String): Resource<Unit> = repository.claim(orderId)
 
-            if (order.paymentMethod != PaymentMethod.CASH &&
-                (order.paymentStatus == PaymentStatus.FAILED || order.paymentStatus == PaymentStatus.REFUNDED)
-            ) {
-                return Resource.Error("Order payment is failed or refunded")
-            }
+    suspend fun release(orderId: String): Resource<Unit> = repository.release(orderId)
 
-            val requestRef = requestsCollection.document(order.orderId)
-            val contactRef = requestRef
-                .collection(DeliveryConstants.SUBCOLLECTION_PRIVATE)
-                .document(DeliveryConstants.DOCUMENT_CONTACT)
-            val request = DeliveryRequest(
-                orderId = order.orderId,
-                vendorId = order.vendorId,
-                vendorName = order.businessName,
-                pickupAddress = vendorAddress,
-                pickupLocation = if (latitude != null && longitude != null) GeoPoint(latitude, longitude) else null,
-                dropoffArea = order.deliveryInfo?.address?.takeIf(String::isNotBlank)
-                    ?: order.deliveryInfo?.city
-                    ?: "Debre Berhan",
-                dropoffLocation = if (order.deliveryInfo?.latitude != null && order.deliveryInfo.longitude != null) {
-                    GeoPoint(order.deliveryInfo.latitude, order.deliveryInfo.longitude)
-                } else {
-                    null
-                },
-                deliveryFee = order.deliveryFee,
-                status = "OPEN",
-                createdAt = Timestamp.now()
-            )
-            val contact = DeliveryContact(
-                customerName = order.customerName.substringBefore(" "),
-                customerPhone = order.customerPhone.ifEmpty { order.deliveryInfo?.contactPhone ?: "" },
-                cashToCollect = if (order.paymentMethod == PaymentMethod.CASH) order.totalAmount else null
-            )
+    suspend fun markPickedUp(orderId: String): Resource<Unit> = repository.markPickedUp(orderId)
 
-            db.runTransaction { transaction ->
-                val existing = transaction.get(requestRef)
-                if (existing.exists()) {
-                    val status = existing.getString("status")
-                    if (status != "CANCELLED" && status != "EXPIRED") {
-                        throw IllegalStateException("A delivery request already exists for this order")
-                    }
-                }
-                transaction.set(requestRef, request)
-                transaction.set(contactRef, contact)
-                null
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to create delivery request")
-        }
-    }
+    suspend fun markDelivered(orderId: String): Resource<Unit> = repository.markDelivered(orderId)
 
-    suspend fun cancelRequest(orderId: String): Resource<Unit> {
-        return try {
-            val requestRef = requestsCollection.document(orderId)
-            val orderRef = ordersCollection.document(orderId)
-            db.runTransaction { transaction ->
-                val request = transaction.get(requestRef)
-                if (!request.exists()) return@runTransaction null
-                val status = request.getString("status") ?: "OPEN"
-                if (status == "PICKED_UP" || status == "DELIVERED") {
-                    throw IllegalStateException("Cannot cancel request after pickup")
-                }
-                if (status == "ACCEPTED") {
-                    transaction.update(orderRef, "deliveryAssignment", null)
-                }
-                transaction.update(requestRef, "status", "CANCELLED")
-                null
-            }.await()
-            Resource.Success(Unit)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to cancel request")
-        }
-    }
+    fun observeMyActiveDelivery(): Flow<Resource<Order?>> = repository.observeMyActiveDelivery()
 
-    suspend fun cancelRequestForOrder(orderId: String) {
-        cancelRequest(orderId)
-    }
+    suspend fun getCustomerContact(orderId: String): Resource<DeliveryContact?> =
+        repository.getCustomerContact(orderId)
 }

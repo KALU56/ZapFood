@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.*
 import com.example.food.data.repository.OrderRepository
-import com.example.food.domain.manager.OrderStateSynchronizer
 import com.example.food.domain.manager.UnifiedOrderManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,11 +16,9 @@ import com.example.food.data.repository.VendorRepository
 
 data class CheckoutUiState(
     val orderType: OrderType = OrderType.DELIVERY,
-    // Unified info blocks matching the Order model
     val deliveryInfo: DeliveryDetails = DeliveryDetails(),
-    val pickupInfo: TakeawayDetails = TakeawayDetails(),
     val dineInInfo: DineInDetails = DineInDetails(),
-    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+    val paymentType: PaymentType = PaymentType.CASH,
     val isLoading: Boolean = false,
     val error: String? = null,
     val placedOrder: Order? = null,
@@ -33,8 +30,7 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
     private val orderRepository = OrderRepository()
     private val vendorRepository = VendorRepository()
     private val unifiedOrderManager = UnifiedOrderManager(
-        orderRepository = orderRepository,
-        synchronizer = OrderStateSynchronizer(orderRepository)
+        orderRepository = orderRepository
     )
 
     private val _uiState = MutableStateFlow(CheckoutUiState())
@@ -61,16 +57,12 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
         _uiState.value = _uiState.value.copy(deliveryInfo = details)
     }
 
-    fun updatePickupInfo(details: TakeawayDetails) {
-        _uiState.value = _uiState.value.copy(pickupInfo = details)
-    }
-
     fun updateDineInInfo(details: DineInDetails) {
         _uiState.value = _uiState.value.copy(dineInInfo = details)
     }
 
-    fun setPaymentMethod(method: PaymentMethod) {
-        _uiState.value = _uiState.value.copy(paymentMethod = method)
+    fun setPaymentMethod(type: PaymentType) {
+        _uiState.value = _uiState.value.copy(paymentType = type)
     }
 
     fun setPlacingOrder(placing: Boolean) {
@@ -82,7 +74,11 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
      * Caller supplies the partially-constructed [Order]; the manager
      * will validate type-specific info and persist it.
      */
-    fun placeOrder(order: Order, onResult: (Resource<Order>) -> Unit) {
+    fun placeOrder(
+        order: Order,
+        deliveryContact: DeliveryContact?,
+        onResult: (Resource<Order>) -> Unit
+    ) {
         viewModelScope.launch {
             _isPlacingOrder.value = true
             _uiState.value = _uiState.value.copy(error = null)
@@ -90,14 +86,15 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
             // Attach the unified info blocks from UI state
             val state = _uiState.value
             val enrichedOrder = order.copy(
-                orderType = state.orderType,
-                paymentMethod = state.paymentMethod,
-                deliveryInfo = state.deliveryInfo.takeIf { state.orderType == OrderType.DELIVERY },
-                pickupInfo   = state.pickupInfo.takeIf   { state.orderType == OrderType.TAKEAWAY },
-                dineInInfo   = state.dineInInfo.takeIf   { state.orderType == OrderType.DINE_IN }
+                type = state.orderType,
+                deliveryArea = state.deliveryInfo.city,
+                tableNote = state.dineInInfo.tableNumber,
+                paymentType = state.paymentType,
+                deliveryFee = com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType),
+                total = order.foodTotal + com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType)
             )
 
-            val result = unifiedOrderManager.placeOrder(enrichedOrder)
+            val result = unifiedOrderManager.placeOrder(enrichedOrder, deliveryContact)
             _isPlacingOrder.value = false
 
             if (result is Resource.Error) {
