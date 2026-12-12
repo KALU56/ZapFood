@@ -26,13 +26,18 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/vendors/$(uid)).data;
     }
 
+    function approvedVendorStatus(data) {
+      return data.get('status', null) == 'approved'
+        || (!data.keys().hasAny(['status'])
+          && data.get('verificationStatus', null) in ['APPROVED', 'ACTIVE']);
+    }
+
     function isApprovedVendor(uid) {
       return signedIn()
         && exists(/databases/$(database)/documents/users/$(uid))
         && userData(uid).role == 'VENDOR'
         && exists(/databases/$(database)/documents/vendors/$(uid))
-        && (vendorData(uid).get('status', null) == 'approved'
-          || vendorData(uid).get('verificationStatus', null) in ['APPROVED', 'ACTIVE']);
+        && approvedVendorStatus(vendorData(uid));
     }
 
     function hasApprovedDeliveryStatus(uid) {
@@ -224,8 +229,7 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
           || (request.resource.data.role == 'VENDOR'
             && existsAfter(/databases/$(database)/documents/vendors/$(uid))
-            && (getAfter(/databases/$(database)/documents/vendors/$(uid)).data.get('status', null) == 'approved'
-              || getAfter(/databases/$(database)/documents/vendors/$(uid)).data.get('verificationStatus', null) in ['APPROVED', 'ACTIVE'])))
+            && approvedVendorStatus(getAfter(/databases/$(database)/documents/vendors/$(uid)).data)))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryStatus'])
           || request.resource.data.deliveryStatus in ['approved', 'rejected']);
 
@@ -235,8 +239,7 @@ service cloud.firestore {
     // Vendor profiles may be submitted by their owner but only admins approve them.
     match /vendors/{vendorId} {
       allow read: if signedIn()
-        && (resource.data.get('status', null) in ['approved', 'APPROVED']
-          || resource.data.get('verificationStatus', null) in ['APPROVED', 'ACTIVE']
+        && (approvedVendorStatus(resource.data)
           || request.auth.uid == vendorId
           || isAdmin());
 

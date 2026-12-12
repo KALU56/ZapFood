@@ -199,9 +199,17 @@ test("a new vendor profile must start with pending status", async () => {
 test("only an admin can set vendor status to approved or suspended", async () => {
   const vendorDb = environment.authenticatedContext("vendorA").firestore();
   const adminDb = environment.authenticatedContext("admin").firestore();
+  const customerDb = environment.authenticatedContext("customer").firestore();
   await assertFails(updateDoc(doc(vendorDb, "vendors/vendorA"), { status: "suspended" }));
   await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { status: "suspended" }));
   await assertFails(updateDoc(doc(vendorDb, "vendors/vendorA"), { status: "approved" }));
+  await assertFails(
+    setDoc(doc(vendorDb, "meals/vendorAMeal"), {
+      vendorId: "vendorA",
+      available: true,
+    }),
+  );
+  await assertFails(getDoc(doc(customerDb, "vendors/vendorA")));
   await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { status: "approved" }));
 });
 
