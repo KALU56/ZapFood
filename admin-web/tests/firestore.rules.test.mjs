@@ -154,7 +154,6 @@ beforeEach(async () => {
       paymentType: "TRANSFER",
       paymentStatus: "PENDING_CHECK",
       paymentRef: "ref-123",
-      receiptUrl: "https://example.test/receipt.png",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,
@@ -168,7 +167,6 @@ beforeEach(async () => {
       paymentType: "TRANSFER",
       paymentStatus: "PENDING_CHECK",
       paymentRef: "ref-123",
-      receiptUrl: "https://example.test/receipt.png",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,
@@ -749,4 +747,77 @@ test("vendors can update their boolean active flag and business profile fields o
 test("admins can update vendor active status", async () => {
   const adminDb = environment.authenticatedContext("admin").firestore();
   await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { isActive: false }));
+});
+
+test("a customer can create a transfer order with a payment reference only", async () => {
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  await assertSucceeds(
+    setDoc(doc(customerDb, "orders/newTransferOrder"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "TAKEAWAY",
+      status: "PLACED",
+      paymentType: "TRANSFER",
+      paymentStatus: "PENDING_CHECK",
+      paymentRef: "FT-2026-0001",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
+    }),
+  );
+  await assertFails(
+    setDoc(doc(customerDb, "orders/missingRefTransferOrder"), {
+      customerId: "customer",
+      vendorId: "vendorA",
+      type: "TAKEAWAY",
+      status: "PLACED",
+      paymentType: "TRANSFER",
+      paymentStatus: "PENDING_CHECK",
+      paymentRef: "",
+      foodTotal: 100,
+      deliveryFee: 0,
+      total: 100,
+      delivererId: "",
+    }),
+  );
+});
+
+test("meal imageData must be a string shorter than 200000 characters", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  await assertSucceeds(
+    setDoc(doc(vendorDb, "meals/validImageMeal"), {
+      vendorId: "vendorA",
+      available: true,
+      imageData: "a".repeat(199999),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(vendorDb, "meals/tooLargeImageMeal"), {
+      vendorId: "vendorA",
+      available: true,
+      imageData: "a".repeat(200000),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(vendorDb, "meals/nonStringImageMeal"), {
+      vendorId: "vendorA",
+      available: true,
+      imageData: 12345,
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, "meals/availableMeal"), {
+      vendorId: "vendorA",
+      available: true,
+      imageData: "a".repeat(1024),
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(vendorDb, "meals/availableMeal"), {
+      vendorId: "vendorA",
+      available: true,
+      imageData: "a".repeat(200000),
+    }),
+  );
 });

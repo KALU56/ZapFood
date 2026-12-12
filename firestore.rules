@@ -144,9 +144,7 @@ service cloud.firestore {
           ? (data.paymentStatus == 'PENDING_CHECK'
             && data.paymentRef is string
             && data.paymentRef.size() > 0
-            && data.paymentRef.matches('^[^/]+$')
-            && data.get('receiptUrl', '') is string
-            && data.get('receiptUrl', '').size() > 0)
+            && data.paymentRef.matches('^[^/]+$'))
           : data.paymentStatus == 'NOT_REQUIRED')
         && data.get('delivererId', '') == '';
     }
@@ -388,6 +386,12 @@ service cloud.firestore {
       }
     }
 
+    function validMealImageData() {
+      return !request.resource.data.keys().hasAny(['imageData'])
+        || (request.resource.data.imageData is string
+          && request.resource.data.imageData.size() < 200000);
+    }
+
     // Customers see available meals; vendors can manage only their own meals.
     match /meals/{mealId} {
       allow read: if signedIn()
@@ -399,13 +403,15 @@ service cloud.firestore {
       allow create: if signedIn()
         && isApprovedVendor(request.auth.uid)
         && request.resource.data.vendorId == request.auth.uid
-        && request.resource.data.available is bool;
+        && request.resource.data.available is bool
+        && validMealImageData();
 
       allow update: if signedIn()
         && isApprovedVendor(request.auth.uid)
         && resource.data.vendorId == request.auth.uid
         && request.resource.data.vendorId == request.auth.uid
-        && request.resource.data.available is bool;
+        && request.resource.data.available is bool
+        && validMealImageData();
 
       allow delete: if signedIn()
         && isApprovedVendor(request.auth.uid)
