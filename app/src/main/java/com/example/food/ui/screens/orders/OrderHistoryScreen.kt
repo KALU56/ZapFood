@@ -26,8 +26,6 @@ import java.text.SimpleDateFormat
 import java.util.*
 import com.example.food.data.model.PaymentStatus
 
-private val notifiedOrderStates = mutableSetOf<String>()
-
 @Composable
 fun OrderHistoryScreen(
     userViewModel: UserViewModel,
@@ -42,30 +40,6 @@ fun OrderHistoryScreen(
 
     LaunchedEffect(user) {
         user?.let { orderViewModel.fetchUserOrders(it.userId) }
-    }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(ordersState) {
-        val state = ordersState
-        if (state is Resource.Success) {
-            state.data?.firstOrNull()?.let { latestOrder ->
-                val notificationKey = "${latestOrder.orderId}_${latestOrder.status.name}"
-                if (!notifiedOrderStates.contains(notificationKey)) {
-                    if (latestOrder.status == com.example.food.data.model.OrderStatus.ACCEPTED ||
-                        latestOrder.status == com.example.food.data.model.OrderStatus.PREPARING) {
-                        user?.userId?.let { uid ->
-                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
-                                context,
-                                uid,
-                                "Order Update: ${latestOrder.status.name}",
-                                "Order #${latestOrder.orderId.take(8)} is now ${latestOrder.status.name}"
-                            )
-                            notifiedOrderStates.add(notificationKey)
-                        }
-                    }
-                }
-            }
-        }
     }
 
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()) }

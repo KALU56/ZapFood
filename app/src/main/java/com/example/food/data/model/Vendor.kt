@@ -36,6 +36,10 @@ data class Vendor(
     val operatingHours: Map<String, OperatingHours> = emptyMap(),
     val deliveryRadiusKm: Double = 5.0,
     val phoneNumber: String = "",
+    val businessAddress: String = "",
+    val payAccountType: String = "",
+    val payAccountNumber: String = "",
+    val payAccountName: String = "",
     val serviceTags: List<ServiceTag> = emptyList(),
     val logoUrl: String? = null,
     val coverImageUrl: String? = null, // Header image for discovery
@@ -49,18 +53,7 @@ data class Vendor(
     @get:com.google.firebase.firestore.PropertyName("isActive")
     val isActive: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val verificationInfo: VendorVerificationInfo? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val status: String = "pending"
-)
-
-data class VendorVerificationInfo(
-    val businessLicenseUrl: String? = null,
-    val taxId: String? = null,
-    val sanitationCertificateUrl: String? = null,
-    val bankAccountInfo: String? = null,
-    val mobileMoneyNumber: String? = null,
-    val nationalIdUrl: String? = null,
-    val payoutAccountName: String? = null
 )

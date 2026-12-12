@@ -20,11 +20,6 @@ object ValidationMapper {
         return null
     }
 
-    fun getVendorLicenseErrorMessage(uriString: String?): String? {
-        if (uriString.isNullOrBlank()) return "Please upload your vendor license."
-        return null
-    }
-
     fun getGenericRequiredFieldError(fieldName: String): String {
         return "Please provide your $fieldName."
     }

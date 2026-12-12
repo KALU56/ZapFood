@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
 sealed class VendorRegistrationState {
     object Idle : VendorRegistrationState()
@@ -26,6 +25,7 @@ class VendorRegistrationViewModel(
 
     // Form State
     var businessName = MutableStateFlow("")
+    var businessAddress = MutableStateFlow("")
     // Hybrid: Multiple types
     var businessTypes = MutableStateFlow(listOf(VendorType.RESTAURANT))
     var description = MutableStateFlow("")
@@ -36,14 +36,10 @@ class VendorRegistrationViewModel(
     // Service Tags
     var serviceTags = MutableStateFlow(listOf<ServiceTag>())
     
-    // Legal/Verification
-    var taxId = MutableStateFlow("")
-    var bankInfo = MutableStateFlow("")
-    var mobileMoney = MutableStateFlow("")
+    // Payment account details
+    var payAccountType = MutableStateFlow("Telebirr")
+    var payAccountNumber = MutableStateFlow("")
     var payoutAccountName = MutableStateFlow("")
-    var licenseUri = MutableStateFlow<android.net.Uri?>(null)
-    var sanitationUri = MutableStateFlow<android.net.Uri?>(null)
-    var nationalIdUri = MutableStateFlow<android.net.Uri?>(null)
 
     fun toggleBusinessType(type: VendorType) {
         val current = businessTypes.value.toMutableList()
@@ -65,55 +61,45 @@ class VendorRegistrationViewModel(
         serviceTags.value = current
     }
 
-    private suspend fun uploadFile(userId: String, docType: String, uri: android.net.Uri): String? {
-        return try {
-            val ref = com.google.firebase.storage.FirebaseStorage.getInstance().reference
-                .child("vendors/$userId/verification/$docType.jpg")
-            val metadata = com.google.firebase.storage.StorageMetadata.Builder()
-                .setContentType("image/jpeg")
-                .build()
-            ref.putFile(uri, metadata).await()
-            ref.downloadUrl.await().toString()
-        } catch (e: Exception) {
-            android.util.Log.e("VendorRegistrationViewModel", "Failed to upload $docType: ${e.message}")
-            null
-        }
-    }
-
     fun register(userId: String) {
-        if (businessName.value.isBlank() || phoneNumber.value.isBlank()) {
-            _uiState.value = VendorRegistrationState.Error("Please fill in required fields")
+        val trimmedName = businessName.value.trim()
+        val trimmedLocation = businessAddress.value.trim()
+        val trimmedPhone = phoneNumber.value.trim()
+        val trimmedAccountType = payAccountType.value.trim()
+        val trimmedAccountNumber = payAccountNumber.value.trim()
+        val trimmedAccountName = payoutAccountName.value.trim()
+
+        if (trimmedName.isBlank() ||
+            trimmedLocation.isBlank() ||
+            trimmedPhone.isBlank() ||
+            trimmedAccountType.isBlank() ||
+            trimmedAccountNumber.isBlank() ||
+            trimmedAccountName.isBlank()
+        ) {
+            _uiState.value = VendorRegistrationState.Error(
+                "Please fill in shop name, location, phone, payment account type, account number, and account name."
+            )
             return
         }
 
         viewModelScope.launch {
             _uiState.value = VendorRegistrationState.Loading
-            
-            // Upload documents to Firebase Storage
-            val licenseUrl = licenseUri.value?.let { uploadFile(userId, "business_license", it) }
-            val sanitationUrl = sanitationUri.value?.let { uploadFile(userId, "sanitation_certificate", it) }
-            val nationalIdUrl = nationalIdUri.value?.let { uploadFile(userId, "national_id", it) }
 
             val vendor = Vendor(
                 id = userId,
                 userId = userId,
-                businessName = businessName.value,
+                businessName = trimmedName,
+                businessAddress = trimmedLocation,
                 businessTypes = businessTypes.value,
-                description = description.value,
-                phoneNumber = phoneNumber.value,
+                description = description.value.trim(),
+                phoneNumber = trimmedPhone,
+                payAccountType = trimmedAccountType,
+                payAccountNumber = trimmedAccountNumber,
+                payAccountName = trimmedAccountName,
                 deliveryRadiusKm = deliveryRadius.value,
                 cuisineTypes = cuisineTypes.value,
                 serviceTags = serviceTags.value,
-                profileCompleted = true,
-                verificationInfo = VendorVerificationInfo(
-                    taxId = taxId.value,
-                    bankAccountInfo = bankInfo.value,
-                    mobileMoneyNumber = mobileMoney.value,
-                    payoutAccountName = payoutAccountName.value.ifBlank { businessName.value },
-                    businessLicenseUrl = licenseUrl,
-                    sanitationCertificateUrl = sanitationUrl,
-                    nationalIdUrl = nationalIdUrl
-                )
+                profileCompleted = true
             )
 
             val success = vendorRepository.registerVendor(vendor)

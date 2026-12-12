@@ -22,20 +22,14 @@ export interface User {
 
 export type VendorStatus = "pending" | "approved" | "suspended" | "rejected";
 
-export interface VendorVerificationInfo {
-  businessLicenseUrl?: string;
-  taxId?: string;
-  sanitationCertificateUrl?: string;
-  bankAccountInfo?: string;
-  mobileMoneyNumber?: string;
-  nationalIdUrl?: string;
-  payoutAccountName?: string;
-}
-
 export interface Vendor {
   id: string;
   userId: string;
   businessName: string;
+  businessAddress?: string;
+  payAccountType?: string;
+  payAccountNumber?: string;
+  payAccountName?: string;
   status: VendorStatus;
   businessTypes?: string[];
   description?: string;
@@ -53,7 +47,6 @@ export interface Vendor {
   profileCompleted: boolean;
   isActive: boolean;
   createdAt: number;
-  verificationInfo?: VendorVerificationInfo | null;
   latitude?: number | null;
   longitude?: number | null;
 }
@@ -103,7 +96,6 @@ export interface Order {
   deliveryArea?: string;
   tableNote?: string;
   paymentRef?: string | null;
-  receiptUrl?: string | null;
   paymentStatus: PaymentStatus;
   paymentType: PaymentType;
   status: OrderStatus;

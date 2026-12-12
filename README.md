@@ -1,8 +1,8 @@
 # ZapFood Admin Web
 
-Standalone Next.js (App Router + TypeScript) administration console for ZapFood, connected directly to the shared Firebase Auth and Cloud Firestore project (`zapfood-3e913`).
+Standalone Next.js (App Router + TypeScript) administration console for ZapFood, connected directly to Firebase Auth and Cloud Firestore on the free Spark plan (no Cloud Storage).
 
-- **Live Deployment**: [https://admin-web-six-gilt.vercel.app](https://admin-web-six-gilt.vercel.app)
+- **Setup & Deployment**: See [docs/DEPLOY.md](docs/DEPLOY.md) and [admin-web/README.md](admin-web/README.md)
  
  
 # 🍽️ ZapFood — A Real-Time Food Discovery and Flexible Ordering Platform for the Ethiopian Market
@@ -138,20 +138,13 @@ Benefits:
 
 ---
 
-### 💳 Secure Payment Processing
+### 💳 Payments & Spark Plan Architecture
 
-Integrated with Chapa for secure Ethiopian payment processing.
+ZapFood runs on the free **Firebase Spark plan** (Firebase Authentication + Cloud Firestore, without Cloud Storage or paid server triggers):
 
-Features:
-
-* Mobile money support
-* Digital checkout
-* Transaction verification
-* Deep-link payment callbacks
-
-```text
-zapfood://payment/return
-```
+* **Cash or Transfer**: Customers pay with Cash or Transfer using the transfer reference number only (no receipt image uploads).
+* **Meal Photos**: Vendors pick a meal photo that is resized to at most 480 px on the long side, compressed as JPEG, and stored as base64 in the meal document's `imageData` field (under 150 KB), with optional `imageUrl` support and a local placeholder fallback.
+* **Customer Notifications**: While the Android app is running, it listens to the customer's own Firestore orders and displays local notifications when an order changes status.
 
 ---
 
@@ -225,10 +218,9 @@ Administrators gain visibility into:
 
 Structured onboarding review system:
 
-* Vendor applications
-* Verification status
-* Approval workflows
-* Restaurant compliance checks
+* Vendors submit shop name, location, phone, and payout account details (no document uploads)
+* Admins verify vendors in person and approve, reject, or suspend stores from the admin website
+* Real-time status updates unlock vendor menu and order tools in the Android app
 
 ---
 
@@ -290,9 +282,7 @@ Data Layer
 | ------------------------ | ---------------------- |
 | Firebase Auth            | Authentication         |
 | Firestore                | Realtime Database      |
-| FastAPI                  | Payment & API Services |
-| Chapa                    | Payment Gateway        |
-| Firebase Cloud Messaging | Notifications          |
+| Next.js Admin Web        | Vendor & Order Console |
 
 ---
 
@@ -393,9 +383,9 @@ git clone <repository-url>
 ```
 
 1. Open in Android Studio
-2. Add `google-services.json`
-3. Enable Firebase Authentication
-4. Enable Firestore
+2. Add `app/google-services.json` (see [docs/DEPLOY.md](docs/DEPLOY.md))
+3. Enable Firebase Authentication (Email/Password) and Cloud Firestore (Spark plan, no Cloud Storage required)
+4. Deploy `firestore.rules` and `firestore.indexes.json`
 5. Run on Android API 24+
 
 ---

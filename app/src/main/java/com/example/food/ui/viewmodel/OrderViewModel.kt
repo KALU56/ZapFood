@@ -7,6 +7,7 @@ import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
 import com.example.food.data.model.User
 import com.example.food.domain.usecase.OrderUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,16 +23,38 @@ class OrderViewModel(
     private val _vendorOrders = MutableStateFlow<Resource<List<Order>>>(Resource.Loading())
     val vendorOrders: StateFlow<Resource<List<Order>>> = _vendorOrders.asStateFlow()
 
+    private var userOrdersJob: Job? = null
+    private var observedCustomerId: String? = null
+    private var vendorOrdersJob: Job? = null
+    private var observedVendorId: String? = null
+
     fun fetchUserOrders(userId: String) {
-        viewModelScope.launch {
+        if (userId.isBlank()) return
+        if (observedCustomerId == userId && userOrdersJob?.isActive == true) return
+        observedCustomerId = userId
+        _userOrders.value = Resource.Loading()
+        userOrdersJob?.cancel()
+        userOrdersJob = viewModelScope.launch {
             orderUseCase.getMyOrders(userId).collect {
                 _userOrders.value = it
             }
         }
     }
 
+    fun clearUserOrders() {
+        observedCustomerId = null
+        userOrdersJob?.cancel()
+        userOrdersJob = null
+        _userOrders.value = Resource.Loading()
+    }
+
     fun fetchVendorOrders(vendorId: String) {
-        viewModelScope.launch {
+        if (vendorId.isBlank()) return
+        if (observedVendorId == vendorId && vendorOrdersJob?.isActive == true) return
+        observedVendorId = vendorId
+        _vendorOrders.value = Resource.Loading()
+        vendorOrdersJob?.cancel()
+        vendorOrdersJob = viewModelScope.launch {
             orderUseCase.getIncomingOrders(vendorId).collect {
                 _vendorOrders.value = it
             }

@@ -19,6 +19,7 @@ data class CheckoutUiState(
     val deliveryInfo: DeliveryDetails = DeliveryDetails(),
     val dineInInfo: DineInDetails = DineInDetails(),
     val paymentType: PaymentType = PaymentType.CASH,
+    val paymentRef: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
     val placedOrder: Order? = null,
@@ -62,7 +63,11 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
     }
 
     fun setPaymentMethod(type: PaymentType) {
-        _uiState.value = _uiState.value.copy(paymentType = type)
+        _uiState.value = _uiState.value.copy(paymentType = type, error = null)
+    }
+
+    fun setPaymentRef(reference: String) {
+        _uiState.value = _uiState.value.copy(paymentRef = reference, error = null)
     }
 
     fun setPlacingOrder(placing: Boolean) {
@@ -93,6 +98,12 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
                 deliveryArea = state.deliveryInfo.city,
                 tableNote = state.dineInInfo.tableNumber,
                 paymentType = state.paymentType,
+                paymentRef = if (state.paymentType == PaymentType.TRANSFER) state.paymentRef.trim() else null,
+                paymentStatus = if (state.paymentType == PaymentType.TRANSFER) {
+                    PaymentStatus.PENDING_CHECK
+                } else {
+                    PaymentStatus.NOT_REQUIRED
+                },
                 deliveryFee = com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType),
                 total = order.foodTotal + com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType)
             )

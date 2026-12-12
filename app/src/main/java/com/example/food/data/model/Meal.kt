@@ -10,6 +10,7 @@ data class Meal(
     val description: String = "",
     val category: String = "General",
     val imageUrl: String = "",
+    val imageData: String = "",
     val price: Double = 0.0,
     @get:com.google.firebase.firestore.PropertyName("available")
     val isAvailable: Boolean = true,

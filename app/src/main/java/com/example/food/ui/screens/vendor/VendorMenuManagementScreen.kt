@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.vendor
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,17 +13,22 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.food.core.util.MealImageEncoder
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Meal
 import com.example.food.data.model.MealFilters
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.MealViewModel
 import com.example.food.ui.viewmodel.UserViewModel
@@ -30,7 +38,9 @@ import com.example.food.data.model.EthiopianFoodCategory
 import com.example.food.data.model.OilLevel
 import com.example.food.data.model.SpiceLevel
 import com.example.food.data.model.ProteinLevel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun VendorMenuManagementScreen(
@@ -127,12 +137,14 @@ fun VendorMenuManagementScreen(
                 showAddDialog = false
                 mealToEdit = null
             },
-            onConfirm = { name, price, category, foodType, dietType, fasting, vegan, spice, protein, mealTime, tags, ingredients, mealRegion ->
+            onConfirm = { name, price, imageData, imageUrl, category, foodType, dietType, fasting, vegan, spice, protein, mealTime, tags, ingredients, mealRegion ->
                 user?.let { vendor ->
                     if (mealToEdit != null) {
                         val updatedMeal = mealToEdit!!.copy(
                             name = name,
                             price = price,
+                            imageData = imageData,
+                            imageUrl = imageUrl,
                             category = category.name,
                             foodType = foodType,
                             dietType = dietType,
@@ -160,7 +172,8 @@ fun VendorMenuManagementScreen(
                             category = category.name,
                             vendorId = vendor.userId,
                             businessName = "", // Will be set by UseCase
-                            imageUrl = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop",
+                            imageData = imageData,
+                            imageUrl = imageUrl,
                             foodType = foodType,
                             dietType = dietType,
                             fastingFriendly = fasting,
@@ -220,10 +233,38 @@ fun VendorMenuManagementScreen(
 fun MealFormDialog(
     initialMeal: Meal?,
     onDismiss: () -> Unit,
-    onConfirm: (String, Double, EthiopianFoodCategory, com.example.food.data.model.FoodType, com.example.food.data.model.DietType, Boolean, Boolean, SpiceLevel, ProteinLevel, MealTime, String, List<String>, String) -> Unit
+    onConfirm: (String, Double, String, String, EthiopianFoodCategory, com.example.food.data.model.FoodType, com.example.food.data.model.DietType, Boolean, Boolean, SpiceLevel, ProteinLevel, MealTime, String, List<String>, String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(initialMeal?.name ?: "") }
     var price by remember { mutableStateOf(initialMeal?.price?.toString() ?: "") }
+    var imageData by remember { mutableStateOf(initialMeal?.imageData ?: "") }
+    var imageUrl by remember { mutableStateOf(initialMeal?.imageUrl ?: "") }
+    var isEncodingImage by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf<String?>(null) }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            isEncodingImage = true
+            imageError = null
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        MealImageEncoder.encodeFromUri(context.contentResolver, uri)
+                    }
+                }
+                result.onSuccess { encoded ->
+                    imageData = encoded
+                }.onFailure { err ->
+                    imageError = err.localizedMessage ?: "Failed to process image"
+                }
+                isEncodingImage = false
+            }
+        }
+    }
     
     var category by remember { 
         mutableStateOf(
@@ -275,6 +316,64 @@ fun MealFormDialog(
                         onValueChange = { price = it },
                         label = { Text("Price (in ETB)") },
                         modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = Color.Gray,
+                            focusedBorderColor = Color(0xFFF16B24)
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Meal Photo", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MealImage(
+                        imageData = imageData,
+                        imageUrl = imageUrl,
+                        contentDescription = name.ifBlank { "Meal photo preview" },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { imagePickerLauncher.launch("image/*") },
+                            enabled = !isEncodingImage,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = when {
+                                    isEncodingImage -> "Processing..."
+                                    imageData.isNotBlank() -> "Change Photo"
+                                    else -> "Pick Photo"
+                                },
+                                color = Color.White
+                            )
+                        }
+                        if (imageData.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = { imageData = "" },
+                                enabled = !isEncodingImage
+                            ) {
+                                Text("Remove", color = Color.LightGray)
+                            }
+                        }
+                    }
+                    imageError?.let { err ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(err, color = Color.Red, fontSize = 12.sp)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = imageUrl,
+                        onValueChange = { imageUrl = it },
+                        label = { Text("Image URL (Optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedBorderColor = Color.Gray,
                             focusedBorderColor = Color(0xFFF16B24)
@@ -404,9 +503,26 @@ fun MealFormDialog(
         },
         confirmButton = {
             TextButton(
+                enabled = !isEncodingImage,
                 onClick = {
                     val priceVal = price.toDoubleOrNull() ?: 0.0
-                    onConfirm(name, priceVal, category, foodType, dietType, fastingFriendly, veganFriendly, spiceLevel, proteinLevel, mealTime, tags, ingredients, mealRegion)
+                    onConfirm(
+                        name,
+                        priceVal,
+                        imageData,
+                        imageUrl.trim(),
+                        category,
+                        foodType,
+                        dietType,
+                        fastingFriendly,
+                        veganFriendly,
+                        spiceLevel,
+                        proteinLevel,
+                        mealTime,
+                        tags,
+                        ingredients,
+                        mealRegion
+                    )
                 }
             ) {
                 Text(if (initialMeal == null) "Add" else "Save", color = Color(0xFFF16B24))
@@ -438,6 +554,15 @@ fun VendorMealItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            MealImage(
+                imageData = meal.imageData,
+                imageUrl = meal.imageUrl,
+                contentDescription = meal.name,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+            )
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = meal.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
                 Text(text = meal.category, fontSize = 12.sp, color = Color(0xFFF16B24))

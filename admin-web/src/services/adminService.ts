@@ -18,7 +18,6 @@ import type {
   Vendor,
   VendorApplication,
   VendorStatus,
-  VendorVerificationInfo,
 } from "@/types/admin";
 
 function mapUser(id: string, value: Record<string, unknown>): User {
@@ -47,34 +46,6 @@ function mapUser(id: string, value: Record<string, unknown>): User {
   };
 }
 
-function mapVendorVerificationInfo(value: unknown): VendorVerificationInfo | null {
-  if (typeof value !== "object" || value === null) return null;
-  const raw = value as Record<string, unknown>;
-  return {
-    businessLicenseUrl:
-      typeof raw.businessLicenseUrl === "string"
-        ? raw.businessLicenseUrl
-        : undefined,
-    taxId: typeof raw.taxId === "string" ? raw.taxId : undefined,
-    sanitationCertificateUrl:
-      typeof raw.sanitationCertificateUrl === "string"
-        ? raw.sanitationCertificateUrl
-        : undefined,
-    bankAccountInfo:
-      typeof raw.bankAccountInfo === "string" ? raw.bankAccountInfo : undefined,
-    mobileMoneyNumber:
-      typeof raw.mobileMoneyNumber === "string"
-        ? raw.mobileMoneyNumber
-        : undefined,
-    nationalIdUrl:
-      typeof raw.nationalIdUrl === "string" ? raw.nationalIdUrl : undefined,
-    payoutAccountName:
-      typeof raw.payoutAccountName === "string"
-        ? raw.payoutAccountName
-        : undefined,
-  };
-}
-
 function mapVendor(id: string, value: Record<string, unknown>): Vendor {
   const status: VendorStatus =
     value.status === "approved" ||
@@ -89,6 +60,14 @@ function mapVendor(id: string, value: Record<string, unknown>): Vendor {
     userId: typeof value.userId === "string" ? value.userId : id,
     businessName:
       typeof value.businessName === "string" ? value.businessName : "",
+    businessAddress:
+      typeof value.businessAddress === "string" ? value.businessAddress : "",
+    payAccountType:
+      typeof value.payAccountType === "string" ? value.payAccountType : "",
+    payAccountNumber:
+      typeof value.payAccountNumber === "string" ? value.payAccountNumber : "",
+    payAccountName:
+      typeof value.payAccountName === "string" ? value.payAccountName : "",
     status,
     businessTypes: Array.isArray(value.businessTypes)
       ? value.businessTypes.filter((item): item is string => typeof item === "string")
@@ -114,7 +93,6 @@ function mapVendor(id: string, value: Record<string, unknown>): Vendor {
     profileCompleted: value.profileCompleted === true,
     isActive: value.isActive !== false,
     createdAt: typeof value.createdAt === "number" ? value.createdAt : 0,
-    verificationInfo: mapVendorVerificationInfo(value.verificationInfo),
     latitude: typeof value.latitude === "number" ? value.latitude : null,
     longitude: typeof value.longitude === "number" ? value.longitude : null,
   };

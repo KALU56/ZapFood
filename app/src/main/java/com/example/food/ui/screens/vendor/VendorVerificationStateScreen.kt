@@ -35,7 +35,7 @@ fun VendorVerificationStateScreen(
                 VendorUIState.PendingReview -> Quad(
                     Icons.Default.HourglassEmpty,
                     "Application Received",
-                    "We have received your business profile. Our team is currently reviewing your documents. This usually takes 24-48 hours.",
+                    "We have received your business profile. An admin will verify your shop in person before approving your account.",
                     MaterialTheme.colorScheme.primary
                 )
                 VendorUIState.Verifying -> Quad(

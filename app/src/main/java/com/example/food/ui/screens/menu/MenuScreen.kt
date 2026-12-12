@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
@@ -39,9 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Meal
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.MealViewModel
@@ -177,22 +176,15 @@ private fun MealGroups(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (meal.imageUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = meal.imageUrl,
-                                    contentDescription = meal.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(72.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Restaurant,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(72.dp)
-                                )
-                            }
+                            MealImage(
+                                imageData = meal.imageData,
+                                imageUrl = meal.imageUrl,
+                                contentDescription = meal.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(meal.name, fontWeight = FontWeight.SemiBold)

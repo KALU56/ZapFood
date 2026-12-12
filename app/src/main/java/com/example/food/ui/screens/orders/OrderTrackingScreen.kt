@@ -45,39 +45,7 @@ fun OrderTrackingScreen(
         viewModel.observeOrder(orderId)
     }
 
-    // LEVEL 2 TEST — Real local notification trigger
     val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(timelineResource) {
-        val resource = timelineResource
-        if (resource is Resource.Success) {
-            val timeline = resource.data
-            if (timeline != null) {
-                when (timeline.currentStatus) {
-                    com.example.food.data.model.OrderStatus.ACCEPTED -> {
-                        user?.userId?.let { uid ->
-                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
-                                context,
-                                uid,
-                                "Order Accepted ✓",
-                                "Your order is being prepared!"
-                            )
-                        }
-                    }
-                    com.example.food.data.model.OrderStatus.PREPARING -> {
-                        user?.userId?.let { uid ->
-                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
-                                context,
-                                uid,
-                                "Preparing Your Meal 🍳",
-                                "The chef has started cooking your order."
-                            )
-                        }
-                    }
-                    else -> {}
-                }
-            }
-        }
-    }
 
     Scaffold(
         containerColor = Color(0xFF0F0F0F),

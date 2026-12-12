@@ -121,6 +121,33 @@ fun AppNavigation(
         MainActivity.clearNotificationRoute()
     }
 
+    // Listen to the customer's own orders while running and show a local notification on status changes.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val orderStatusDetector = androidx.compose.runtime.remember(user?.userId, user?.role) {
+        com.example.food.domain.manager.OrderStatusChangeDetector()
+    }
+    LaunchedEffect(user?.userId, user?.role) {
+        val loadedUser = user
+        if (loadedUser != null && loadedUser.role == com.example.food.data.model.UserRole.CUSTOMER) {
+            orderViewModel.fetchUserOrders(loadedUser.userId)
+            orderViewModel.userOrders.collect { resource ->
+                if (resource is com.example.food.core.util.Resource.Success) {
+                    val changedOrders = orderStatusDetector.onOrdersSnapshot(resource.data.orEmpty())
+                    changedOrders.forEach { order ->
+                        com.example.food.core.util.LocalNotificationHelper.showOrderStatusNotification(
+                            context = appContext,
+                            userId = loadedUser.userId,
+                            order = order
+                        )
+                    }
+                }
+            }
+        } else {
+            orderStatusDetector.reset()
+            orderViewModel.clearUserOrders()
+        }
+    }
+
     // Redirect signed-in users to their role-specific entry point after profile loading.
     LaunchedEffect(user, currentRoute) {
         val loadedUser = user ?: return@LaunchedEffect

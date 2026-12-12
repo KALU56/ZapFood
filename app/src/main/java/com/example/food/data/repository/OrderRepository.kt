@@ -40,6 +40,19 @@ class OrderRepository {
                     "Delivery requires a customer phone number and exact delivery place."
                 }
             }
+            if (order.paymentType == PaymentType.TRANSFER) {
+                val ref = order.paymentRef?.trim().orEmpty()
+                require(ref.isNotEmpty() && !ref.contains("/")) {
+                    "Transfer orders require a valid payment reference number."
+                }
+                require(order.paymentStatus == PaymentStatus.PENDING_CHECK) {
+                    "Transfer orders must start with PENDING_CHECK payment status."
+                }
+            } else {
+                require(order.paymentStatus == PaymentStatus.NOT_REQUIRED) {
+                    "Cash orders must use NOT_REQUIRED payment status."
+                }
+            }
 
             val batch = firestore.batch()
             val orderRef = ordersCollection.document(order.orderId)

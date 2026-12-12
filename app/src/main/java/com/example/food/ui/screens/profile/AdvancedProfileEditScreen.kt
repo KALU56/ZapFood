@@ -1,14 +1,10 @@
 package com.example.food.ui.screens.profile
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -37,7 +33,6 @@ fun AdvancedProfileEditScreen(
     userViewModel: UserViewModel
 ) {
     val user by userViewModel.user.collectAsState()
-    val uploadProgress by userViewModel.uploadProgress.collectAsState()
     val errorMessage by userViewModel.errorMessage.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -53,13 +48,6 @@ fun AdvancedProfileEditScreen(
             snackbarHostState.showSnackbar(it)
             userViewModel.clearError()
         }
-    }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { userViewModel.uploadProfilePicture(it, context.contentResolver) }
     }
 
     Scaffold(
@@ -80,52 +68,13 @@ fun AdvancedProfileEditScreen(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clickable { imagePickerLauncher.launch("image/*") }
-                ) {
-                    ProfileImage(
-                        photoUrl = user?.photoUrl,
-                        displayName = user?.displayName,
-                        modifier = Modifier.fillMaxSize(),
-                        borderWidth = 2.dp,
-                        borderColor = Color(0xFFF16B24)
-                    )
-                    
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFF16B24))
-                            .align(Alignment.BottomEnd)
-                            .padding(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Image",
-                            modifier = Modifier.fillMaxSize(),
-                            tint = Color.White
-                        )
-                    }
-
-                    if (uploadProgress != null) {
-                        if (uploadProgress == 0) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.fillMaxSize(),
-                                color = Color(0xFFF16B24),
-                                strokeWidth = 4.dp
-                            )
-                        } else {
-                            CircularProgressIndicator(
-                                progress = uploadProgress!! / 100f,
-                                modifier = Modifier.fillMaxSize(),
-                                color = Color(0xFFF16B24),
-                                strokeWidth = 4.dp
-                            )
-                        }
-                    }
-                }
+                ProfileImage(
+                    photoUrl = user?.photoUrl,
+                    displayName = user?.displayName,
+                    modifier = Modifier.size(120.dp),
+                    borderWidth = 2.dp,
+                    borderColor = Color(0xFFF16B24)
+                )
 
                 Spacer(modifier = Modifier.height(32.dp))
 

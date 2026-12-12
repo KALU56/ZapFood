@@ -98,7 +98,13 @@ fun CheckoutScreen(
                         type = uiState.orderType,
                         deliveryArea = uiState.deliveryInfo.city,
                         tableNote = uiState.dineInInfo.tableNumber,
-                        paymentType = uiState.paymentType
+                        paymentType = uiState.paymentType,
+                        paymentRef = if (uiState.paymentType == PaymentType.TRANSFER) uiState.paymentRef.trim() else null,
+                        paymentStatus = if (uiState.paymentType == PaymentType.TRANSFER) {
+                            PaymentStatus.PENDING_CHECK
+                        } else {
+                            PaymentStatus.NOT_REQUIRED
+                        }
                     )
 
                     android.util.Log.d("CHECKOUT", "Order created with vendorId: ${baseOrder.vendorId}")
@@ -156,7 +162,15 @@ fun CheckoutScreen(
                 }
             }
 
-            item { PaymentMethodSection() }
+            item {
+                PaymentMethodSection(
+                    selectedPaymentType = uiState.paymentType,
+                    paymentRef = uiState.paymentRef,
+                    vendor = uiState.vendor,
+                    onPaymentTypeSelected = checkoutViewModel::setPaymentMethod,
+                    onPaymentRefChanged = checkoutViewModel::setPaymentRef
+                )
+            }
 
             item { OrderSummarySection(cartState, deliveryFee, packagingFee, total) }
             
@@ -257,18 +271,65 @@ fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
 }
 
 @Composable
-fun PaymentMethodSection() {
+fun PaymentMethodSection(
+    selectedPaymentType: PaymentType,
+    paymentRef: String,
+    vendor: Vendor?,
+    onPaymentTypeSelected: (PaymentType) -> Unit,
+    onPaymentRefChanged: (String) -> Unit
+) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
-        ) {
-            Text(
-                text = "Cash",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilterChip(
+                selected = selectedPaymentType == PaymentType.CASH,
+                onClick = { onPaymentTypeSelected(PaymentType.CASH) },
+                label = { Text("Cash") }
+            )
+            FilterChip(
+                selected = selectedPaymentType == PaymentType.TRANSFER,
+                onClick = { onPaymentTypeSelected(PaymentType.TRANSFER) },
+                label = { Text("Transfer") }
+            )
+        }
+        if (selectedPaymentType == PaymentType.TRANSFER) {
+            Spacer(modifier = Modifier.height(12.dp))
+            val accountType = vendor?.payAccountType?.takeIf { it.isNotBlank() } ?: "Account"
+            val accountNumber = vendor?.payAccountNumber?.takeIf { it.isNotBlank() }
+            val accountName = vendor?.payAccountName?.takeIf { it.isNotBlank() }
+            if (accountNumber != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Transfer to $accountType",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(text = accountNumber, style = MaterialTheme.typography.bodyMedium)
+                        if (accountName != null) {
+                            Text(
+                                text = "Account name: $accountName",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+            OutlinedTextField(
+                value = paymentRef,
+                onValueChange = onPaymentRefChanged,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Transfer Reference Number") },
+                placeholder = { Text("Enter your transaction reference") },
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true
             )
         }
     }

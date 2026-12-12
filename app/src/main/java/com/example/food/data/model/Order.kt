@@ -72,7 +72,6 @@ data class Order(
     val tableNote: String = "",
     val paymentType: PaymentType = PaymentType.CASH,
     val paymentRef: String? = null,
-    val receiptUrl: String? = null,
     val paymentStatus: PaymentStatus = PaymentStatus.NOT_REQUIRED,
     val status: OrderStatus = OrderStatus.PLACED,
     val delivererId: String = "",

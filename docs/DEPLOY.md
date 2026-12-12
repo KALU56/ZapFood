@@ -22,13 +22,13 @@ in step 8.
 2. Select **Get started → Sign-in method**.
 3. Enable **Email/Password** and save.
 
-## 3. Create Firestore and Storage
+## 3. Create Firestore
+
+ZapFood runs on the free Firebase Spark plan without Cloud Storage.
 
 1. Open **Build → Firestore Database**, choose **Create database**, select
    **Production mode**, and choose the `nam5` location.
-2. Open **Build → Storage** and choose **Get started**. Create the default
-   Storage bucket in the location offered for the project.
-3. Do not add broad temporary allow rules. The rules in this repository are
+2. Do not add broad temporary allow rules. The rules in this repository are
    deployed in step 8.
 
 ## 4. Register the Android app
@@ -55,7 +55,6 @@ in step 8.
    NEXT_PUBLIC_FIREBASE_API_KEY=
    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
    NEXT_PUBLIC_FIREBASE_PROJECT_ID=
-   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
    NEXT_PUBLIC_FIREBASE_APP_ID=
    ```
@@ -93,12 +92,12 @@ firebase use
 
 The root `.firebaserc` is only a template until its project ID is replaced.
 
-## 8. Deploy Firestore rules, indexes, and Storage rules
+## 8. Deploy Firestore rules and indexes
 
 Review the selected project ID one last time, then run:
 
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes,storage
+firebase deploy --only firestore:rules,firestore:indexes
 ```
 
 This command does not deploy Hosting or any application code.
@@ -117,9 +116,10 @@ This command does not deploy Hosting or any application code.
 ## 10. Create and approve the first vendor
 
 1. In the Android app, sign up or sign in with a vendor account and complete
-   the vendor registration form. It creates a vendor profile with status
-   `pending`.
-2. Sign in to the admin website and open **Vendors**.
+   the vendor registration form (shop name, location, phone, and payout account
+   details). It creates a vendor profile with status `pending`.
+2. Verify the vendor in person, then sign in to the admin website and open
+   **Vendors**.
 3. Review the application and choose **Approve**. The vendor can then manage
    available meals in the Android app.
 

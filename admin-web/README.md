@@ -2,6 +2,11 @@
 
 The admin website is a Next.js console for managing ZapFood vendors, orders, and student deliverers. It uses Firebase Authentication and Cloud Firestore directly.
 
+ZapFood is configured for the free Firebase Spark plan and does not use Cloud
+Storage. Vendor applications contain text details only; an admin verifies the
+shop in person. Transfer orders use a transaction reference number and do not
+include receipt uploads.
+
 ## Create the first admin
 
 1. Create or choose the admin's Firebase Authentication account and copy its UID.

@@ -31,6 +31,7 @@ import coil.compose.AsyncImage
 import com.example.food.data.model.Meal
 import com.example.food.data.model.Vendor
 import com.example.food.data.model.VendorType
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.viewmodel.SearchMode
 import com.example.food.ui.viewmodel.SearchViewModel
 
@@ -328,9 +329,10 @@ fun FoodSearchResultCard(meal: Meal, onClick: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
-            AsyncImage(
-                model = meal.imageUrl,
-                contentDescription = null,
+            MealImage(
+                imageData = meal.imageData,
+                imageUrl = meal.imageUrl,
+                contentDescription = meal.name,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp),

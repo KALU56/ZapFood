@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.food.ui.components.MealImage
+import com.example.food.ui.components.ProfileImage
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.MealViewModel
 import com.example.food.R
@@ -168,9 +170,10 @@ fun PopularMealCard(meal: Meal, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceVariant)
     ) {
         Column {
-            AsyncImage(
-                model = meal.imageUrl,
-                contentDescription = null,
+            MealImage(
+                imageData = meal.imageData,
+                imageUrl = meal.imageUrl,
+                contentDescription = meal.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -261,13 +264,10 @@ fun HomeHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = userPhotoUrl ?: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&auto=format&fit=crop",
-                contentDescription = "Profile",
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
+            ProfileImage(
+                photoUrl = userPhotoUrl,
+                displayName = userName,
+                modifier = Modifier.size(50.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {

@@ -14,9 +14,6 @@ class UserViewModel(
     private val profileRepository: com.example.food.data.repository.UserProfileRepository = com.example.food.data.repository.UserProfileRepository()
 ) : ViewModel() {
 
-    private val _uploadProgress = MutableStateFlow<Int?>(null)
-    val uploadProgress: StateFlow<Int?> = _uploadProgress.asStateFlow()
-
     private val _user = MutableStateFlow<User?>(null)
     val user: StateFlow<User?> = _user.asStateFlow()
 
@@ -69,34 +66,6 @@ class UserViewModel(
                 _errorMessage.value = null
             } catch (e: Exception) {
                 _errorMessage.value = "Failed to update profile: ${e.localizedMessage}"
-            }
-        }
-    }
-
-    fun uploadProfilePicture(uri: android.net.Uri, contentResolver: android.content.ContentResolver) {
-        val userId = _user.value?.userId ?: return
-        viewModelScope.launch {
-            try {
-                profileRepository.uploadProfilePicture(userId, uri, contentResolver).collect { status ->
-                    when (status) {
-                        is com.example.food.data.repository.UploadStatus.Progress -> {
-                            _uploadProgress.value = status.percentage
-                        }
-                        is com.example.food.data.repository.UploadStatus.Success -> {
-                            _uploadProgress.value = null
-                            profileRepository.updatePhotoUrl(userId, status.downloadUrl)
-                            _user.value = _user.value?.copy(photoUrl = status.downloadUrl)
-                            _errorMessage.value = null
-                        }
-                        is com.example.food.data.repository.UploadStatus.Error -> {
-                            _uploadProgress.value = null
-                            _errorMessage.value = status.message
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                _uploadProgress.value = null
-                _errorMessage.value = "Upload failed: ${e.localizedMessage}"
             }
         }
     }

@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.food.data.model.Meal
 import com.example.food.data.model.Vendor
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.viewmodel.VendorStorefrontViewModel
 import java.util.Locale
 
@@ -495,9 +496,10 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
     ) {
         Column {
             Box(modifier = Modifier.height(140.dp)) {
-                AsyncImage(
-                    model = meal.imageUrl,
-                    contentDescription = null,
+                MealImage(
+                    imageData = meal.imageData,
+                    imageUrl = meal.imageUrl,
+                    contentDescription = meal.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )

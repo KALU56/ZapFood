@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
         // Handle Notification Click
         val type = intent.getStringExtra("notification_type")
         val notificationId = intent.getStringExtra("notification_id")
+        val notificationRoute = intent.getStringExtra("notification_route")
         
         if (type != null) {
             Log.i(TAG, "Notification clicked: type=$type, id=$notificationId")
@@ -98,8 +99,7 @@ class MainActivity : ComponentActivity() {
             // Capture the notification ID if present
             pendingNotificationId = notificationId
             
-            // All notification clicks now lead to the Notifications Screen as requested
-            pendingNotificationRoute = Screen.Notifications.route
+            pendingNotificationRoute = notificationRoute ?: Screen.Notifications.route
         }
 
     }

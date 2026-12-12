@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import {
   MapPin,
-  FileText,
   ExternalLink,
   X,
   Check,
@@ -19,10 +18,6 @@ export default function VendorsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<VendorApplication | null>(null);
-  const [activeDoc, setActiveDoc] = useState<{
-    title: string;
-    url: string;
-  } | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   const load = async () => {
@@ -65,7 +60,7 @@ export default function VendorsPage() {
   return (
     <Layout
       title="Vendor Management"
-      subtitle="Review applications, inspect verification documents, and moderate stores"
+      subtitle="Review applications and moderate stores"
     >
       {error && (
         <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 dark:bg-[#EF4444]/10 border border-red-200 dark:border-[#EF4444]/25 text-xs text-red-700 dark:text-[#FCA5A5]">
@@ -130,10 +125,10 @@ export default function VendorsPage() {
                       </div>
                       <div>
                         <p className="text-zinc-500 dark:text-[#6B7280]">
-                          Tax ID
+                          Location
                         </p>
-                        <p className="text-zinc-800 dark:text-[#E5E7EB] font-mono mt-0.5">
-                          {vendor.verificationInfo?.taxId || "N/A"}
+                        <p className="text-zinc-800 dark:text-[#E5E7EB] mt-0.5 truncate">
+                          {vendor.businessAddress || "—"}
                         </p>
                       </div>
                     </div>
@@ -214,109 +209,63 @@ export default function VendorsPage() {
               </button>
             </div>
 
-            <div className="bg-zinc-50 dark:bg-[#0D0F14] border border-zinc-200 dark:border-[#1E222B] rounded-lg p-4">
-              <p className="text-xs font-medium text-zinc-500 dark:text-[#9CA3AF] mb-2">
-                Geotag Coordinates
-              </p>
-              {(() => {
-                const lat = selected.vendor.latitude ?? 9.03;
-                const lng = selected.vendor.longitude ?? 38.74;
-                return (
-                  <a
-                    href={`https://maps.google.com/?q=${lat},${lng}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-[#F59A08] hover:underline"
-                  >
-                    <MapPin className="h-4 w-4" />
-                    <span className="font-mono">
-                      {lat}, {lng}
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                );
-              })()}
-            </div>
-
-            <div className="bg-zinc-50 dark:bg-[#0D0F14] border border-zinc-200 dark:border-[#1E222B] rounded-lg p-4 space-y-2.5">
-              <p className="text-xs font-medium text-zinc-500 dark:text-[#9CA3AF]">
-                Verification Documents
-              </p>
-              {[
-                {
-                  title: "Business License",
-                  url: selected.vendor.verificationInfo?.businessLicenseUrl,
-                },
-                {
-                  title: "Sanitation Certificate",
-                  url: selected.vendor.verificationInfo
-                    ?.sanitationCertificateUrl,
-                },
-                {
-                  title: "National ID / Passport",
-                  url: selected.vendor.verificationInfo?.nationalIdUrl,
-                },
-              ].map((docItem) => (
-                <div
-                  key={docItem.title}
-                  className="flex items-center justify-between py-2 border-b last:border-0 border-zinc-200 dark:border-[#1E222B]"
-                >
-                  <div className="flex items-center gap-2 text-sm text-zinc-900 dark:text-white">
-                    <FileText className="h-4 w-4 text-zinc-400 dark:text-[#6B7280]" />
-                    <span>{docItem.title}</span>
-                  </div>
-                  {docItem.url ? (
-                    <button
-                      onClick={() =>
-                        setActiveDoc({
-                          title: docItem.title,
-                          url: docItem.url!,
-                        })
-                      }
-                      className="text-xs font-medium text-[#F59A08] hover:underline cursor-pointer"
+            <div className="bg-zinc-50 dark:bg-[#0D0F14] border border-zinc-200 dark:border-[#1E222B] rounded-lg p-4 space-y-3">
+              <div>
+                <p className="text-xs font-medium text-zinc-500 dark:text-[#9CA3AF]">
+                  Shop Location
+                </p>
+                <p className="text-sm text-zinc-900 dark:text-white mt-1">
+                  {selected.vendor.businessAddress || "Not provided"}
+                </p>
+              </div>
+              {selected.vendor.latitude != null &&
+                selected.vendor.longitude != null && (
+                  <div>
+                    <p className="text-xs font-medium text-zinc-500 dark:text-[#9CA3AF] mb-1">
+                      Geotag Coordinates
+                    </p>
+                    <a
+                      href={`https://maps.google.com/?q=${selected.vendor.latitude},${selected.vendor.longitude}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 text-sm text-[#F59A08] hover:underline"
                     >
-                      Preview
-                    </button>
-                  ) : (
-                    <span className="text-xs text-zinc-400 dark:text-[#6B7280]">
-                      Not uploaded
-                    </span>
-                  )}
-                </div>
-              ))}
+                      <MapPin className="h-4 w-4" />
+                      <span className="font-mono">
+                        {selected.vendor.latitude}, {selected.vendor.longitude}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+              <p className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
+                Verification is completed in person by an admin; no documents are uploaded.
+              </p>
             </div>
 
             <div className="bg-zinc-50 dark:bg-[#0D0F14] border border-zinc-200 dark:border-[#1E222B] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <p className="text-zinc-500 dark:text-[#6B7280]">
-                  Payout Account Holder
+                  Payment Account Type
                 </p>
                 <p className="text-zinc-900 dark:text-white mt-0.5">
-                  {selected.vendor.verificationInfo?.payoutAccountName || "N/A"}
+                  {selected.vendor.payAccountType || "N/A"}
                 </p>
               </div>
               <div>
                 <p className="text-zinc-500 dark:text-[#6B7280]">
-                  Bank Account Info
+                  Payment Account Number
                 </p>
                 <p className="text-zinc-900 dark:text-white font-mono mt-0.5">
-                  {selected.vendor.verificationInfo?.bankAccountInfo || "N/A"}
+                  {selected.vendor.payAccountNumber || "N/A"}
                 </p>
               </div>
               <div>
                 <p className="text-zinc-500 dark:text-[#6B7280]">
-                  Mobile Money Number
+                  Account Holder Name
                 </p>
-                <p className="text-zinc-900 dark:text-white font-mono mt-0.5">
-                  {selected.vendor.verificationInfo?.mobileMoneyNumber || "N/A"}
-                </p>
-              </div>
-              <div>
-                <p className="text-zinc-500 dark:text-[#6B7280]">
-                  Tax ID / TIN
-                </p>
-                <p className="text-zinc-900 dark:text-white font-mono mt-0.5">
-                  {selected.vendor.verificationInfo?.taxId || "N/A"}
+                <p className="text-zinc-900 dark:text-white mt-0.5">
+                  {selected.vendor.payAccountName || "N/A"}
                 </p>
               </div>
             </div>
@@ -345,32 +294,6 @@ export default function VendorsPage() {
                 <Ban className="h-3.5 w-3.5" />
                 Suspend
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeDoc && (
-        <div className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-[#232732] rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
-                {activeDoc.title}
-              </h3>
-              <button
-                onClick={() => setActiveDoc(null)}
-                className="p-1 rounded-md text-zinc-500 dark:text-[#9CA3AF] hover:text-zinc-900 dark:hover:text-white cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="bg-zinc-100 dark:bg-[#090A0D] rounded-lg p-2 flex items-center justify-center max-h-[70vh] overflow-auto">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={activeDoc.url}
-                alt={activeDoc.title}
-                className="max-h-[65vh] object-contain rounded"
-              />
             </div>
           </div>
         </div>

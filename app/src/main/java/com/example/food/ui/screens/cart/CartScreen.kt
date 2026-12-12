@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.CartViewModel
@@ -77,6 +77,7 @@ fun CartScreen(
                     CartItemCard(
                         name = meal.name,
                         price = meal.price,
+                        imageData = meal.imageData,
                         imageUrl = meal.imageUrl,
                         quantity = quantity,
                         onIncrease = { cartViewModel.addMeal(meal) },
@@ -117,6 +118,7 @@ fun CartScreen(
 fun CartItemCard(
     name: String,
     price: Double,
+    imageData: String,
     imageUrl: String,
     quantity: Int,
     onIncrease: () -> Unit,
@@ -138,32 +140,15 @@ fun CartItemCard(
                 modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 12.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Meal image
-                if (imageUrl.isNotEmpty()) {
-                    AsyncImage(
-                        model = imageUrl,
-                        contentDescription = name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(68.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(68.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colorScheme.surface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Restaurant,
-                            contentDescription = null,
-                            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
+                MealImage(
+                    imageData = imageData,
+                    imageUrl = imageUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
 
                 Spacer(modifier = Modifier.width(12.dp))
 
