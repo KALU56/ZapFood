@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-10T13:14:31.646384738Z">
+        <DropdownSelection timestamp="2026-12-12T05:26:19.053195366Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/home/liora_/.var/app/com.google.AndroidStudio/config/.android/avd/Pixel_7.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=RZGL108QLJP" />
             </handle>
           </Target>
         </DropdownSelection>
