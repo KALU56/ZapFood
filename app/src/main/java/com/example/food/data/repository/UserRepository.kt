@@ -64,6 +64,9 @@ open class UserRepository {
     
     suspend fun updateFcmToken(userId: String, token: String?): Boolean {
         return try {
+            require(auth.currentUser?.uid == userId) {
+                "You can update only your own profile."
+            }
             firestore.collection("users").document(userId)
                 .update("fcmToken", token)
                 .await()
@@ -77,6 +80,9 @@ open class UserRepository {
         userId: String,
         form: DeliveryApplicationForm
     ) {
+        require(auth.currentUser?.uid == userId) {
+            "You can update only your own delivery application."
+        }
         require(form.isValid()) { "Complete all delivery application fields." }
         firestore.collection("users").document(userId).update(
             mapOf(

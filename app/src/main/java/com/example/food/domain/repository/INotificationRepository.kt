@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * Implementations should:
  * - Use Firestore snapshot listeners for realtime [Flow]-based queries
- * - Store notifications in a "notifications" collection
+ * - Store notifications in the owner's users/{userId} profile document
  * - Support future push notification integration via [PushManager]
  */
 interface INotificationRepository {

@@ -5,8 +5,8 @@ import com.example.food.core.util.Resource
 import com.example.food.data.model.Vendor
 import com.example.food.data.model.VendorType
 import com.example.food.data.model.ServiceTag
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -16,10 +16,14 @@ import javax.inject.Singleton
 @Singleton
 class VendorRepository {
     private val firestore = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
     private val vendorsCollection = firestore.collection("vendors")
 
     suspend fun registerVendor(vendor: Vendor): Boolean {
         return try {
+            require(auth.currentUser?.uid == vendor.userId) {
+                "You can register only your own vendor profile."
+            }
             // Use userId as the document ID to prevent duplicates
             vendorsCollection.document(vendor.userId).set(vendor).await()
             true
@@ -31,8 +35,9 @@ class VendorRepository {
 
     suspend fun getVendorByUserId(userId: String): Vendor? {
         return try {
-            val query = vendorsCollection.whereEqualTo("userId", userId).get().await()
-            query.documents.firstOrNull()?.toObject(Vendor::class.java)
+            vendorsCollection.document(userId).get().await()
+                .toObject(Vendor::class.java)
+                ?.copy(id = userId)
         } catch (e: Exception) {
             Log.e("VendorRepository", "Error fetching vendor by userId: ${e.message}")
             null
@@ -42,14 +47,14 @@ class VendorRepository {
     /** Real-time listener — emits every time the vendor doc changes in Firestore */
     fun listenToVendorByUserId(userId: String): kotlinx.coroutines.flow.Flow<Vendor?> = callbackFlow {
         val listener = vendorsCollection
-            .whereEqualTo("userId", userId)
+            .document(userId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.e("VendorRepository", "Vendor listener error: ${error.message}")
                     trySend(null)
                     return@addSnapshotListener
                 }
-                val vendor = snapshot?.documents?.firstOrNull()?.let { doc ->
+                val vendor = snapshot?.takeIf { it.exists() }?.let { doc ->
                     try { 
                         doc.toObject(Vendor::class.java)?.copy(id = doc.id) 
                     } catch (e: Exception) { null }
@@ -61,7 +66,9 @@ class VendorRepository {
 
     suspend fun getVendorById(vendorId: String): Vendor? {
         return try {
-            vendorsCollection.document(vendorId).get().await().toObject(Vendor::class.java)
+            vendorsCollection.document(vendorId).get().await()
+                .toObject(Vendor::class.java)
+                ?.copy(id = vendorId)
         } catch (e: Exception) {
             Log.e("VendorRepository", "Error fetching vendor by id: ${e.message}")
             null
@@ -80,23 +87,9 @@ class VendorRepository {
     ): Flow<Resource<List<Vendor>>> = callbackFlow {
         trySend(Resource.Loading())
 
-        var query: Query = vendorsCollection
-
-        type?.let { query = query.whereArrayContains("businessTypes", it.name) }
-        tag?.let { query = query.whereArrayContains("serviceTags", it.name) }
-
-        if (!queryText.isNullOrBlank()) {
-            query = query.whereGreaterThanOrEqualTo("businessName", queryText)
-                .whereLessThanOrEqualTo("businessName", queryText + "\uf8ff")
-        }
-
-        sortBy?.let {
-            query = query.orderBy(it, Query.Direction.DESCENDING)
-        }
-
-        query = query.limit(limit)
-
-        val listener = query.addSnapshotListener { snapshot, error ->
+        val listener = vendorsCollection
+            .whereEqualTo("status", "approved")
+            .addSnapshotListener { snapshot, error ->
             if (error != null) {
                 trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
                 return@addSnapshotListener
@@ -104,13 +97,25 @@ class VendorRepository {
 
             val vendors = snapshot?.documents?.mapNotNull { doc ->
                 try {
-                    doc.toObject(Vendor::class.java)
+                    doc.toObject(Vendor::class.java)?.copy(id = doc.id)
                 } catch (e: Exception) {
                     Log.e("VendorRepository", "Error parsing vendor ${doc.id}: ${e.message}")
                     null
                 }
-            } ?: emptyList()
-            trySend(Resource.Success(vendors))
+            }.orEmpty()
+                .filter { type == null || type in it.businessTypes }
+                .filter { tag == null || tag in it.serviceTags }
+                .filter {
+                    queryText.isNullOrBlank() ||
+                        it.businessName.startsWith(queryText.trim(), ignoreCase = true)
+                }
+            val ordered = when (sortBy) {
+                "rating" -> vendors.sortedByDescending { it.rating }
+                "createdAt" -> vendors.sortedByDescending { it.createdAt }
+                "totalOrders" -> vendors.sortedByDescending { it.totalOrders }
+                else -> vendors
+            }
+            trySend(Resource.Success(ordered.take(limit.coerceAtLeast(0).toInt())))
         }
 
         awaitClose { listener.remove() }
@@ -123,12 +128,4 @@ class VendorRepository {
     fun getPopularVendors() = getVendors(sortBy = "totalOrders", limit = 10)
     fun getNewVendors() = getVendors(sortBy = "createdAt", limit = 10)
     
-    suspend fun updateVerificationStatus(vendorId: String, status: com.example.food.data.model.VerificationStatus): Boolean {
-        return try {
-            vendorsCollection.document(vendorId).update("verificationStatus", status).await()
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
 }

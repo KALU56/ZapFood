@@ -3,7 +3,6 @@ package com.example.food.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.data.model.Vendor
-import com.example.food.data.model.VerificationStatus
 import com.example.food.data.repository.VendorRealtimeRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -54,12 +53,12 @@ class VendorStateManager @Inject constructor(
         
         if (!vendor.profileCompleted) return VendorUIState.OnboardingRequired
 
-        return when (vendor.verificationStatus) {
-            VerificationStatus.PENDING_REVIEW, VerificationStatus.PENDING -> VendorUIState.PendingReview
-            VerificationStatus.VERIFYING -> VendorUIState.Verifying
-            VerificationStatus.ACTIVE, VerificationStatus.VERIFIED, VerificationStatus.APPROVED -> VendorUIState.Active
-            VerificationStatus.SUSPENDED -> VendorUIState.Suspended
-            VerificationStatus.REJECTED -> VendorUIState.Rejected
+        return when (vendor.status) {
+            "pending" -> VendorUIState.PendingReview
+            "approved" -> VendorUIState.Active
+            "suspended" -> VendorUIState.Suspended
+            "rejected" -> VendorUIState.Rejected
+            else -> VendorUIState.OnboardingRequired
         }
     }
 

@@ -76,22 +76,13 @@ function mapVendorVerificationInfo(value: unknown): VendorVerificationInfo | nul
 }
 
 function mapVendor(id: string, value: Record<string, unknown>): Vendor {
-  const legacyStatus = value.verificationStatus;
   const status: VendorStatus =
     value.status === "approved" ||
     value.status === "suspended" ||
     value.status === "rejected" ||
     value.status === "pending"
       ? value.status
-      : legacyStatus === "APPROVED" ||
-          legacyStatus === "ACTIVE" ||
-          legacyStatus === "VERIFIED"
-        ? "approved"
-        : legacyStatus === "SUSPENDED"
-          ? "suspended"
-          : legacyStatus === "REJECTED"
-            ? "rejected"
-            : "pending";
+      : "pending";
 
   return {
     id,

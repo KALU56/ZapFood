@@ -69,7 +69,10 @@ class VendorRegistrationViewModel(
         return try {
             val ref = com.google.firebase.storage.FirebaseStorage.getInstance().reference
                 .child("vendors/$userId/verification/$docType.jpg")
-            ref.putFile(uri).await()
+            val metadata = com.google.firebase.storage.StorageMetadata.Builder()
+                .setContentType("image/jpeg")
+                .build()
+            ref.putFile(uri, metadata).await()
             ref.downloadUrl.await().toString()
         } catch (e: Exception) {
             android.util.Log.e("VendorRegistrationViewModel", "Failed to upload $docType: ${e.message}")
@@ -102,7 +105,6 @@ class VendorRegistrationViewModel(
                 cuisineTypes = cuisineTypes.value,
                 serviceTags = serviceTags.value,
                 profileCompleted = true,
-                verificationStatus = VerificationStatus.PENDING_REVIEW,
                 verificationInfo = VendorVerificationInfo(
                     taxId = taxId.value,
                     bankAccountInfo = bankInfo.value,

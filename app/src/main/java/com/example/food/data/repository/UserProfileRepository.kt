@@ -2,6 +2,7 @@ package com.example.food.data.repository
 
 import android.net.Uri
 import com.example.food.data.model.User
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
 import kotlinx.coroutines.channels.awaitClose
@@ -11,9 +12,11 @@ import kotlinx.coroutines.tasks.await
 
 class UserProfileRepository {
     private val firestore = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
     private val usersCollection = firestore.collection("users")
 
     suspend fun updateProfile(user: User) {
+        requireOwner(user.userId)
         usersCollection.document(user.userId).update(
             mapOf(
                 "displayName" to user.displayName,
@@ -36,6 +39,7 @@ class UserProfileRepository {
      */
     fun uploadProfilePicture(userId: String, imageUri: Uri, contentResolver: android.content.ContentResolver): Flow<UploadStatus> = callbackFlow {
         try {
+            requireOwner(userId)
             trySend(UploadStatus.Progress(20))
             
             val inputStream = contentResolver.openInputStream(imageUri)
@@ -79,7 +83,14 @@ class UserProfileRepository {
     }
 
     suspend fun updatePhotoUrl(userId: String, photoUrl: String) {
+        requireOwner(userId)
         usersCollection.document(userId).update("photoUrl", photoUrl).await()
+    }
+
+    private fun requireOwner(userId: String) {
+        require(auth.currentUser?.uid == userId) {
+            "You can update only your own profile."
+        }
     }
 }
 

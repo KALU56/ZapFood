@@ -20,18 +20,6 @@ enum class ServiceTag(val displayName: String, val icon: String) {
     CHEF_AT_HOME("Chef at Home", "👨‍🍳")
 }
 
-enum class VerificationStatus {
-    PENDING_REVIEW,
-    VERIFYING,
-    ACTIVE,
-    APPROVED,
-    SUSPENDED,
-    REJECTED,
-    // Legacy support
-    PENDING,
-    VERIFIED
-}
-
 data class OperatingHours(
     val open: String = "08:00",
     val close: String = "22:00",
@@ -57,8 +45,6 @@ data class Vendor(
     val deliveryTimeMin: Int = 20,
     val deliveryTimeMax: Int = 45,
     val deliveryFee: Double = 0.0,
-    val verified: Boolean = false,
-    val verificationStatus: VerificationStatus = VerificationStatus.PENDING_REVIEW,
     val profileCompleted: Boolean = false,
     @get:com.google.firebase.firestore.PropertyName("isActive")
     val isActive: Boolean = false,

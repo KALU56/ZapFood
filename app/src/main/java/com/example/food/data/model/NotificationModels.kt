@@ -33,8 +33,7 @@ enum class NotificationStatus {
 /**
  * Notification — Core entity representing an in-app notification.
  *
- * Firestore collection: "notifications"
- * Document ID: [id]
+ * Stored in the notifications field of users/{userId}.
  *
  * Designed for Firestore snapshot listeners to enable realtime updates.
  * All fields use defaults for Firestore deserialization compatibility.

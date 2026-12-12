@@ -1,7 +1,6 @@
 package com.example.food.domain.usecase
 
 import com.example.food.core.util.Resource
-import com.example.food.data.model.NotificationType
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderActor
 import com.example.food.data.model.OrderItem
@@ -12,7 +11,6 @@ import com.example.food.data.model.PaymentStatus
 import com.example.food.data.model.PaymentType
 import com.example.food.data.model.User
 import com.example.food.data.model.UserRole
-import com.example.food.data.remote.NotificationService
 import com.example.food.data.repository.MealRepository
 import com.example.food.data.repository.OrderRepository
 import kotlinx.coroutines.flow.Flow
@@ -20,8 +18,7 @@ import java.util.UUID
 
 class OrderUseCase(
     private val orderRepository: OrderRepository = OrderRepository(),
-    private val mealRepository: MealRepository = MealRepository(),
-    private val notificationService: NotificationService = NotificationService()
+    private val mealRepository: MealRepository = MealRepository()
 ) {
     suspend fun placeOrder(user: User, mealIds: List<String>): Resource<Order> {
         if (user.role != UserRole.CUSTOMER) return Resource.Error("Only customers can place orders")
@@ -91,19 +88,7 @@ class OrderUseCase(
             return Resource.Error("Invalid ${actor.name.lowercase()} transition from ${order.status} to $nextStatus")
         }
 
-        val result = orderRepository.updateOrderStatus(orderId, nextStatus, actor)
-        if (result is Resource.Success) {
-            val notificationType = when (nextStatus) {
-                OrderStatus.ACCEPTED -> NotificationType.ORDER_ACCEPTED
-                OrderStatus.PREPARING -> NotificationType.MEAL_PREPARING
-                OrderStatus.READY -> NotificationType.ORDER_READY
-                OrderStatus.DELIVERED, OrderStatus.COMPLETED -> NotificationType.ORDER_DELIVERED
-                OrderStatus.CANCELLED, OrderStatus.REJECTED -> NotificationType.ORDER_CANCELLED
-                else -> NotificationType.ORDER_STATUS_UPDATE
-            }
-            notificationService.notifyOrderUpdate(order.customerId, orderId, notificationType)
-        }
-        return result
+        return orderRepository.updateOrderStatus(orderId, nextStatus, actor)
     }
 
     suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> =

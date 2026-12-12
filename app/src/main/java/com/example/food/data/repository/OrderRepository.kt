@@ -12,6 +12,7 @@ import com.example.food.data.model.PaymentType
 import com.example.food.data.model.OrderStatusHistory
 import com.example.food.data.model.OrderStatusTransition
 import com.example.food.domain.manager.PricingEngine
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -20,10 +21,14 @@ import kotlinx.coroutines.tasks.await
 
 class OrderRepository {
     private val firestore = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
     private val ordersCollection = firestore.collection("orders")
 
     suspend fun saveOrder(order: Order, deliveryContact: DeliveryContact? = null): Resource<Unit> {
         return try {
+            require(auth.currentUser?.uid == order.customerId) {
+                "You can place orders only for your own account."
+            }
             require(order.deliveryFee == if (order.type == OrderType.DELIVERY) PricingEngine.DELIVERY_FEE else 0.0) {
                 "Delivery fee does not match the order type."
             }
@@ -88,6 +93,11 @@ class OrderRepository {
     fun getOrdersForVendor(vendorId: String): Flow<Resource<List<Order>>> = observeOrders("vendorId", vendorId)
 
     private fun observeOrders(field: String, value: String): Flow<Resource<List<Order>>> = callbackFlow {
+        if (auth.currentUser?.uid != value) {
+            trySend(Resource.Error("You can observe only your own orders."))
+            close()
+            return@callbackFlow
+        }
         trySend(Resource.Loading())
         val listener = ordersCollection.whereEqualTo(field, value).addSnapshotListener { snapshot, error ->
             if (error != null) {
@@ -111,6 +121,13 @@ class OrderRepository {
         firestore.runTransaction { transaction ->
             val snapshot = transaction.get(orderRef)
             require(snapshot.exists()) { "Order not found." }
+            val uid = auth.currentUser?.uid ?: error("Sign in before updating an order.")
+            val expectedActorId = when (actor) {
+                OrderActor.CUSTOMER -> snapshot.getString("customerId")
+                OrderActor.VENDOR -> snapshot.getString("vendorId")
+                OrderActor.DELIVERER -> snapshot.getString("delivererId")
+            }
+            require(expectedActorId == uid) { "You are not allowed to update this order." }
             val currentStatus = OrderStatus.valueOf(snapshot.getString("status") ?: error("Order status is missing."))
             val type = OrderType.valueOf(snapshot.getString("type") ?: error("Order type is missing."))
             val paymentType = PaymentType.valueOf(snapshot.getString("paymentType") ?: "CASH")
@@ -135,11 +152,27 @@ class OrderRepository {
         Resource.Error(e.localizedMessage ?: "Failed to update order status")
     }
 
-    suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> =
-        try {
-            ordersCollection.document(orderId).update("paymentStatus", status.name).await()
+    suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> {
+        if (status == PaymentStatus.PAID) {
+            return Resource.Error(
+                "A payment reference must be recorded atomically before an order can be marked paid."
+            )
+        }
+        return try {
+            val uid = auth.currentUser?.uid ?: error("Sign in before updating payment status.")
+            val orderRef = ordersCollection.document(orderId)
+            firestore.runTransaction { transaction ->
+                val snapshot = transaction.get(orderRef)
+                require(snapshot.exists()) { "Order not found." }
+                require(snapshot.getString("vendorId") == uid) {
+                    "Only the order's vendor can update payment status."
+                }
+                transaction.update(orderRef, "paymentStatus", status.name)
+                null
+            }.await()
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Failed to update payment status")
         }
+    }
 }
