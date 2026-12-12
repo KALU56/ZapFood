@@ -10,7 +10,6 @@ import android.os.Build
  */
 object NotificationChannelManager {
     const val CHANNEL_ORDERS_ID = "orders_channel"
-    const val CHANNEL_SUPPORT_ID = "support_channel"
     const val CHANNEL_SYSTEM_ID = "system_channel"
     const val CHANNEL_PROMO_ID = "promo_channel"
     const val CHANNEL_VENDOR_ID = "vendor_channel"
@@ -31,13 +30,6 @@ object NotificationChannelManager {
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Notifications about your order status"
-                },
-                NotificationChannel(
-                    CHANNEL_SUPPORT_ID,
-                    "Support & Feedback",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = "Notifications from our support team"
                 },
                 NotificationChannel(
                     CHANNEL_SYSTEM_ID,

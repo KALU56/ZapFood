@@ -1,8 +1,5 @@
 package com.example.food.ui.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
@@ -45,8 +42,6 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
 
     private val _isPlacingOrder = MutableStateFlow(false)
     val isPlacingOrder: StateFlow<Boolean> = _isPlacingOrder.asStateFlow()
-
-    var pointsToRedeem by mutableIntStateOf(0)
 
     fun loadVendor(vendorId: String) {
         if (vendorId.isBlank() || _uiState.value.vendor?.id == vendorId) return

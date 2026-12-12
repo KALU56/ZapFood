@@ -11,14 +11,11 @@ data class User(
     val userId: String = "", // Firebase UID — used for all Firestore identity
     val displayName: String? = null,
     val email: String = "",
-    val phoneNumber: String = "", // Required for Chapa payments (format: 09xxxxxxxx)
+    val phoneNumber: String = "",
     val photoUrl: String? = null,
     val role: UserRole = UserRole.CUSTOMER,
-    val rewardPoints: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val lastLogin: Long = 0,
-    val passwordHash: String = "",
-    val activeSessionIds: List<String> = emptyList(),
     val isActive: Boolean = true,
     val fcmToken: String? = null,
     val bio: String? = null,

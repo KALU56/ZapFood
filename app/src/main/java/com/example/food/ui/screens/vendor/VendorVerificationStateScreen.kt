@@ -18,8 +18,7 @@ import com.example.food.ui.viewmodel.VendorUIState
 @Composable
 fun VendorVerificationStateScreen(
     state: VendorUIState,
-    onNavigateBack: () -> Unit,
-    onContactSupport: () -> Unit
+    onNavigateBack: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -48,7 +47,7 @@ fun VendorVerificationStateScreen(
                 VendorUIState.Suspended -> Quad(
                     Icons.Default.Block,
                     "Account Suspended",
-                    "Your vendor account has been suspended due to a policy violation. Please contact support for more information.",
+                    "Your vendor account has been suspended due to a policy violation. Contact an administrator for more information.",
                     MaterialTheme.colorScheme.error
                 )
                 VendorUIState.Rejected -> Quad(
@@ -92,14 +91,6 @@ fun VendorVerificationStateScreen(
             )
 
             Spacer(modifier = Modifier.height(48.dp))
-
-            Button(
-                onClick = onContactSupport,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = color)
-            ) {
-                Text("Contact Support")
-            }
 
             TextButton(
                 onClick = onNavigateBack,

@@ -81,39 +81,6 @@ class NotificationService(
         )
     }
 
-    /**
-     * Send a system-wide announcement to a specific user.
-     */
-    suspend fun notifyAnnouncement(
-        userId: String,
-        title: String,
-        message: String
-    ): Resource<Unit> {
-        return notify(
-            userId = userId,
-            title = title,
-            message = message,
-            type = NotificationType.ADMIN_ANNOUNCEMENT
-        )
-    }
-
-    /**
-     * Send a support ticket update notification.
-     */
-    suspend fun notifySupportUpdate(
-        userId: String,
-        ticketId: String,
-        updateMessage: String
-    ): Resource<Unit> {
-        return notify(
-            userId = userId,
-            title = "Support Update",
-            message = updateMessage,
-            type = NotificationType.SUPPORT_UPDATE,
-            relatedOrderId = ticketId  // Reuse field for ticket reference
-        )
-    }
-
     // ── Private Helpers ─────────────────────────────────────
 
     private fun buildOrderContent(

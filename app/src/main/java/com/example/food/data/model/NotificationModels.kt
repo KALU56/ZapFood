@@ -6,7 +6,7 @@ import java.util.UUID
  * NotificationType — Categorizes notifications for routing and display.
  *
  * Order lifecycle:  ORDER_ACCEPTED → MEAL_PREPARING → DELIVERY_ON_THE_WAY → ORDER_DELIVERED
- * System:           SUPPORT_UPDATE, ADMIN_ANNOUNCEMENT, VENDOR_UPDATE
+ * System:           ADMIN_ANNOUNCEMENT, VENDOR_UPDATE
  */
 enum class NotificationType {
     ORDER_ACCEPTED,

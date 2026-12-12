@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.navigation.compose.rememberNavController
 import com.example.food.core.util.NotificationChannelManager
 import com.example.food.data.remote.FCMTokenManager
@@ -73,16 +72,8 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        val navController = rememberNavController()
-                        AppNavigation(navController = navController)
-                        
-                        com.example.food.ui.components.BroadcastBanner(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .statusBarsPadding()
-                        )
-                    }
+                    val navController = rememberNavController()
+                    AppNavigation(navController = navController)
                 }
             }
         }

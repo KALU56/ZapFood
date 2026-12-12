@@ -247,7 +247,7 @@ fun VendorStorefrontScreen(
                             .weight(1f, fill = false),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(uiState.reviews) { review ->
+                        items(uiState.reviews, key = { it.orderId }) { review ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
                                 modifier = Modifier.fillMaxWidth()
@@ -259,7 +259,7 @@ fun VendorStorefrontScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = review.userName,
+                                            text = review.customerName,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
                                             style = MaterialTheme.typography.bodyMedium

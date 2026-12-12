@@ -59,7 +59,7 @@ class OrderUseCase(
             vendorId = vendorId ?: "",
             businessName = businessName ?: "",
             items = orderItems,
-            totalAmount = com.example.food.domain.manager.PricingEngine.calculateTotal(subtotal, deliveryFee, packagingFee, 0.0),
+            totalAmount = com.example.food.domain.manager.PricingEngine.calculateTotal(subtotal, deliveryFee, packagingFee),
             deliveryFee = deliveryFee,
             orderStatus = OrderStatus.PENDING,
             createdAt = System.currentTimeMillis(),

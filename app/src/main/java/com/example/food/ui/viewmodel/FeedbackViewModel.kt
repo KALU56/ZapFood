@@ -3,9 +3,9 @@ package com.example.food.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
-import com.example.food.data.model.Feedback
+import com.example.food.data.model.Review
 import com.example.food.data.model.User
-import com.example.food.domain.usecase.SupportUseCase
+import com.example.food.domain.usecase.ReviewUseCase
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -14,15 +14,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.food.data.repository.OrderRepository
 
 class FeedbackViewModel(
-    private val supportUseCase: SupportUseCase = SupportUseCase(),
+    private val reviewUseCase: ReviewUseCase = ReviewUseCase(),
     private val orderRepository: OrderRepository = OrderRepository()
 ) : ViewModel() {
 
-    private val _feedbackListState = MutableStateFlow<Resource<List<Feedback>>>(Resource.Loading())
-    val feedbackListState: StateFlow<Resource<List<Feedback>>> = _feedbackListState.asStateFlow()
-
-    private val _vendorFeedbackState = MutableStateFlow<Resource<List<Feedback>>>(Resource.Loading())
-    val vendorFeedbackState: StateFlow<Resource<List<Feedback>>> = _vendorFeedbackState.asStateFlow()
+    private val _vendorFeedbackState = MutableStateFlow<Resource<List<Review>>>(Resource.Loading())
+    val vendorFeedbackState: StateFlow<Resource<List<Review>>> = _vendorFeedbackState.asStateFlow()
 
     fun submitFeedback(
         user: User,
@@ -43,22 +40,14 @@ class FeedbackViewModel(
                 }
             }
 
-            val result = supportUseCase.submitFeedback(user, rating, comment, orderId, vendorId, vendorName)
+            val result = reviewUseCase.submitReview(user, rating, comment, orderId, vendorId, vendorName)
             onResult(result)
-        }
-    }
-
-    fun fetchAllFeedback(user: User) {
-        viewModelScope.launch {
-            supportUseCase.getFeedbackList(user).collect { result ->
-                _feedbackListState.value = result
-            }
         }
     }
 
     fun fetchVendorFeedback(vendorId: String) {
         viewModelScope.launch {
-            supportUseCase.getVendorFeedback(vendorId).collect { result ->
+            reviewUseCase.getVendorReviews(vendorId).collect { result ->
                 _vendorFeedbackState.value = result
             }
         }

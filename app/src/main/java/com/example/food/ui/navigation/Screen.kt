@@ -8,15 +8,6 @@ sealed class Screen(val route: String) {
     object Login : Screen("login_screen")
     object SignUp : Screen("signup_screen")
     object ForgotPassword : Screen("forgot_password_screen")
-    object ResetPassword : Screen("reset_password_screen/{token}") {
-        fun createRoute(token: String) = "reset_password_screen/$token"
-    }
-    object PhoneLogin : Screen("phone_login_screen/{isLinking}") {
-        fun createRoute(isLinking: Boolean) = "phone_login_screen/$isLinking"
-    }
-    object OTPVerification : Screen("otp_verification_screen/{phone}/{isLinking}") {
-        fun createRoute(phone: String, isLinking: Boolean) = "otp_verification_screen/$phone/$isLinking"
-    }
 
     // Vendor Merchant OS Flow
     object VendorDashboard      : Screen("vendor_dashboard")
@@ -50,24 +41,12 @@ sealed class Screen(val route: String) {
     object ProductDetails : Screen("product_details_screen/{productId}") {
         fun createRoute(productId: String) = "product_details_screen/$productId"
     }
-    // Role-based Dashboards
-    object AdminDashboard        : Screen("admin_dashboard_screen")
-    object AdminUserManagement   : Screen("admin_user_management_screen")
-    object AdminVendorManagement : Screen("admin_vendor_management_screen")
-    object AdminDriverManagement : Screen("admin_driver_management_screen")
-    object AdminOrderMonitoring  : Screen("admin_order_monitoring_screen")
-    object AdminOrders           : Screen("admin_order_monitoring_screen") // alias for nav bar
-    object AdminAnalytics        : Screen("admin_analytics_screen")
-    object AdminReports          : Screen("admin_analytics_screen")         // alias for nav bar
-    object AdminSettings         : Screen("admin_control_center_screen")    // alias for nav bar
-    object AdminControlCenter    : Screen("admin_control_center_screen")
+    object AdminWebsite : Screen("admin_website_message")
 
-    // Support and Feedback
-    object SupportTickets : Screen("support_tickets_screen")
+    // Customer reviews
     object Feedback : Screen("feedback_screen/{orderId}") {
         fun createRoute(orderId: String?) = if (orderId != null) "feedback_screen/$orderId" else "feedback_screen/none"
     }
-    object AdminSupportDashboard : Screen("admin_support_dashboard_screen")
 
     // Settings
     object Settings : Screen("settings_screen")

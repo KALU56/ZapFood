@@ -30,7 +30,6 @@ fun CheckoutScreen(
     userViewModel: UserViewModel,
     orderViewModel: OrderViewModel,
     cartViewModel: CartViewModel,
-    rewardViewModel: RewardViewModel,
     checkoutViewModel: CheckoutViewModel,
     onNavigateBack: () -> Unit,
     onOrderSuccess: (String) -> Unit
@@ -40,27 +39,19 @@ fun CheckoutScreen(
     val cartState by cartViewModel.cartState.collectAsState()
     val uiState by checkoutViewModel.uiState.collectAsState()
     val isPlacingOrder by checkoutViewModel.isPlacingOrder.collectAsState()
-    val pointsBalance by rewardViewModel.pointsBalance.collectAsState()
-
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val pricingSummary = remember(cartState.subtotal, uiState.orderType, checkoutViewModel.pointsToRedeem) {
+    val pricingSummary = remember(cartState.subtotal, uiState.orderType) {
         com.example.food.domain.manager.CheckoutPricingManager().getPricingSummary(
             subtotal = cartState.subtotal,
-            orderType = uiState.orderType,
-            pointsToRedeem = checkoutViewModel.pointsToRedeem
+            orderType = uiState.orderType
         )
     }
-    val rewardDiscount = pricingSummary.discount
     val deliveryFee = pricingSummary.deliveryFee
     val packagingFee = pricingSummary.packagingFee
     val subtotal = pricingSummary.subtotal
     val total = pricingSummary.total
-
-    LaunchedEffect(user) {
-        user?.let { rewardViewModel.fetchBalance(it.userId) }
-    }
 
     val cartVendorId = remember(cartState.meals) { cartState.meals.firstOrNull()?.first?.vendorId ?: "" }
     LaunchedEffect(cartVendorId) {
@@ -152,17 +143,9 @@ fun CheckoutScreen(
                 }
             }
 
-            item {
-                if (pointsBalance > 0) {
-                    RewardSection(pointsBalance, checkoutViewModel.pointsToRedeem) {
-                        checkoutViewModel.pointsToRedeem = if (checkoutViewModel.pointsToRedeem > 0) 0 else pointsBalance
-                    }
-                }
-            }
-
             item { PaymentMethodSection() }
 
-            item { OrderSummarySection(cartState, deliveryFee, packagingFee, rewardDiscount, total) }
+            item { OrderSummarySection(cartState, deliveryFee, packagingFee, total) }
             
             item { Spacer(modifier = Modifier.height(100.dp)) }
         }
@@ -170,28 +153,7 @@ fun CheckoutScreen(
 }
 
 @Composable
-fun RewardSection(balance: Int, redeemed: Int, onToggle: () -> Unit) {
-    Surface(
-        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-    ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFD700))
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Rewards", fontWeight = FontWeight.Bold)
-                Text("You have $balance points available", fontSize = 12.sp)
-            }
-            TextButton(onClick = onToggle) {
-                Text(if (redeemed > 0) "Remove" else "Redeem All", color = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-}
-
-@Composable
-fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee: Double, discount: Double, total: Double) {
+fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee: Double, total: Double) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Order Summary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(12.dp))
@@ -208,7 +170,6 @@ fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee:
                 SummaryRow("Subtotal", "", "ETB ${cartState.subtotal}")
                 if (deliveryFee > 0) SummaryRow("Delivery Fee", "", "ETB $deliveryFee")
                 if (packagingFee > 0) SummaryRow("Packaging Fee", "", "ETB $packagingFee")
-                if (discount > 0) SummaryRow("Discount", "", "- ETB $discount", isNegative = true)
                 Spacer(Modifier.height(8.dp))
                 SummaryRow("Total", "", "ETB $total", isBold = true)
             }

@@ -20,7 +20,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val notificationsSystem = repo.notificationsSystem.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val notificationsVendor = repo.notificationsVendor.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val notificationsChef = repo.notificationsChef.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-    val notificationsSupport = repo.notificationsSupport.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val language = repo.language.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppLanguage.ENGLISH)
 
     fun setTheme(theme: AppTheme) = viewModelScope.launch { repo.setTheme(theme) }
@@ -29,6 +28,5 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setNotificationsSystem(enabled: Boolean) = viewModelScope.launch { repo.setNotificationsSystem(enabled) }
     fun setNotificationsVendor(enabled: Boolean) = viewModelScope.launch { repo.setNotificationsVendor(enabled) }
     fun setNotificationsChef(enabled: Boolean) = viewModelScope.launch { repo.setNotificationsChef(enabled) }
-    fun setNotificationsSupport(enabled: Boolean) = viewModelScope.launch { repo.setNotificationsSupport(enabled) }
     fun setLanguage(lang: AppLanguage) = viewModelScope.launch { repo.setLanguage(lang) }
 }
