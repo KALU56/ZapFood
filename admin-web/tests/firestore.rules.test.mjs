@@ -53,6 +53,10 @@ beforeEach(async () => {
       role: "CUSTOMER",
       deliveryStatus: "pending",
     });
+    await setDoc(doc(db, "users/studentRejected"), {
+      role: "CUSTOMER",
+      deliveryStatus: "rejected",
+    });
     await setDoc(doc(db, "users/vendorA"), {
       role: "VENDOR",
       deliveryStatus: "none",
@@ -259,6 +263,71 @@ test("a user cannot approve their own delivery status", async () => {
   const db = environment.authenticatedContext("customer").firestore();
   await assertFails(
     updateDoc(doc(db, "users/customer"), { deliveryStatus: "approved" }),
+  );
+});
+
+test("a student may submit a complete delivery application from none to pending", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  await assertSucceeds(
+    updateDoc(doc(db, "users/customer"), {
+      studentId: "DBU-12345",
+      nationalId: "ID-12345",
+      department: "Computer Science",
+      phoneNumber: "0911000000",
+      deliveryStatus: "pending",
+    }),
+  );
+});
+
+test("a student cannot set approved while submitting a delivery application", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  await assertFails(
+    updateDoc(doc(db, "users/customer"), {
+      studentId: "DBU-12345",
+      nationalId: "ID-12345",
+      department: "Computer Science",
+      phoneNumber: "0911000000",
+      deliveryStatus: "approved",
+    }),
+  );
+});
+
+test("a rejected student may submit a delivery application again", async () => {
+  const db = environment.authenticatedContext("studentRejected").firestore();
+  await assertSucceeds(
+    updateDoc(doc(db, "users/studentRejected"), {
+      studentId: "DBU-54321",
+      nationalId: "ID-54321",
+      department: "Engineering",
+      phoneNumber: "0911000001",
+      deliveryStatus: "pending",
+    }),
+  );
+});
+
+test("an approved deliverer cannot submit another pending application", async () => {
+  const db = environment.authenticatedContext("studentA").firestore();
+  await assertFails(
+    updateDoc(doc(db, "users/studentA"), {
+      studentId: "DBU-12345",
+      nationalId: "ID-12345",
+      department: "Computer Science",
+      phoneNumber: "0911000000",
+      deliveryStatus: "pending",
+    }),
+  );
+});
+
+test("delivery applications require all four non-empty fields", async () => {
+  const db = environment.authenticatedContext("customer").firestore();
+  await assertFails(
+    updateDoc(doc(db, "users/customer"), {
+      studentId: " ",
+      nationalId: "ID-12345",
+      department: "Computer Science",
+      phoneNumber: "0911000000",
+      deliveryStatus: "pending",
+    }),
   );
 });
 
