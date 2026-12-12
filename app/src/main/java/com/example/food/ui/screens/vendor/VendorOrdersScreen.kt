@@ -24,6 +24,9 @@ import com.example.food.data.model.PaymentStatus
 import com.example.food.data.model.PaymentType
 import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import com.example.food.ui.viewmodel.VerifyEtKeyViewModel
+import com.example.food.ui.viewmodel.VerifyEtOrderState
+import com.example.food.ui.viewmodel.VerifyEtPaymentViewModel
 import com.example.food.core.util.TransferPayment
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -34,10 +37,16 @@ fun VendorOrdersScreen(
     userViewModel: UserViewModel,
     orderViewModel: OrderViewModel,
     highlightOrderId: String? = null,
-    onNavigateBack: (() -> Unit)? = null
+    onNavigateBack: (() -> Unit)? = null,
+    verifyEtPaymentViewModel: VerifyEtPaymentViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(),
+    verifyEtKeyViewModel: VerifyEtKeyViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
     val ordersState by orderViewModel.vendorOrders.collectAsState()
+    val verifyEtStates by verifyEtPaymentViewModel.states.collectAsState()
+    val verifyEtKeyState by verifyEtKeyViewModel.uiState.collectAsState()
     
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("New", "Preparing", "Ready", "Delivery", "Completed", "Cancelled")
@@ -50,7 +59,13 @@ fun VendorOrdersScreen(
         user?.let {
             android.util.Log.d("VENDOR_ORDERS", "Fetching orders for vendor: ${it.userId}")
             orderViewModel.fetchVendorOrders(it.userId)
+            verifyEtKeyViewModel.observe(it.userId)
         }
+    }
+
+    LaunchedEffect(ordersState, verifyEtKeyState.hasKey) {
+        val orders = (ordersState as? Resource.Success<List<Order>>)?.data.orEmpty()
+        verifyEtPaymentViewModel.processPendingOrders(orders, verifyEtKeyState.hasKey)
     }
 
     LaunchedEffect(highlightOrderId, ordersState) {
@@ -192,7 +207,9 @@ fun VendorOrdersScreen(
                                 scope.launch {
                                     snackbarHostState.showSnackbar("Reference copied to clipboard.")
                                 }
-                            }
+                            },
+                            verifyEtState = verifyEtStates[order.orderId],
+                            onCheckNow = { verifyEtPaymentViewModel.checkNow(order) }
                         )
                     }
                 }
@@ -215,7 +232,9 @@ fun VendorProfessionalOrderCard(
     isHighlighted: Boolean = false,
     onMarkTransferPaid: (String) -> Unit = {},
     onRejectTransferPayment: (String) -> Unit = {},
-    onOpenVerifyEt: (String) -> Unit = {}
+    onOpenVerifyEt: (String) -> Unit = {},
+    verifyEtState: VerifyEtOrderState? = null,
+    onCheckNow: () -> Unit = {}
 ) {
     val dateFormat = remember { SimpleDateFormat("HH:mm, dd MMM", Locale.getDefault()) }
     
@@ -358,6 +377,61 @@ fun VendorProfessionalOrderCard(
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            if (order.paymentType == PaymentType.TRANSFER) {
+                when (order.paymentStatus) {
+                    PaymentStatus.PAID -> Text(
+                        if (verifyEtState == VerifyEtOrderState.PaidVerified) {
+                            "Paid (verified)"
+                        } else {
+                            "Paid"
+                        },
+                        color = Color(0xFF4CAF50),
+                        fontWeight = FontWeight.Bold
+                    )
+                    PaymentStatus.FAILED -> Text(
+                        "Payment rejected",
+                        color = Color(0xFFFF7043),
+                        fontWeight = FontWeight.Bold
+                    )
+                    PaymentStatus.NOT_REQUIRED -> Unit
+                    PaymentStatus.PENDING_CHECK -> when (verifyEtState) {
+                        VerifyEtOrderState.Checking -> Text(
+                            "Checking with verify.et...",
+                            color = Color(0xFFF16B24),
+                            fontWeight = FontWeight.Bold
+                        )
+                        VerifyEtOrderState.NeedsKey -> Text(
+                            "Add your verify.et key in store settings, or use the manual check.",
+                            color = Color(0xFFFFC107)
+                        )
+                        VerifyEtOrderState.PaidVerified -> Text(
+                            "Paid (verified)",
+                            color = Color(0xFF4CAF50),
+                            fontWeight = FontWeight.Bold
+                        )
+                        is VerifyEtOrderState.Failed -> Text(
+                            "Not accepted: ${verifyEtState.failure.message}",
+                            color = Color(0xFFFF7043)
+                        )
+                        is VerifyEtOrderState.ServiceError -> Text(
+                            "Service error: ${verifyEtState.message}",
+                            color = Color(0xFFFFC107)
+                        )
+                        null -> Unit
+                    }
+                }
+                if (order.paymentStatus == PaymentStatus.PENDING_CHECK &&
+                    order.status == OrderStatus.PLACED
+                ) {
+                    TextButton(
+                        onClick = onCheckNow,
+                        enabled = verifyEtState != VerifyEtOrderState.Checking
+                    ) {
+                        Text("Check now")
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

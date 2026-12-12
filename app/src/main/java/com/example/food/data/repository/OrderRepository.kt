@@ -188,7 +188,33 @@ class OrderRepository {
         return Resource.Error("Unsupported payment status update.")
     }
 
-    suspend fun markTransferPaymentPaid(orderId: String): Resource<Unit> = try {
+    suspend fun markTransferPaymentPaid(orderId: String): Resource<Unit> =
+        recordTransferPayment(orderId, method = "manual", expectedReference = null, verifiedAmount = null)
+
+    suspend fun markTransferPaymentVerified(
+        orderId: String,
+        expectedReference: String,
+        verifiedAmount: Double
+    ): Resource<Unit> = recordTransferPayment(
+        orderId = orderId,
+        method = "verify.et",
+        expectedReference = expectedReference,
+        verifiedAmount = verifiedAmount
+    )
+
+    suspend fun paymentReferenceExists(reference: String): Boolean =
+        firestore.collection("paymentRefs")
+            .document(TransferPayment.normalizeReference(reference))
+            .get()
+            .await()
+            .exists()
+
+    private suspend fun recordTransferPayment(
+        orderId: String,
+        method: String,
+        expectedReference: String?,
+        verifiedAmount: Double?
+    ): Resource<Unit> = try {
         val uid = auth.currentUser?.uid ?: error("Sign in before checking a payment.")
         val orderRef = ordersCollection.document(orderId)
         firestore.runTransaction { transaction ->
@@ -210,9 +236,15 @@ class OrderRepository {
             val reference = TransferPayment.normalizeReference(rawReference)
             require(
                 reference.isNotBlank() &&
-                    reference == rawReference
+                    reference == rawReference &&
+                    (expectedReference == null || reference == expectedReference)
             ) {
-                "The payment reference is invalid."
+                "The payment reference changed while it was being checked."
+            }
+            val orderTotal = orderSnapshot.getDouble("total") ?: 0.0
+            val amountToRecord = verifiedAmount ?: orderTotal
+            require(method == "manual" || amountToRecord >= orderTotal) {
+                "Verified amount is below the order total."
             }
             val paymentRef = firestore.collection("paymentRefs").document(reference)
             val paymentRefSnapshot = transaction.get(paymentRef)
@@ -226,8 +258,8 @@ class OrderRepository {
                 mapOf(
                     "orderId" to orderId,
                     "vendorId" to uid,
-                    "amount" to (orderSnapshot.getDouble("total") ?: 0.0),
-                    "method" to "manual",
+                    "amount" to amountToRecord,
+                    "method" to method,
                     "verifiedAt" to FieldValue.serverTimestamp()
                 )
             )

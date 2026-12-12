@@ -16,11 +16,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.VendorStateManager
+import com.example.food.ui.viewmodel.VerifyEtKeyViewModel
 import com.example.food.core.util.Resource
 import kotlinx.coroutines.launch
 
@@ -28,22 +30,30 @@ import kotlinx.coroutines.launch
 fun VendorStoreScreen(
     userViewModel: UserViewModel,
     vendorStateManager: VendorStateManager,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    verifyEtKeyViewModel: VerifyEtKeyViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
     val vendor by vendorStateManager.vendor.collectAsState()
+    val verifyEtKeyState by verifyEtKeyViewModel.uiState.collectAsState()
     var accountType by remember { mutableStateOf("") }
     var accountNumber by remember { mutableStateOf("") }
     var accountName by remember { mutableStateOf("") }
+    var verifyEtKeyInput by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     
     val isStoreOpen = vendor?.isActive == true
+    val vendorId = user?.userId ?: vendor?.id.orEmpty()
 
     LaunchedEffect(vendor?.id, vendor?.payAccountType, vendor?.payAccountNumber, vendor?.payAccountName) {
         accountType = vendor?.payAccountType.orEmpty()
         accountNumber = vendor?.payAccountNumber.orEmpty()
         accountName = vendor?.payAccountName.orEmpty()
+    }
+
+    LaunchedEffect(vendorId) {
+        if (vendorId.isNotBlank()) verifyEtKeyViewModel.observe(vendorId)
     }
     
     Scaffold(
@@ -119,6 +129,84 @@ fun VendorStoreScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Save receiving account")
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "verify.et API key",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (verifyEtKeyState.hasKey) {
+                            "Saved key: ••••••••"
+                        } else {
+                            "No verify.et key saved."
+                        },
+                        color = Color.Gray
+                    )
+                    OutlinedTextField(
+                        value = verifyEtKeyInput,
+                        onValueChange = { verifyEtKeyInput = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (verifyEtKeyState.hasKey) "Paste replacement key" else "Paste API key") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    verifyEtKeyState.error?.let { error ->
+                        Text(error, color = MaterialTheme.colorScheme.error)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                verifyEtKeyViewModel.save(vendorId, verifyEtKeyInput) { result ->
+                                    when (result) {
+                                        is Resource.Success<*> -> {
+                                            verifyEtKeyInput = ""
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar("verify.et key saved securely.")
+                                            }
+                                        }
+                                        is Resource.Error<*> -> scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                result.message ?: "Could not save verify.et key."
+                                            )
+                                        }
+                                        is Resource.Loading<*> -> Unit
+                                    }
+                                }
+                            },
+                            enabled = vendorId.isNotBlank() && verifyEtKeyInput.isNotBlank(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (verifyEtKeyState.hasKey) "Replace key" else "Save key")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                verifyEtKeyViewModel.remove(vendorId) { result ->
+                                    when (result) {
+                                        is Resource.Success<*> -> scope.launch {
+                                            verifyEtKeyInput = ""
+                                            snackbarHostState.showSnackbar("verify.et key removed.")
+                                        }
+                                        is Resource.Error<*> -> scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                result.message ?: "Could not remove verify.et key."
+                                            )
+                                        }
+                                        is Resource.Loading<*> -> Unit
+                                    }
+                                }
+                            },
+                            enabled = vendorId.isNotBlank() && verifyEtKeyState.hasKey,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Remove key")
+                        }
                     }
                 }
             }
