@@ -215,8 +215,11 @@ service cloud.firestore {
         && existsAfter(refPath)
         && getAfter(refPath).data.orderId == orderId
         && getAfter(refPath).data.vendorId == request.auth.uid
-        && getAfter(refPath).data.amount == resource.data.total
-        && getAfter(refPath).data.method == 'manual'
+        && getAfter(refPath).data.method in ['manual', 'verify.et']
+        && getAfter(refPath).data.amount is number
+        && (getAfter(refPath).data.method == 'manual'
+          ? getAfter(refPath).data.amount == resource.data.total
+          : getAfter(refPath).data.amount >= resource.data.total)
         && getAfter(refPath).data.verifiedAt is timestamp;
     }
 
@@ -424,8 +427,13 @@ service cloud.firestore {
 
       // The vendor's verify.et key is private to that vendor account.
       match /private/keys {
-        allow read, create, update, delete: if signedIn()
-          && request.auth.uid == vendorId;
+        allow read: if signedIn() && request.auth.uid == vendorId;
+        allow create, update: if signedIn()
+          && request.auth.uid == vendorId
+          && request.resource.data.keys().hasOnly(['verifyKey'])
+          && request.resource.data.verifyKey is string
+          && request.resource.data.verifyKey.size() > 0;
+        allow delete: if signedIn() && request.auth.uid == vendorId;
       }
     }
 
@@ -545,9 +553,13 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentRef
           == referenceId
         && request.resource.data.vendorId == request.auth.uid
-        && request.resource.data.amount
-          == getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total
-        && request.resource.data.method == 'manual'
+        && request.resource.data.amount is number
+        && request.resource.data.method in ['manual', 'verify.et']
+        && (request.resource.data.method == 'manual'
+          ? request.resource.data.amount
+            == getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total
+          : request.resource.data.amount
+            >= getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total)
         && request.resource.data.verifiedAt is timestamp;
 
       allow update, delete: if false;

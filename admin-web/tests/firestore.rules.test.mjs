@@ -440,6 +440,35 @@ test("marking paid atomically creates a unique payment reference", async () => {
   await assertFails(duplicateBatch.commit());
 });
 
+test("verify.et payment references record the response amount atomically", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const underpaidBatch = writeBatch(vendorDb);
+  underpaidBatch.update(doc(vendorDb, "orders/transferOrder"), {
+    paymentStatus: "PAID",
+  });
+  underpaidBatch.set(doc(vendorDb, "paymentRefs/REF123"), {
+    orderId: "transferOrder",
+    vendorId: "vendorA",
+    amount: 99,
+    method: "verify.et",
+    verifiedAt: new Date(),
+  });
+  await assertFails(underpaidBatch.commit());
+
+  const verifiedBatch = writeBatch(vendorDb);
+  verifiedBatch.update(doc(vendorDb, "orders/transferOrder"), {
+    paymentStatus: "PAID",
+  });
+  verifiedBatch.set(doc(vendorDb, "paymentRefs/REF123"), {
+    orderId: "transferOrder",
+    vendorId: "vendorA",
+    amount: 125,
+    method: "verify.et",
+    verifiedAt: new Date(),
+  });
+  await assertSucceeds(verifiedBatch.commit());
+});
+
 test("payment references cannot be updated or deleted", async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "paymentRefs/REF123"), {
@@ -734,6 +763,29 @@ test("only the vendor can read its verify.et key", async () => {
   );
   await assertFails(
     getDoc(doc(vendorDb, "vendors/vendorB/private/keys")),
+  );
+});
+
+test("only the owning vendor can write a string verify.et key", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const customerDb = environment.authenticatedContext("customer").firestore();
+  const otherVendorDb = environment.authenticatedContext("vendorB").firestore();
+  const keyPath = "vendors/vendorA/private/keys";
+
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, keyPath), { verifyKey: "replacement-test-key" }),
+  );
+  await assertFails(
+    updateDoc(doc(customerDb, keyPath), { verifyKey: "customer-key" }),
+  );
+  await assertFails(
+    updateDoc(doc(otherVendorDb, keyPath), { verifyKey: "other-vendor-key" }),
+  );
+  await assertFails(
+    updateDoc(doc(vendorDb, keyPath), {
+      verifyKey: "replacement-test-key",
+      unrelated: "not allowed",
+    }),
   );
 });
 
