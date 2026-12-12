@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.OrderStatusTransition
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
@@ -218,7 +219,7 @@ fun OrderHistoryCard(
                 }
             }
 
-            if (order.status == OrderStatus.DELIVERED || order.status == OrderStatus.COMPLETED) {
+            if (OrderStatusTransition.canReview(order)) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onLeaveFeedback,

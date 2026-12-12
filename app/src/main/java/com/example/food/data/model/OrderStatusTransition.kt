@@ -1,6 +1,11 @@
 package com.example.food.data.model
 
 object OrderStatusTransition {
+    fun canReview(order: Order): Boolean =
+        (order.status == OrderStatus.COMPLETED &&
+            order.type in setOf(OrderType.TAKEAWAY, OrderType.ONSITE)) ||
+            (order.status == OrderStatus.DELIVERED && order.type == OrderType.DELIVERY)
+
     fun isAllowed(
         from: OrderStatus,
         to: OrderStatus,

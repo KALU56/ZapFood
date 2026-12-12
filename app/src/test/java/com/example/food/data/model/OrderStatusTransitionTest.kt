@@ -124,6 +124,51 @@ class DeliveryClaimPolicyTest {
                 )
             )
         }
+
+        class ReviewEligibilityTest {
+            @Test
+            fun deliveredDeliveryAndCompletedPickupOrdersCanBeReviewed() {
+                assertTrue(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.DELIVERY, status = OrderStatus.DELIVERED)
+                    )
+                )
+                assertTrue(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.TAKEAWAY, status = OrderStatus.COMPLETED)
+                    )
+                )
+                assertTrue(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.ONSITE, status = OrderStatus.COMPLETED)
+                    )
+                )
+            }
+
+            @Test
+            fun unfinishedOrdersAndMismatchedOrderTypesCannotBeReviewed() {
+                assertFalse(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.DELIVERY, status = OrderStatus.COMPLETED)
+                    )
+                )
+                assertFalse(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.TAKEAWAY, status = OrderStatus.DELIVERED)
+                    )
+                )
+                assertFalse(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.ONSITE, status = OrderStatus.CANCELLED)
+                    )
+                )
+                assertFalse(
+                    OrderStatusTransition.canReview(
+                        Order(type = OrderType.DELIVERY, status = OrderStatus.PLACED)
+                    )
+                )
+            }
+        }
         assertFalse(DeliveryClaimPolicy.canClaim(order, "student", "pending"))
         assertFalse(DeliveryClaimPolicy.canClaim(order, "customer", "approved"))
         assertFalse(DeliveryClaimPolicy.canClaim(order.copy(type = OrderType.TAKEAWAY), "student", "approved"))
