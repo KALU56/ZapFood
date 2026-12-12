@@ -65,7 +65,8 @@ data class Vendor(
     val createdAt: Long = System.currentTimeMillis(),
     val verificationInfo: VendorVerificationInfo? = null,
     val latitude: Double? = null,
-    val longitude: Double? = null
+    val longitude: Double? = null,
+    val status: String = "pending"
 )
 
 data class VendorVerificationInfo(

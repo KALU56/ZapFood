@@ -54,13 +54,26 @@ beforeEach(async () => {
       role: "VENDOR",
       deliveryStatus: "none",
     });
+    await setDoc(doc(db, "users/vendorApplicant"), {
+      userId: "vendorApplicant",
+      role: "VENDOR",
+      deliveryStatus: "none",
+    });
+    await setDoc(doc(db, "users/vendorApprovedApplicant"), {
+      userId: "vendorApprovedApplicant",
+      role: "VENDOR",
+      deliveryStatus: "none",
+    });
+    await setDoc(doc(db, "admins/admin"), {});
     await setDoc(doc(db, "vendors/vendorA"), {
-      status: "APPROVED",
+      status: "approved",
+      verificationStatus: "APPROVED",
       payAccountNumber: "100200",
       payAccountType: "bank",
     });
     await setDoc(doc(db, "vendors/vendorB"), {
-      status: "APPROVED",
+      status: "approved",
+      verificationStatus: "APPROVED",
       payAccountNumber: "300400",
       payAccountType: "bank",
     });
@@ -109,6 +122,87 @@ beforeEach(async () => {
       totalAmount: 120,
     });
   });
+});
+
+test("a new user can create only their own customer or vendor profile with deliveryStatus none", async () => {
+  const customerDb = environment.authenticatedContext("newCustomer").firestore();
+  const vendorDb = environment.authenticatedContext("newVendor").firestore();
+  await assertSucceeds(
+    setDoc(doc(customerDb, "users/newCustomer"), {
+      userId: "newCustomer",
+      role: "CUSTOMER",
+      deliveryStatus: "none",
+    }),
+  );
+  await assertSucceeds(
+    setDoc(doc(vendorDb, "users/newVendor"), {
+      userId: "newVendor",
+      role: "VENDOR",
+      deliveryStatus: "none",
+    }),
+  );
+});
+
+test("a user cannot create a profile with role ADMIN", async () => {
+  const db = environment.authenticatedContext("newAdmin").firestore();
+  await assertFails(
+    setDoc(doc(db, "users/newAdmin"), {
+      userId: "newAdmin",
+      role: "ADMIN",
+      deliveryStatus: "none",
+    }),
+  );
+});
+
+test("a user cannot create a profile with approved delivery status", async () => {
+  const db = environment.authenticatedContext("newDeliverer").firestore();
+  await assertFails(
+    setDoc(doc(db, "users/newDeliverer"), {
+      userId: "newDeliverer",
+      role: "CUSTOMER",
+      deliveryStatus: "approved",
+    }),
+  );
+});
+
+test("a user cannot create a profile with an admin flag", async () => {
+  const db = environment.authenticatedContext("newFlaggedUser").firestore();
+  await assertFails(
+    setDoc(doc(db, "users/newFlaggedUser"), {
+      userId: "newFlaggedUser",
+      role: "CUSTOMER",
+      deliveryStatus: "none",
+      isAdmin: true,
+    }),
+  );
+});
+
+test("a new vendor profile must start with pending status", async () => {
+  const db = environment.authenticatedContext("vendorApplicant").firestore();
+  await assertSucceeds(
+    setDoc(doc(db, "vendors/vendorApplicant"), {
+      userId: "vendorApplicant",
+      status: "pending",
+      verificationStatus: "PENDING_REVIEW",
+    }),
+  );
+  const approvedApplicantDb = environment.authenticatedContext("vendorApprovedApplicant").firestore();
+  await assertFails(
+    setDoc(doc(approvedApplicantDb, "vendors/vendorApprovedApplicant"), {
+      userId: "vendorApprovedApplicant",
+      status: "approved",
+      verificationStatus: "APPROVED",
+    }),
+  );
+});
+
+test("only an admin can set vendor status to approved or suspended", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const adminDb = environment.authenticatedContext("admin").firestore();
+  await assertFails(updateDoc(doc(vendorDb, "vendors/vendorA"), { status: "suspended" }));
+  await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { status: "suspended" }));
+  await assertFails(updateDoc(doc(vendorDb, "vendors/vendorA"), { status: "approved" }));
+  await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { status: "approved" }));
 });
 
 test("a user cannot approve their own delivery status", async () => {

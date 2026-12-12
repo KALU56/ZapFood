@@ -296,30 +296,35 @@ export async function updateVendorStatus(
 
   const updateMap: Record<VendorAction, Record<string, unknown>> = {
     APPROVE: {
+      status: "approved",
       verificationStatus: "APPROVED",
       verified: true,
       active: true,
       isActive: true,
     },
     REJECT: {
+      status: "rejected",
       verificationStatus: "REJECTED",
       verified: false,
       active: false,
       isActive: false,
     },
     SUSPEND: {
+      status: "suspended",
       verificationStatus: "SUSPENDED",
       verified: true,
       active: false,
       isActive: false,
     },
     REQUEST_INFO: {
+      status: "pending",
       verificationStatus: "PENDING_REVIEW",
       verified: false,
       active: false,
       isActive: false,
     },
     FLAG: {
+      status: "pending",
       verificationStatus: "VERIFYING",
       active: false,
       isActive: false,

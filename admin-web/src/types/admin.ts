@@ -48,6 +48,7 @@ export interface Vendor {
   id: string;
   userId: string;
   businessName: string;
+  status?: "pending" | "approved" | "suspended" | "rejected";
   businessTypes?: string[];
   description?: string;
   cuisineTypes?: string[];
