@@ -42,8 +42,8 @@ class OrderStatusTransitionTest {
     }
 
     @Test
-    fun transferOrderCanOnlyBeAcceptedAfterPaymentIsPaid() {
-        assertFalse(
+    fun transferOrderCanBePreparedBeforePaymentButCannotBeHandedOver() {
+        assertTrue(
             allowed(
                 OrderStatus.PLACED,
                 OrderStatus.ACCEPTED,
@@ -54,9 +54,46 @@ class OrderStatusTransitionTest {
         )
         assertTrue(
             allowed(
-                OrderStatus.PLACED,
                 OrderStatus.ACCEPTED,
+                OrderStatus.PREPARING,
                 OrderActor.VENDOR,
+                paymentType = PaymentType.TRANSFER,
+                paymentStatus = PaymentStatus.PENDING_CHECK
+            )
+        )
+        assertTrue(
+            allowed(
+                OrderStatus.PREPARING,
+                OrderStatus.READY,
+                OrderActor.VENDOR,
+                paymentType = PaymentType.TRANSFER,
+                paymentStatus = PaymentStatus.PENDING_CHECK
+            )
+        )
+        assertFalse(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.COMPLETED,
+                OrderActor.VENDOR,
+                type = OrderType.TAKEAWAY,
+                paymentType = PaymentType.TRANSFER,
+                paymentStatus = PaymentStatus.PENDING_CHECK
+            )
+        )
+        assertFalse(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.PICKED_UP,
+                OrderActor.DELIVERER,
+                paymentType = PaymentType.TRANSFER,
+                paymentStatus = PaymentStatus.PENDING_CHECK
+            )
+        )
+        assertTrue(
+            allowed(
+                OrderStatus.READY,
+                OrderStatus.PICKED_UP,
+                OrderActor.DELIVERER,
                 paymentType = PaymentType.TRANSFER,
                 paymentStatus = PaymentStatus.PAID
             )
@@ -107,68 +144,29 @@ class OrderStatusTransitionTest {
 
 class DeliveryClaimPolicyTest {
     @Test
-    fun onlyApprovedNonCustomersCanClaimUnclaimedDeliveryOrdersBeforePickup() {
+    fun onlyApprovedNonCustomersCanClaimUnclaimedDeliveryOrdersWhenReadyAndPaid() {
         val order = Order(
             customerId = "customer",
             type = OrderType.DELIVERY,
-            status = OrderStatus.ACCEPTED
+            status = OrderStatus.READY,
+            paymentStatus = PaymentStatus.PAID
         )
         assertTrue(DeliveryClaimPolicy.canClaim(order, "student", "approved"))
 
-        listOf(OrderStatus.PREPARING, OrderStatus.READY).forEach { status ->
-            assertTrue(
-                DeliveryClaimPolicy.canClaim(
-                    order.copy(status = status),
-                    "student",
-                    "approved"
-                )
+        assertFalse(
+            DeliveryClaimPolicy.canClaim(
+                order.copy(status = OrderStatus.ACCEPTED, paymentStatus = PaymentStatus.PAID),
+                "student",
+                "approved"
             )
-        }
-
-        class ReviewEligibilityTest {
-            @Test
-            fun deliveredDeliveryAndCompletedPickupOrdersCanBeReviewed() {
-                assertTrue(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.DELIVERY, status = OrderStatus.DELIVERED)
-                    )
-                )
-                assertTrue(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.TAKEAWAY, status = OrderStatus.COMPLETED)
-                    )
-                )
-                assertTrue(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.ONSITE, status = OrderStatus.COMPLETED)
-                    )
-                )
-            }
-
-            @Test
-            fun unfinishedOrdersAndMismatchedOrderTypesCannotBeReviewed() {
-                assertFalse(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.DELIVERY, status = OrderStatus.COMPLETED)
-                    )
-                )
-                assertFalse(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.TAKEAWAY, status = OrderStatus.DELIVERED)
-                    )
-                )
-                assertFalse(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.ONSITE, status = OrderStatus.CANCELLED)
-                    )
-                )
-                assertFalse(
-                    OrderStatusTransition.canReview(
-                        Order(type = OrderType.DELIVERY, status = OrderStatus.PLACED)
-                    )
-                )
-            }
-        }
+        )
+        assertFalse(
+            DeliveryClaimPolicy.canClaim(
+                order.copy(status = OrderStatus.READY, paymentStatus = PaymentStatus.AWAITING_PAYMENT),
+                "student",
+                "approved"
+            )
+        )
         assertFalse(DeliveryClaimPolicy.canClaim(order, "student", "pending"))
         assertFalse(DeliveryClaimPolicy.canClaim(order, "customer", "approved"))
         assertFalse(DeliveryClaimPolicy.canClaim(order.copy(type = OrderType.TAKEAWAY), "student", "approved"))
@@ -185,6 +183,51 @@ class DeliveryClaimPolicyTest {
                 order.copy(delivererId = "anotherStudent"),
                 "student",
                 "approved"
+            )
+        )
+    }
+}
+
+class ReviewEligibilityTest {
+    @Test
+    fun deliveredDeliveryAndCompletedPickupOrdersCanBeReviewed() {
+        assertTrue(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.DELIVERY, status = OrderStatus.DELIVERED)
+            )
+        )
+        assertTrue(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.TAKEAWAY, status = OrderStatus.COMPLETED)
+            )
+        )
+        assertTrue(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.ONSITE, status = OrderStatus.COMPLETED)
+            )
+        )
+    }
+
+    @Test
+    fun unfinishedOrdersAndMismatchedOrderTypesCannotBeReviewed() {
+        assertFalse(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.DELIVERY, status = OrderStatus.COMPLETED)
+            )
+        )
+        assertFalse(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.TAKEAWAY, status = OrderStatus.DELIVERED)
+            )
+        )
+        assertFalse(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.ONSITE, status = OrderStatus.CANCELLED)
+            )
+        )
+        assertFalse(
+            OrderStatusTransition.canReview(
+                Order(type = OrderType.DELIVERY, status = OrderStatus.PLACED)
             )
         )
     }

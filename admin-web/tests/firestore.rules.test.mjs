@@ -119,8 +119,8 @@ beforeEach(async () => {
       vendorId: "vendorA",
       type: "DELIVERY",
       status: "READY",
-      paymentType: "CASH",
-      paymentStatus: "NOT_REQUIRED",
+      paymentType: "TRANSFER",
+      paymentStatus: "PAID",
       foodTotal: 100,
       deliveryFee: 20,
       total: 120,
@@ -213,6 +213,14 @@ beforeEach(async () => {
     });
   });
 });
+
+async function seedTransferOrderAsReady(orderId = "transferOrder") {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), `orders/${orderId}`), {
+      status: "READY",
+    });
+  });
+}
 
 test("a new user can create only their own customer or vendor profile with deliveryStatus none", async () => {
   const customerDb = environment.authenticatedContext("newCustomer").firestore();
@@ -414,6 +422,8 @@ test("a vendor cannot mark a transfer as paid without creating its payment refer
 });
 
 test("marking paid atomically creates a unique payment reference", async () => {
+  await seedTransferOrderAsReady();
+  await seedTransferOrderAsReady("secondTransferOrder");
   const vendorDb = environment.authenticatedContext("vendorA").firestore();
   const firstBatch = writeBatch(vendorDb);
   firstBatch.update(doc(vendorDb, "orders/transferOrder"), { paymentStatus: "PAID" });
@@ -441,6 +451,7 @@ test("marking paid atomically creates a unique payment reference", async () => {
 });
 
 test("verify.et payment references record the response amount atomically", async () => {
+  await seedTransferOrderAsReady();
   const vendorDb = environment.authenticatedContext("vendorA").firestore();
   const underpaidBatch = writeBatch(vendorDb);
   underpaidBatch.update(doc(vendorDb, "orders/transferOrder"), {
@@ -467,6 +478,42 @@ test("verify.et payment references record the response amount atomically", async
     verifiedAt: new Date(),
   });
   await assertSucceeds(verifiedBatch.commit());
+});
+
+test("admin Cheki verification marks a ready transfer paid atomically", async () => {
+  await seedTransferOrderAsReady();
+  const adminDb = environment.authenticatedContext("admin").firestore();
+  const batch = writeBatch(adminDb);
+  batch.update(doc(adminDb, "orders/transferOrder"), {
+    paymentStatus: "PAID",
+  });
+  batch.set(doc(adminDb, "paymentRefs/REF123"), {
+    orderId: "transferOrder",
+    vendorId: "vendorA",
+    amount: 125,
+    method: "cheki",
+    verifiedAt: new Date(),
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test("admin cannot mark a transfer paid without an atomic Cheki reference", async () => {
+  await seedTransferOrderAsReady();
+  const adminDb = environment.authenticatedContext("admin").firestore();
+  await assertFails(
+    updateDoc(doc(adminDb, "orders/transferOrder"), {
+      paymentStatus: "PAID",
+    }),
+  );
+});
+
+test("vendors may prepare unpaid transfers but cannot hand them over", async () => {
+  const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  const transferOrder = doc(vendorDb, "orders/transferOrder");
+  await assertSucceeds(updateDoc(transferOrder, { status: "ACCEPTED" }));
+  await assertSucceeds(updateDoc(transferOrder, { status: "PREPARING" }));
+  await assertSucceeds(updateDoc(transferOrder, { status: "READY" }));
+  await assertFails(updateDoc(transferOrder, { status: "COMPLETED" }));
 });
 
 test("payment references cannot be updated or deleted", async () => {
@@ -519,8 +566,17 @@ test("another vendor cannot mark this vendor's transfer as paid", async () => {
   await assertFails(batch.commit());
 });
 
-test("a customer can resubmit a rejected transfer while placed only", async () => {
+test("a customer can resubmit a rejected transfer after preparation", async () => {
   const vendorDb = environment.authenticatedContext("vendorA").firestore();
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, "orders/transferOrder"), { status: "ACCEPTED" }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, "orders/transferOrder"), { status: "PREPARING" }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(vendorDb, "orders/transferOrder"), { status: "READY" }),
+  );
   await assertSucceeds(
     updateDoc(doc(vendorDb, "orders/transferOrder"), { paymentStatus: "FAILED" }),
   );
@@ -876,7 +932,7 @@ test("admins can update vendor active status", async () => {
   await assertSucceeds(updateDoc(doc(adminDb, "vendors/vendorA"), { isActive: false }));
 });
 
-test("a customer can create a transfer order with a bank and normalized reference", async () => {
+test("a customer can create a transfer order with awaiting payment status", async () => {
   const customerDb = environment.authenticatedContext("customer").firestore();
   await assertSucceeds(
     setDoc(doc(customerDb, "orders/newTransferOrder"), {
@@ -885,9 +941,7 @@ test("a customer can create a transfer order with a bank and normalized referenc
       type: "TAKEAWAY",
       status: "PLACED",
       paymentType: "TRANSFER",
-      paymentBank: "Telebirr",
-      paymentStatus: "PENDING_CHECK",
-      paymentRef: "FT-20260001",
+      paymentStatus: "AWAITING_PAYMENT",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,
@@ -895,31 +949,13 @@ test("a customer can create a transfer order with a bank and normalized referenc
     }),
   );
   await assertFails(
-    setDoc(doc(customerDb, "orders/missingRefTransferOrder"), {
+    setDoc(doc(customerDb, "orders/invalidTransferOrder"), {
       customerId: "customer",
       vendorId: "vendorA",
       type: "TAKEAWAY",
       status: "PLACED",
       paymentType: "TRANSFER",
-      paymentBank: "Telebirr",
-      paymentStatus: "PENDING_CHECK",
-      paymentRef: "",
-      foodTotal: 100,
-      deliveryFee: 0,
-      total: 100,
-      delivererId: "",
-    }),
-  );
-  await assertFails(
-    setDoc(doc(customerDb, "orders/spacedRefTransferOrder"), {
-      customerId: "customer",
-      vendorId: "vendorA",
-      type: "TAKEAWAY",
-      status: "PLACED",
-      paymentType: "TRANSFER",
-      paymentBank: "Telebirr",
-      paymentStatus: "PENDING_CHECK",
-      paymentRef: "FT 2026 0001",
+      paymentStatus: "PAID",
       foodTotal: 100,
       deliveryFee: 0,
       total: 100,

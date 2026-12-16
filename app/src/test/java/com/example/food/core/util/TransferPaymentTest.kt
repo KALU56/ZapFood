@@ -31,15 +31,21 @@ class TransferPaymentTest {
     }
 
     @Test
-    fun vendorCanAcceptTransferOnlyAfterItIsPaid() {
+    fun vendorCanAcceptBeforePaymentButCannotHandOverUntilPaid() {
         val transferOrder = Order(
             status = OrderStatus.PLACED,
             paymentType = PaymentType.TRANSFER,
             paymentStatus = PaymentStatus.PENDING_CHECK
         )
-        assertFalse(TransferPayment.canVendorAccept(transferOrder))
+        assertTrue(TransferPayment.canVendorAccept(transferOrder))
+        assertFalse(TransferPayment.canHandOver(transferOrder))
         assertTrue(
             TransferPayment.canVendorAccept(
+                transferOrder.copy(paymentStatus = PaymentStatus.PAID)
+            )
+        )
+        assertTrue(
+            TransferPayment.canHandOver(
                 transferOrder.copy(paymentStatus = PaymentStatus.PAID)
             )
         )

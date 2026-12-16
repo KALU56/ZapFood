@@ -104,9 +104,7 @@ service cloud.firestore {
       return oldStatus == newStatus
         || (actor == 'VENDOR'
           && oldStatus == 'PLACED'
-          && ((newStatus == 'ACCEPTED'
-              && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'))
-            || newStatus == 'REJECTED'))
+          && newStatus in ['ACCEPTED', 'REJECTED'])
         || (actor == 'CUSTOMER'
           && oldStatus == 'PLACED'
           && newStatus == 'CANCELLED')
@@ -115,11 +113,13 @@ service cloud.firestore {
         || (actor == 'VENDOR'
           && oldStatus == 'READY'
           && newStatus == 'COMPLETED'
-          && orderType in ['TAKEAWAY', 'ONSITE'])
+          && orderType in ['TAKEAWAY', 'ONSITE']
+          && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'))
         || (actor == 'DELIVERER'
           && oldStatus == 'READY'
           && newStatus == 'PICKED_UP'
-          && orderType == 'DELIVERY')
+          && orderType == 'DELIVERY'
+          && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'))
         || (actor == 'DELIVERER'
           && oldStatus == 'PICKED_UP'
           && newStatus == 'DELIVERED'
@@ -134,6 +134,7 @@ service cloud.firestore {
         && data.status == 'PLACED'
         && data.type in ['TAKEAWAY', 'ONSITE', 'DELIVERY']
         && data.paymentType in ['CASH', 'TRANSFER']
+        && (data.type != 'DELIVERY' || data.paymentType == 'TRANSFER')
         && data.foodTotal is number
         && data.foodTotal >= 0
         && data.deliveryFee == (data.type == 'DELIVERY' ? 20 : 0)
@@ -141,31 +142,20 @@ service cloud.firestore {
         && (data.type != 'DELIVERY'
           || (data.deliveryArea is string && data.deliveryArea.size() > 0))
         && (data.paymentType == 'TRANSFER'
-          ? (data.paymentStatus == 'PENDING_CHECK'
-            && data.paymentBank in [
-              'Telebirr',
-              'CBE',
-              'CBE Birr',
-              'Bank of Abyssinia',
-              'Awash',
-              'Dashen',
-              'M-Pesa'
-            ]
-            && data.paymentRef is string
-            && data.paymentRef.size() > 0
-            && data.paymentRef.matches('^[^/\\s a-z]+$')
-            && (data.get('paymentExtra', null) == null
-              || data.paymentExtra is string))
+          ? data.paymentStatus == 'AWAITING_PAYMENT'
           : data.paymentStatus == 'NOT_REQUIRED')
+        && data.get('paymentBank', null) == null
+        && data.get('paymentRef', null) == null
+        && data.get('paymentExtra', null) == null
         && data.get('delivererId', '') == '';
     }
 
     function validCustomerPaymentResubmission() {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
       return resource.data.customerId == request.auth.uid
-        && resource.data.status == 'PLACED'
+        && resource.data.status == 'READY'
         && resource.data.paymentType == 'TRANSFER'
-        && resource.data.paymentStatus == 'FAILED'
+        && resource.data.paymentStatus in ['AWAITING_PAYMENT', 'FAILED']
         && request.resource.data.paymentStatus == 'PENDING_CHECK'
         && changed.hasOnly([
           'paymentBank',
@@ -194,7 +184,7 @@ service cloud.firestore {
       let newPaymentStatus = request.resource.data.get('paymentStatus', oldPaymentStatus);
       return newPaymentStatus == oldPaymentStatus
         || (resource.data.paymentType == 'TRANSFER'
-          && resource.data.status == 'PLACED'
+          && resource.data.status == 'READY'
           && oldPaymentStatus == 'PENDING_CHECK'
           && newPaymentStatus in ['PAID', 'FAILED']
           && (newPaymentStatus != 'PAID' || validPaymentReferenceAfter(orderId)))
@@ -203,24 +193,52 @@ service cloud.firestore {
           && newPaymentStatus == 'NOT_REQUIRED');
     }
 
-    // A transfer is recorded as paid only in the same atomic write that creates
-    // its unique paymentRefs document. Rules cannot independently call verify.et.
+    // A transfer is recorded as paid only with its unique paymentRefs document.
     function validPaymentReferenceAfter(orderId) {
       let reference = request.resource.data.paymentRef;
       let refPath = /databases/$(database)/documents/paymentRefs/$(reference);
+      let referenceData = getAfter(refPath).data;
       return reference is string
         && reference.size() > 0
         && reference.matches('^[^/\\s a-z]+$')
         && !exists(refPath)
         && existsAfter(refPath)
-        && getAfter(refPath).data.orderId == orderId
-        && getAfter(refPath).data.vendorId == request.auth.uid
-        && getAfter(refPath).data.method in ['manual', 'verify.et']
-        && getAfter(refPath).data.amount is number
-        && (getAfter(refPath).data.method == 'manual'
-          ? getAfter(refPath).data.amount == resource.data.total
-          : getAfter(refPath).data.amount >= resource.data.total)
-        && getAfter(refPath).data.verifiedAt is timestamp;
+        && referenceData.method is string
+        && referenceData.orderId == orderId
+        && referenceData.vendorId == resource.data.vendorId
+        && resource.data.status == 'READY'
+        && ((request.auth.uid == resource.data.vendorId
+            && referenceData.method in ['manual', 'verify.et'])
+          || (isAdmin() && referenceData.method == 'cheki'))
+        && referenceData.amount is number
+        && (referenceData.method == 'manual'
+          ? referenceData.amount == resource.data.total
+          : referenceData.amount >= resource.data.total)
+        && referenceData.verifiedAt is timestamp;
+    }
+
+    function validAdminChekiPaymentUpdate(orderId) {
+      return isAdmin()
+        && resource.data.paymentType == 'TRANSFER'
+        && resource.data.status == 'READY'
+        && resource.data.paymentStatus == 'PENDING_CHECK'
+        && request.resource.data.paymentStatus == 'PAID'
+        && onlyChanged(['paymentStatus'])
+        && validPaymentReferenceAfter(orderId);
+    }
+
+    function paymentReferenceMatchesOrder(paymentReference, referenceId) {
+      let orderPath = /databases/$(database)/documents/orders/$(paymentReference.orderId);
+      let orderAfter = getAfter(orderPath).data;
+      return existsAfter(orderPath)
+        && orderAfter.vendorId == paymentReference.vendorId
+        && orderAfter.paymentType == 'TRANSFER'
+        && orderAfter.paymentStatus == 'PAID'
+        && orderAfter.status == 'READY'
+        && orderAfter.paymentRef == referenceId
+        && (paymentReference.method == 'manual'
+          ? paymentReference.amount == orderAfter.total
+          : paymentReference.amount >= orderAfter.total);
     }
 
     function validVendorOrderUpdate(orderId) {
@@ -235,10 +253,7 @@ service cloud.firestore {
             resource.data.paymentType,
             request.resource.data.paymentStatus
           ))
-        && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId))
-        && (request.resource.data.status != 'ACCEPTED'
-          || resource.data.paymentType != 'TRANSFER'
-          || request.resource.data.paymentStatus == 'PAID');
+        && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId));
     }
 
     function validCustomerCancel() {
@@ -258,7 +273,8 @@ service cloud.firestore {
     function validDelivererClaim() {
       return hasApprovedDeliveryStatus(request.auth.uid)
         && resource.data.type == 'DELIVERY'
-        && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY']
+        && resource.data.status == 'READY'
+        && resource.data.paymentStatus == 'PAID'
         && resource.data.customerId != request.auth.uid
         && resource.data.get('delivererId', '') == ''
         && request.resource.data.delivererId == request.auth.uid
@@ -481,13 +497,16 @@ service cloud.firestore {
           || (hasApprovedDeliveryStatus(request.auth.uid)
             && resource.data.type == 'DELIVERY'
             && (resource.data.get('delivererId', '') == ''
-              && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY']
+              && resource.data.status == 'READY'
+              && resource.data.paymentStatus == 'PAID'
               || resource.data.get('delivererId', '') == request.auth.uid)));
 
       allow update: if signedIn()
         && resource.data.vendorId == request.auth.uid
         && isApprovedVendor(request.auth.uid)
         && validVendorOrderUpdate(orderId);
+
+      allow update: if signedIn() && validAdminChekiPaymentUpdate(orderId);
 
       allow update: if signedIn() && validCustomerCancel();
 
@@ -542,24 +561,12 @@ service cloud.firestore {
         ])
         && request.resource.data.orderId is string
         && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.vendorId
-          == request.auth.uid
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentType
-          == 'TRANSFER'
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus
-          == 'PAID'
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status
-          == 'PLACED'
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentRef
-          == referenceId
-        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.vendorId is string
         && request.resource.data.amount is number
-        && request.resource.data.method in ['manual', 'verify.et']
-        && (request.resource.data.method == 'manual'
-          ? request.resource.data.amount
-            == getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total
-          : request.resource.data.amount
-            >= getAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.total)
+        && ((request.auth.uid == request.resource.data.vendorId
+            && request.resource.data.method in ['manual', 'verify.et'])
+          || (isAdmin() && request.resource.data.method == 'cheki'))
+        && paymentReferenceMatchesOrder(request.resource.data, referenceId)
         && request.resource.data.verifiedAt is timestamp;
 
       allow update, delete: if false;
