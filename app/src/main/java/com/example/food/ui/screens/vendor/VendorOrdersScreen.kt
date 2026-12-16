@@ -53,7 +53,7 @@ fun VendorOrdersScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var verifyReference by remember { mutableStateOf<String?>(null) }
+    var verifyOrder by remember { mutableStateOf<Order?>(null) }
 
     LaunchedEffect(user) {
         user?.let {
@@ -197,13 +197,13 @@ fun VendorOrdersScreen(
                                     }
                                 }
                             },
-                            onOpenVerifyEt = { reference ->
+                            onOpenVerifyEt = { order ->
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                                     as android.content.ClipboardManager
                                 clipboard.setPrimaryClip(
-                                    android.content.ClipData.newPlainText("Payment reference", reference)
+                                    android.content.ClipData.newPlainText("Payment reference", order.paymentRef.orEmpty())
                                 )
-                                verifyReference = reference
+                                verifyOrder = order
                                 scope.launch {
                                     snackbarHostState.showSnackbar("Reference copied to clipboard.")
                                 }
@@ -214,10 +214,10 @@ fun VendorOrdersScreen(
                     }
                 }
 
-                verifyReference?.let { reference ->
+                verifyOrder?.let { order ->
                     VerifyEtDialog(
-                        reference = reference,
-                        onDismiss = { verifyReference = null }
+                        order = order,
+                        onDismiss = { verifyOrder = null }
                     )
                 }
             }
@@ -232,11 +232,12 @@ fun VendorProfessionalOrderCard(
     isHighlighted: Boolean = false,
     onMarkTransferPaid: (String) -> Unit = {},
     onRejectTransferPayment: (String) -> Unit = {},
-    onOpenVerifyEt: (String) -> Unit = {},
+    onOpenVerifyEt: (Order) -> Unit = {},
     verifyEtState: VerifyEtOrderState? = null,
     onCheckNow: () -> Unit = {}
 ) {
     val dateFormat = remember { SimpleDateFormat("HH:mm, dd MMM", Locale.getDefault()) }
+    var showConfirmPaid by remember { mutableStateOf(false) }
     
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -381,6 +382,11 @@ fun VendorProfessionalOrderCard(
 
             if (order.paymentType == PaymentType.TRANSFER) {
                 when (order.paymentStatus) {
+                    PaymentStatus.INITIATED, PaymentStatus.AWAITING_PAYMENT -> Text(
+                        "Awaiting payment",
+                        color = Color.Gray,
+                        fontWeight = FontWeight.Bold
+                    )
                     PaymentStatus.PAID -> Text(
                         if (verifyEtState == VerifyEtOrderState.PaidVerified) {
                             "Paid (verified)"
@@ -403,7 +409,7 @@ fun VendorProfessionalOrderCard(
                             fontWeight = FontWeight.Bold
                         )
                         VerifyEtOrderState.NeedsKey -> Text(
-                            "Add your verify.et key in store settings, or use the manual check.",
+                            "Automatic check is off",
                             color = Color(0xFFFFC107)
                         )
                         VerifyEtOrderState.PaidVerified -> Text(
@@ -423,7 +429,7 @@ fun VendorProfessionalOrderCard(
                     }
                 }
                 if (order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                    order.status == OrderStatus.PLACED
+                    order.status == OrderStatus.READY
                 ) {
                     TextButton(
                         onClick = onCheckNow,
@@ -484,10 +490,15 @@ fun VendorProfessionalOrderCard(
                                 if (order.type != com.example.food.data.model.OrderType.DELIVERY) {
                                     Button(
                                         onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
+                                        enabled = TransferPayment.canHandOver(order),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
-                                        Text("Completed", fontSize = 12.sp)
+                                        Text(
+                                            if (TransferPayment.canHandOver(order)) "Completed"
+                                            else "Waiting for payment",
+                                            fontSize = 12.sp
+                                        )
                                     }
                                 }
                             }
@@ -498,7 +509,7 @@ fun VendorProfessionalOrderCard(
 
                 if (order.paymentType == PaymentType.TRANSFER &&
                     order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                    order.status == OrderStatus.PLACED
+                    order.status == OrderStatus.READY
                 ) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
@@ -506,7 +517,7 @@ fun VendorProfessionalOrderCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = { onMarkTransferPaid(order.orderId) },
+                            onClick = { showConfirmPaid = true },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF388E3C))
                         ) {
@@ -520,7 +531,7 @@ fun VendorProfessionalOrderCard(
                         }
                     }
                     OutlinedButton(
-                        onClick = { onOpenVerifyEt(order.paymentRef.orEmpty()) },
+                        onClick = { onOpenVerifyEt(order) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Check on verify.et")
@@ -530,23 +541,59 @@ fun VendorProfessionalOrderCard(
         }
     }
 
+    if (showConfirmPaid) {
+        AlertDialog(
+            onDismissRequest = { showConfirmPaid = false },
+            title = { Text("Confirm Payment") },
+            text = { Text("Only continue if the amount and receiver are correct.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showConfirmPaid = false
+                    onMarkTransferPaid(order.orderId)
+                }) { Text("Mark as paid") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmPaid = false }) { Text("Cancel") }
+            }
+        )
+    }
+
 }
 
 @Composable
-private fun VerifyEtDialog(reference: String, onDismiss: () -> Unit) {
+private fun VerifyEtDialog(order: Order, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("verify.et manual check") },
+        title = { Text("verify.et check") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Reference copied: $reference")
+                Surface(
+                    color = Color(0xFF2A2A2A),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Reference: ${order.paymentRef.orEmpty()}", color = Color.White, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Reference", order.paymentRef.orEmpty()))
+                            }) {
+                                Text("Copy", fontSize = 12.sp)
+                            }
+                        }
+                        Text("Expected Amount: ETB ${"%,.2f".format(order.total)}", color = Color.LightGray, fontSize = 12.sp)
+                        Text("Bank: ${order.paymentBank.orEmpty()}", color = Color.LightGray, fontSize = 12.sp)
+                        Text("You can also check the transfer in your own Telebirr or bank SMS or app.", color = Color(0xFFF16B24), fontSize = 11.sp)
+                    }
+                }
                 androidx.compose.ui.viewinterop.AndroidView(
-                    modifier = Modifier.fillMaxWidth().height(480.dp),
-                    factory = { context ->
-                        android.webkit.WebView(context).apply {
-                            settings.javaScriptEnabled = false
-                            settings.domStorageEnabled = false
-                            loadUrl("https://verify.et")
+                    modifier = Modifier.fillMaxWidth().height(360.dp),
+                    factory = { ctx ->
+                        android.webkit.WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            loadUrl(getVerifyEtUrl(order.paymentBank))
                         }
                     }
                 )
@@ -556,6 +603,20 @@ private fun VerifyEtDialog(reference: String, onDismiss: () -> Unit) {
             TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
+}
+
+private fun getVerifyEtUrl(bank: String?): String {
+    val normalized = bank?.lowercase()?.trim().orEmpty()
+    return when {
+        normalized.contains("telebirr") -> "https://verify.et/verify/telebirr"
+        normalized.contains("cbebirr") -> "https://verify.et/verify/cbebirr"
+        normalized.contains("cbe") -> "https://verify.et/verify/cbe"
+        normalized.contains("boa") -> "https://verify.et/verify/boa"
+        normalized.contains("awash") -> "https://verify.et/verify/awash"
+        normalized.contains("dashen") -> "https://verify.et/verify/dashen"
+        normalized.contains("mpesa") -> "https://verify.et/verify/mpesa"
+        else -> "https://verify.et/verify"
+    }
 }
 
 @Composable

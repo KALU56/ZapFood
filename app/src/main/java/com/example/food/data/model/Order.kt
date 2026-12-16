@@ -26,6 +26,8 @@ enum class PaymentType {
 }
 
 enum class PaymentStatus {
+    INITIATED,
+    AWAITING_PAYMENT,
     NOT_REQUIRED,
     PENDING_CHECK,
     PAID,

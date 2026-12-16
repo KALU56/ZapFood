@@ -32,7 +32,8 @@ object TransferPayment {
     }
 
     fun canVendorAccept(order: Order): Boolean =
-        order.status == OrderStatus.PLACED &&
-            (order.paymentType != PaymentType.TRANSFER ||
-                order.paymentStatus == PaymentStatus.PAID)
+        order.status == OrderStatus.PLACED
+
+    fun canHandOver(order: Order): Boolean =
+        order.paymentType != PaymentType.TRANSFER || order.paymentStatus == PaymentStatus.PAID
 }

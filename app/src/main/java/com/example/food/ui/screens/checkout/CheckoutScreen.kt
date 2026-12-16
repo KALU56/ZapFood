@@ -100,17 +100,11 @@ fun CheckoutScreen(
                         deliveryArea = uiState.deliveryInfo.city,
                         tableNote = uiState.dineInInfo.tableNumber,
                         paymentType = uiState.paymentType,
-                        paymentBank = if (uiState.paymentType == PaymentType.TRANSFER) uiState.paymentBank else null,
-                        paymentRef = if (uiState.paymentType == PaymentType.TRANSFER) {
-                            com.example.food.core.util.TransferPayment.normalizeReference(uiState.paymentRef)
-                        } else {
-                            null
-                        },
-                        paymentExtra = uiState.paymentExtra.trim().takeIf {
-                            uiState.paymentType == PaymentType.TRANSFER && it.isNotEmpty()
-                        },
+                        paymentBank = null,
+                        paymentRef = null,
+                        paymentExtra = null,
                         paymentStatus = if (uiState.paymentType == PaymentType.TRANSFER) {
-                            PaymentStatus.PENDING_CHECK
+                            PaymentStatus.AWAITING_PAYMENT
                         } else {
                             PaymentStatus.NOT_REQUIRED
                         }
@@ -174,15 +168,8 @@ fun CheckoutScreen(
             item {
                 PaymentMethodSection(
                     selectedPaymentType = uiState.paymentType,
-                    paymentBank = uiState.paymentBank,
-                    paymentRef = uiState.paymentRef,
-                    paymentExtra = uiState.paymentExtra,
-                    vendor = uiState.vendor,
-                    amountDue = total,
-                    onPaymentTypeSelected = checkoutViewModel::setPaymentMethod,
-                    onPaymentBankSelected = checkoutViewModel::setPaymentBank,
-                    onPaymentRefChanged = checkoutViewModel::setPaymentRef,
-                    onPaymentExtraChanged = checkoutViewModel::setPaymentExtra
+                    orderType = uiState.orderType,
+                    onPaymentTypeSelected = checkoutViewModel::setPaymentMethod
                 )
             }
 
@@ -287,91 +274,35 @@ fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
 @Composable
 fun PaymentMethodSection(
     selectedPaymentType: PaymentType,
-    paymentBank: String,
-    paymentRef: String,
-    paymentExtra: String,
-    vendor: Vendor?,
-    amountDue: Double,
-    onPaymentTypeSelected: (PaymentType) -> Unit,
-    onPaymentBankSelected: (String) -> Unit,
-    onPaymentRefChanged: (String) -> Unit,
-    onPaymentExtraChanged: (String) -> Unit
+    orderType: OrderType,
+    onPaymentTypeSelected: (PaymentType) -> Unit
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FilterChip(
-                selected = selectedPaymentType == PaymentType.CASH,
-                onClick = { onPaymentTypeSelected(PaymentType.CASH) },
-                label = { Text("Cash") }
-            )
+            if (orderType != OrderType.DELIVERY) {
+                FilterChip(
+                    selected = selectedPaymentType == PaymentType.CASH,
+                    onClick = { onPaymentTypeSelected(PaymentType.CASH) },
+                    label = { Text("Cash") }
+                )
+            }
             FilterChip(
                 selected = selectedPaymentType == PaymentType.TRANSFER,
                 onClick = { onPaymentTypeSelected(PaymentType.TRANSFER) },
                 label = { Text("Transfer") }
             )
         }
-        if (selectedPaymentType == PaymentType.TRANSFER) {
-            Spacer(modifier = Modifier.height(12.dp))
-            val accountType = vendor?.payAccountType?.takeIf { it.isNotBlank() } ?: "Account"
-            val accountNumber = vendor?.payAccountNumber?.takeIf { it.isNotBlank() }
-            val accountName = vendor?.payAccountName?.takeIf { it.isNotBlank() }
-            if (accountNumber != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Transfer to $accountType",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(text = accountNumber, style = MaterialTheme.typography.bodyMedium)
-                        if (accountName != null) {
-                            Text(
-                                text = "Account name: $accountName",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-            Text(
-                text = "Amount to pay: ETB ${"%,.2f".format(amountDue)}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            PaymentBankSelector(
-                selectedBank = paymentBank,
-                onBankSelected = onPaymentBankSelected
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = paymentRef,
-                onValueChange = onPaymentRefChanged,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Transfer Reference Number") },
-                placeholder = { Text("Enter your transaction reference") },
-                shape = RoundedCornerShape(12.dp),
-                singleLine = true
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = paymentExtra,
-                onValueChange = onPaymentExtraChanged,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Sender account last 5 digits or phone (only if your bank receipt shows it)") },
-                shape = RoundedCornerShape(12.dp),
-                singleLine = true
-            )
-        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = if (selectedPaymentType == PaymentType.TRANSFER)
+                "You will submit your transfer reference after your food is ready."
+            else
+                "You will pay with cash when your food is ready.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

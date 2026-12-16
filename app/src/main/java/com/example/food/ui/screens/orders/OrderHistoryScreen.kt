@@ -211,7 +211,7 @@ fun OrderHistoryCard(
 @Composable
 fun PaymentBadge(status: PaymentStatus) {
     val color = when (status) {
-        PaymentStatus.NOT_REQUIRED, PaymentStatus.PENDING_CHECK -> Color.Gray
+        PaymentStatus.INITIATED, PaymentStatus.AWAITING_PAYMENT, PaymentStatus.NOT_REQUIRED, PaymentStatus.PENDING_CHECK -> Color.Gray
         PaymentStatus.PAID -> Color(0xFF32CD32)
         PaymentStatus.FAILED -> Color.Red
     }

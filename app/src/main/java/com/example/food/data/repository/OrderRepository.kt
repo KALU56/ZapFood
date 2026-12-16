@@ -223,8 +223,8 @@ class OrderRepository {
             require(orderSnapshot.getString("vendorId") == uid) {
                 "Only the order's vendor can check this payment."
             }
-            require(orderSnapshot.getString("status") == OrderStatus.PLACED.name) {
-                "Only placed orders can have their payment checked."
+            require(orderSnapshot.getString("status") == OrderStatus.READY.name) {
+                "Transfer payment can be checked after the order is ready."
             }
             require(orderSnapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
                 "This order does not use transfer payment."
@@ -288,8 +288,8 @@ class OrderRepository {
                 require(snapshot.getString("vendorId") == uid) {
                     "Only the order's vendor can update payment status."
                 }
-                require(snapshot.getString("status") == OrderStatus.PLACED.name) {
-                    "Only placed orders can have their payment checked."
+                require(snapshot.getString("status") == OrderStatus.READY.name) {
+                    "Transfer payment can be rejected after the order is ready."
                 }
                 require(snapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
                     "This order does not use transfer payment."
@@ -324,14 +324,17 @@ class OrderRepository {
                 require(snapshot.getString("customerId") == uid) {
                     "Only the customer who placed this order can update payment details."
                 }
-                require(snapshot.getString("status") == OrderStatus.PLACED.name) {
-                    "Payment details can only be resubmitted while the order is placed."
+                require(snapshot.getString("status") == OrderStatus.READY.name) {
+                    "Payment details can only be submitted when the order is ready."
                 }
                 require(snapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
                     "This order does not use transfer payment."
                 }
-                require(snapshot.getString("paymentStatus") == PaymentStatus.FAILED.name) {
-                    "A new reference can be sent only after payment is rejected."
+                require(snapshot.getString("paymentStatus") in listOf(
+                    PaymentStatus.AWAITING_PAYMENT.name,
+                    PaymentStatus.FAILED.name
+                )) {
+                    "Payment details can only be submitted when awaiting payment or after rejection."
                 }
                 transaction.update(
                     orderRef,

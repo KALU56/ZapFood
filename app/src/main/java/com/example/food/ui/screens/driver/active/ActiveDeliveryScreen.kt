@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.PaymentType
 import com.example.food.ui.viewmodel.DeliveryViewModel
 
 @Composable
@@ -113,12 +115,23 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (order.status == OrderStatus.READY) {
-                Button(
-                    onClick = { showPickUpConfirm = true },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
+                if (order.paymentType == PaymentType.TRANSFER &&
+                    order.paymentStatus != PaymentStatus.PAID
                 ) {
-                    Text("Picked Up")
+                    Text(
+                        "Payment has not been confirmed. Do not pick up this order.",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Button(
+                        onClick = { showPickUpConfirm = true },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
+                    ) {
+                        Text("Picked Up")
+                    }
                 }
             }
             if (order.status == OrderStatus.PICKED_UP) {

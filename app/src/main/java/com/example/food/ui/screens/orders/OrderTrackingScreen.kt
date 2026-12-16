@@ -236,6 +236,8 @@ private fun TransferPaymentStatusCard(
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val paymentMessage = when (timeline.paymentStatus) {
+        PaymentStatus.INITIATED, PaymentStatus.AWAITING_PAYMENT ->
+            if (timeline.currentStatus == OrderStatus.READY) "Your food is ready, pay now" else "Waiting for food to be ready"
         PaymentStatus.PENDING_CHECK -> "Waiting for payment check"
         PaymentStatus.PAID -> "Paid"
         PaymentStatus.FAILED -> "Payment rejected - send a correct reference"
@@ -260,15 +262,16 @@ private fun TransferPaymentStatusCard(
                 "Amount: ETB ${"%,.2f".format(timeline.total)}",
                 color = Color.LightGray
             )
-            if (timeline.paymentStatus == PaymentStatus.FAILED &&
-                timeline.currentStatus == OrderStatus.PLACED
-            ) {
+            val showPaymentForm = timeline.currentStatus == OrderStatus.READY &&
+                timeline.paymentStatus in listOf(PaymentStatus.AWAITING_PAYMENT, PaymentStatus.FAILED)
+
+            if (showPaymentForm) {
                 PaymentBankSelector(selectedBank = bank, onBankSelected = { bank = it })
                 OutlinedTextField(
                     value = reference,
                     onValueChange = { reference = it; validationError = null },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("New transaction reference") },
+                    label = { Text("Transaction reference") },
                     singleLine = true
                 )
                 OutlinedTextField(
@@ -276,7 +279,7 @@ private fun TransferPaymentStatusCard(
                     onValueChange = { extra = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = {
-                        Text("Sender account last 5 digits or phone (only if your bank receipt shows it)")
+                        Text("Sender account last 5 digits or phone (optional)")
                     },
                     singleLine = true
                 )
@@ -292,7 +295,7 @@ private fun TransferPaymentStatusCard(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Send new payment reference")
+                    Text(if (timeline.paymentStatus == PaymentStatus.FAILED) "Send new payment reference" else "Send payment reference")
                 }
             }
         }
