@@ -32,11 +32,12 @@ export default function DashboardPage() {
           {error}
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         {[
           ["Pending vendors", counts?.pendingVendors],
           ["Pending deliverers", counts?.pendingDeliverers],
-          ["Orders today", counts?.todayOrders],
+          ["Total vendors", counts?.totalVendors],
+          ["Orders this month", counts?.monthOrders],
         ].map(([label, count]) => (
           <section
             key={label}
@@ -50,6 +51,11 @@ export default function DashboardPage() {
             </p>
           </section>
         ))}
+      </div>
+      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-[#1E222B] dark:bg-[#111318]/50">
+        <p className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
+          Admin sees totals only. Payment checks are done by the vendor.
+        </p>
       </div>
     </Layout>
   );

@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/vendors", label: "Vendors", icon: Store },
-  { href: "/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/vendor-totals", label: "Vendor Totals", icon: ShoppingBag },
   { href: "/deliverers", label: "Deliverers", icon: Bike },
   { href: "/users", label: "Users", icon: Users },
 ];

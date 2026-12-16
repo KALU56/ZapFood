@@ -69,7 +69,7 @@ export type OrderStatus =
 
 export type OrderType = "TAKEAWAY" | "ONSITE" | "DELIVERY";
 
-export type PaymentStatus = "NOT_REQUIRED" | "PENDING_CHECK" | "PAID" | "FAILED";
+export type PaymentStatus = "INITIATED" | "AWAITING_PAYMENT" | "NOT_REQUIRED" | "PENDING_CHECK" | "PAID" | "FAILED";
 
 export type PaymentType = "CASH" | "TRANSFER";
 
@@ -95,7 +95,9 @@ export interface Order {
   type: OrderType;
   deliveryArea?: string;
   tableNote?: string;
+  paymentBank?: string | null;
   paymentRef?: string | null;
+  paymentExtra?: string | null;
   paymentStatus: PaymentStatus;
   paymentType: PaymentType;
   status: OrderStatus;
@@ -108,5 +110,6 @@ export interface Order {
 export interface AdminDashboardCounts {
   pendingVendors: number;
   pendingDeliverers: number;
-  todayOrders: number;
+  totalVendors: number;
+  monthOrders: number;
 }

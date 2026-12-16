@@ -188,24 +188,38 @@ export async function updateVendorStatus(
   await updateDoc(doc(getFirebaseDb(), "vendors", userId), { status });
 }
 
+export async function getVendors(): Promise<Vendor[]> {
+  const snapshot = await getDocs(collection(getFirebaseDb(), "vendors"));
+  return snapshot.docs.map((d) => mapVendor(d.id, d.data()));
+}
+
+export async function getOrders(): Promise<Order[]> {
+  const snapshot = await getDocs(collection(getFirebaseDb(), "orders"));
+  return snapshot.docs.map((d) => mapOrder(d.id, d.data()));
+}
+
 export function observeAdminDashboardCounts(
   onData: (counts: AdminDashboardCounts) => void,
   onError: (message: string) => void,
 ): () => void {
   const db = getFirebaseDb();
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
 
   let pendingVendors: number | null = null;
   let pendingDeliverers: number | null = null;
-  let ordersToday: number | null = null;
+  let totalVendors: number | null = null;
+  let monthOrders: number | null = null;
+
   const emit = () => {
     if (
       pendingVendors !== null &&
       pendingDeliverers !== null &&
-      ordersToday !== null
+      totalVendors !== null &&
+      monthOrders !== null
     ) {
-      onData({ pendingVendors, pendingDeliverers, todayOrders: ordersToday });
+      onData({ pendingVendors, pendingDeliverers, totalVendors, monthOrders });
     }
   };
   const handleError = (error: Error) => onError(error.message);
@@ -227,12 +241,20 @@ export function observeAdminDashboardCounts(
       handleError,
     ),
     onSnapshot(
+      collection(db, "vendors"),
+      (snapshot) => {
+        totalVendors = snapshot.size;
+        emit();
+      },
+      handleError,
+    ),
+    onSnapshot(
       query(
         collection(db, "orders"),
-        where("createdAt", ">=", startOfToday.getTime()),
+        where("createdAt", ">=", startOfMonth.getTime()),
       ),
       (snapshot) => {
-        ordersToday = snapshot.size;
+        monthOrders = snapshot.size;
         emit();
       },
       handleError,
@@ -240,28 +262,6 @@ export function observeAdminDashboardCounts(
   ];
 
   return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-}
-
-export function observeOrders(
-  onData: (orders: Order[]) => void,
-  onError: (message: string) => void,
-): () => void {
-  return onSnapshot(
-    collection(getFirebaseDb(), "orders"),
-    (snapshot) => {
-      try {
-        const orders = snapshot.docs
-          .map((orderDoc) => mapOrder(orderDoc.id, orderDoc.data()))
-          .sort((a, b) => b.createdAt - a.createdAt);
-        onData(orders);
-      } catch (error) {
-        onError(
-          error instanceof Error ? error.message : "Failed to read orders.",
-        );
-      }
-    },
-    (error) => onError(error.message),
-  );
 }
 
 export function observeDeliverers(
