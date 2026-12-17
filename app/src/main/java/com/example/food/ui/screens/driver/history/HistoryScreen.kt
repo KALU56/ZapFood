@@ -40,6 +40,8 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("${earnings.completedCount} completed deliveries", fontWeight = FontWeight.Bold)
                 Text("Total earned: ${earnings.totalEarned.toInt()} birr")
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("The 20 birr is paid by the customer directly to you.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(modifier = Modifier.height(12.dp))

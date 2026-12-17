@@ -10,6 +10,7 @@ interface DeliveryRepoInterface {
     suspend fun claim(orderId: String): Resource<Unit>
     suspend fun release(orderId: String): Resource<Unit>
     suspend fun markPickedUp(orderId: String): Resource<Unit>
+    suspend fun markArrived(orderId: String): Resource<Unit>
     suspend fun markDelivered(orderId: String): Resource<Unit>
     fun observeMyActiveDelivery(): Flow<Resource<Order?>>
     fun observeMyCompletedDeliveries(): Flow<Resource<List<Order>>>

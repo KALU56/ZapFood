@@ -81,6 +81,9 @@ data class Order(
     val delivererId: String = "",
     val delivererName: String = "",
     val delivererPhone: String = "",
+    val pickedUpAt: Long = 0L,
+    val arrivedAt: Long = 0L,
+    val deliveredAt: Long = 0L,
     val createdAt: Long = System.currentTimeMillis()
 )
 

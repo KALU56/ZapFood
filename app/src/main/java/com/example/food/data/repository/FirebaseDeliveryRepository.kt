@@ -35,10 +35,8 @@ class FirebaseDeliveryRepository(
         val listener = orders
             .whereEqualTo("type", OrderType.DELIVERY.name)
             .whereEqualTo("delivererId", "")
-            .whereIn(
-                "status",
-                listOf(OrderStatus.ACCEPTED.name, OrderStatus.PREPARING.name, OrderStatus.READY.name)
-            )
+            .whereEqualTo("status", OrderStatus.READY.name)
+            .whereEqualTo("paymentStatus", PaymentStatus.PAID.name)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(Resource.Error(error.localizedMessage ?: "Failed to observe open deliveries"))
@@ -151,12 +149,31 @@ class FirebaseDeliveryRepository(
     }
 
     override suspend fun markPickedUp(orderId: String): Resource<Unit> =
-        transitionClaimedOrder(orderId, OrderStatus.PICKED_UP)
+        transitionClaimedOrder(orderId, OrderStatus.PICKED_UP, mapOf("pickedUpAt" to System.currentTimeMillis()))
+
+    override suspend fun markArrived(orderId: String): Resource<Unit> = try {
+        val uid = auth.currentUser?.uid ?: error("Sign in before updating a delivery.")
+        val orderRef = orders.document(orderId)
+        db.runTransaction { transaction ->
+            val snapshot = transaction.get(orderRef)
+            require(snapshot.exists()) { "Order not found." }
+            require(snapshot.getString("delivererId") == uid) { "You have not claimed this delivery." }
+            transaction.update(orderRef, "arrivedAt", System.currentTimeMillis())
+            null
+        }.await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        Resource.Error(e.localizedMessage ?: "Failed to mark arrived")
+    }
 
     override suspend fun markDelivered(orderId: String): Resource<Unit> =
-        transitionClaimedOrder(orderId, OrderStatus.DELIVERED)
+        transitionClaimedOrder(orderId, OrderStatus.DELIVERED, mapOf("deliveredAt" to System.currentTimeMillis()))
 
-    private suspend fun transitionClaimedOrder(orderId: String, nextStatus: OrderStatus): Resource<Unit> = try {
+    private suspend fun transitionClaimedOrder(
+        orderId: String,
+        nextStatus: OrderStatus,
+        extraFields: Map<String, Any> = emptyMap()
+    ): Resource<Unit> = try {
         val uid = auth.currentUser?.uid ?: error("Sign in before updating a delivery.")
         val orderRef = orders.document(orderId)
         db.runTransaction { transaction ->
@@ -177,7 +194,9 @@ class FirebaseDeliveryRepository(
                     paymentStatus
                 )
             ) { "Invalid deliverer transition from $status to $nextStatus." }
-            transaction.update(orderRef, "status", nextStatus.name)
+            val updates = mutableMapOf<String, Any>("status" to nextStatus.name)
+            updates.putAll(extraFields)
+            transaction.update(orderRef, updates)
             null
         }.await()
         Resource.Success(Unit)

@@ -6,6 +6,7 @@ object DeliveryBoardPolicy {
             order.customerId != userId &&
                 order.type == OrderType.DELIVERY &&
                 order.delivererId.isBlank() &&
-                order.status in setOf(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
+                order.status == OrderStatus.READY &&
+                order.paymentStatus == PaymentStatus.PAID
         }
 }

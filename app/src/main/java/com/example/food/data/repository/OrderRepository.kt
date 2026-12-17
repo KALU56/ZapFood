@@ -43,17 +43,8 @@ class OrderRepository {
                 }
             }
             if (order.paymentType == PaymentType.TRANSFER) {
-                val bank = order.paymentBank.orEmpty()
-                val ref = order.paymentRef.orEmpty()
-                val validationError = TransferPayment.validate(bank, ref)
-                require(validationError == null) {
-                    validationError ?: "Transfer payment details are invalid."
-                }
-                require(ref == TransferPayment.normalizeReference(ref)) {
-                    "Transfer reference must be normalized before saving."
-                }
-                require(order.paymentStatus == PaymentStatus.PENDING_CHECK) {
-                    "Transfer orders must start with PENDING_CHECK payment status."
+                require(order.paymentStatus == PaymentStatus.AWAITING_PAYMENT) {
+                    "Transfer orders must start with AWAITING_PAYMENT payment status."
                 }
             } else {
                 require(order.paymentStatus == PaymentStatus.NOT_REQUIRED) {

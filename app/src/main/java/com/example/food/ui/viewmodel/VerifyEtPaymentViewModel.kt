@@ -155,7 +155,7 @@ class VerifyEtPaymentViewModel(
         when (
             val decision = VerifyEtPaymentDecision.decide(
                 evidence = evidence,
-                orderTotal = order.total,
+                orderTotal = order.foodTotal,
                 vendorAccount = vendorAccount,
                 referenceAlreadyUsed = alreadyUsed
             )
