@@ -150,6 +150,8 @@ class DeliveryViewModel : ViewModel() {
 
     fun markPickedUp(orderId: String) = updateDelivery(orderId, manager::markPickedUp)
 
+    fun markArrived(orderId: String) = updateDelivery(orderId, manager::markArrived)
+
     fun markDelivered(orderId: String) = updateDelivery(orderId, manager::markDelivered)
 
     private fun updateDelivery(orderId: String, action: suspend (String) -> Resource<Unit>) {

@@ -18,6 +18,8 @@ class DeliveryManager(
 
     suspend fun markPickedUp(orderId: String): Resource<Unit> = repository.markPickedUp(orderId)
 
+    suspend fun markArrived(orderId: String): Resource<Unit> = repository.markArrived(orderId)
+
     suspend fun markDelivered(orderId: String): Resource<Unit> = repository.markDelivered(orderId)
 
     fun observeMyActiveDelivery(): Flow<Resource<Order?>> = repository.observeMyActiveDelivery()

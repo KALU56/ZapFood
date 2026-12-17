@@ -135,12 +135,21 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 }
             }
             if (order.status == OrderStatus.PICKED_UP) {
-                Button(
-                    onClick = { showDeliverConfirm = true },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D))
-                ) {
-                    Text("Delivered")
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { viewModel.markArrived(order.orderId) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
+                    ) {
+                        Text("Arrived at drop-off")
+                    }
+                    Button(
+                        onClick = { showDeliverConfirm = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D))
+                    ) {
+                        Text("Delivered")
+                    }
                 }
             }
         }
