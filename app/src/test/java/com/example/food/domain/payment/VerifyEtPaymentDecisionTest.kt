@@ -12,13 +12,13 @@ class VerifyEtPaymentDecisionTest {
         val result = decide(
             evidence = VerifyEtEvidence(
                 verified = true,
-                amount = 120.0,
+                amount = 100.0,
                 receiverAccount = null,
                 settlementAccountMatched = true
             )
         )
 
-        assertEquals(VerifyEtDecision.Accepted(120.0), result)
+        assertEquals(VerifyEtDecision.Accepted(100.0), result)
     }
 
     @Test

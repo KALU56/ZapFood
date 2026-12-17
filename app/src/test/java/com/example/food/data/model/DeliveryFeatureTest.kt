@@ -28,12 +28,13 @@ class DeliveryFeatureTest {
             orderId = "open",
             customerId = "another-student",
             type = OrderType.DELIVERY,
-            status = OrderStatus.ACCEPTED
+            status = OrderStatus.READY,
+            paymentStatus = PaymentStatus.PAID
         )
         val ownOrder = openDelivery.copy(orderId = "own", customerId = "signed-in")
-        val takeaway = openDelivery.copy(orderId = "takeaway", type = OrderType.TAKEAWAY)
+        val takeaway = openDelivery.copy(orderId = "takeaway", type = OrderType.TAKEAWAY, status = OrderStatus.READY, paymentStatus = PaymentStatus.PAID)
         val claimed = openDelivery.copy(orderId = "claimed", delivererId = "another-deliverer")
-        val notOpen = openDelivery.copy(orderId = "placed", status = OrderStatus.PLACED)
+        val notOpen = openDelivery.copy(orderId = "placed", status = OrderStatus.PLACED, paymentStatus = PaymentStatus.AWAITING_PAYMENT)
 
         assertEquals(
             listOf(openDelivery),
