@@ -37,7 +37,7 @@ class OrderStatusTransitionTest {
                 type = OrderType.ONSITE
             )
         )
-        assertTrue(allowed(OrderStatus.READY, OrderStatus.PICKED_UP, OrderActor.DELIVERER))
+        assertTrue(allowed(OrderStatus.READY, OrderStatus.PICKED_UP, OrderActor.VENDOR, paymentType = PaymentType.TRANSFER, paymentStatus = PaymentStatus.PAID))
         assertTrue(allowed(OrderStatus.PICKED_UP, OrderStatus.DELIVERED, OrderActor.DELIVERER))
     }
 
@@ -84,7 +84,7 @@ class OrderStatusTransitionTest {
             allowed(
                 OrderStatus.READY,
                 OrderStatus.PICKED_UP,
-                OrderActor.DELIVERER,
+                OrderActor.VENDOR,
                 paymentType = PaymentType.TRANSFER,
                 paymentStatus = PaymentStatus.PENDING_CHECK
             )
@@ -93,7 +93,7 @@ class OrderStatusTransitionTest {
             allowed(
                 OrderStatus.READY,
                 OrderStatus.PICKED_UP,
-                OrderActor.DELIVERER,
+                OrderActor.VENDOR,
                 paymentType = PaymentType.TRANSFER,
                 paymentStatus = PaymentStatus.PAID
             )
@@ -108,16 +108,18 @@ class OrderStatusTransitionTest {
             Triple(OrderStatus.PLACED, OrderStatus.CANCELLED, OrderActor.CUSTOMER),
             Triple(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderActor.VENDOR),
             Triple(OrderStatus.PREPARING, OrderStatus.READY, OrderActor.VENDOR),
-            Triple(OrderStatus.READY, OrderStatus.PICKED_UP, OrderActor.DELIVERER),
+            Triple(OrderStatus.READY, OrderStatus.PICKED_UP, OrderActor.VENDOR),
             Triple(OrderStatus.PICKED_UP, OrderStatus.DELIVERED, OrderActor.DELIVERER)
         )
         OrderActor.values().forEach { actor ->
             OrderStatus.values().forEach { from ->
                 OrderStatus.values().forEach { to ->
+                    val pStatus = if (from == OrderStatus.READY && to == OrderStatus.PICKED_UP) PaymentStatus.PAID else PaymentStatus.NOT_REQUIRED
+                    val pType = if (from == OrderStatus.READY && to == OrderStatus.PICKED_UP) PaymentType.TRANSFER else PaymentType.CASH
                     val shouldBeAllowed = Triple(from, to, actor) in allowed
                     assertTrue(
                         "$actor transition $from -> $to should be $shouldBeAllowed",
-                        this.allowed(from, to, actor) == shouldBeAllowed
+                        OrderStatusTransition.isAllowed(from, to, actor, OrderType.DELIVERY, pType, pStatus) == shouldBeAllowed
                     )
                 }
             }

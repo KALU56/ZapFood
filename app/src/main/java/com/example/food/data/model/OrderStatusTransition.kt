@@ -21,15 +21,16 @@ object OrderStatusTransition {
                 to == OrderStatus.ACCEPTED || to == OrderStatus.REJECTED
             OrderStatus.ACCEPTED -> to == OrderStatus.PREPARING
             OrderStatus.PREPARING -> to == OrderStatus.READY
-            OrderStatus.READY -> to == OrderStatus.COMPLETED &&
-                type in setOf(OrderType.TAKEAWAY, OrderType.ONSITE) &&
-                (paymentType != PaymentType.TRANSFER || paymentStatus == PaymentStatus.PAID)
+            OrderStatus.READY ->
+                (to == OrderStatus.COMPLETED &&
+                    type in setOf(OrderType.TAKEAWAY, OrderType.ONSITE) &&
+                    (paymentType != PaymentType.TRANSFER || paymentStatus == PaymentStatus.PAID)) ||
+                (to == OrderStatus.PICKED_UP &&
+                    type == OrderType.DELIVERY &&
+                    paymentStatus == PaymentStatus.PAID)
             else -> false
         }
         OrderActor.DELIVERER -> when (from) {
-            OrderStatus.READY -> to == OrderStatus.PICKED_UP &&
-                type == OrderType.DELIVERY &&
-                (paymentType != PaymentType.TRANSFER || paymentStatus == PaymentStatus.PAID)
             OrderStatus.PICKED_UP -> to == OrderStatus.DELIVERED && type == OrderType.DELIVERY
             else -> false
         }
