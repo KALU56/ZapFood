@@ -21,6 +21,7 @@ class DeliveryApplicationViewModel(
     val uiState: StateFlow<DeliveryApplicationUiState> = _uiState.asStateFlow()
 
     fun submit(userId: String, form: DeliveryApplicationForm) {
+        if (_uiState.value.isSubmitting) return
         if (userId.isBlank()) {
             _uiState.value = DeliveryApplicationUiState(errorMessage = "Sign in to apply.")
             return
