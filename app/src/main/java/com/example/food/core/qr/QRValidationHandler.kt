@@ -1,7 +1,6 @@
 package com.example.food.core.qr
 
 import com.example.food.data.model.Order
-import com.example.food.core.util.Resource
 
 object QRValidationHandler {
 
@@ -30,7 +29,10 @@ object QRValidationHandler {
             return ValidationResult.Error("QR Code Expired. Please ask the customer to refresh their code.")
         }
 
-        // 3. Check Vendor ID
+        // 3. Check Customer & Vendor ID
+        if (currentOrder.customerId.isNotBlank() && payload.customerId != currentOrder.customerId) {
+            return ValidationResult.Error("Customer ID Mismatch. This QR does not belong to this customer.")
+        }
         if (payload.vendorId != currentOrder.vendorId) {
             return ValidationResult.Error("Vendor ID Mismatch. This order is not assigned to you.")
         }
