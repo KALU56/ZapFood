@@ -207,24 +207,13 @@ service cloud.firestore {
         && referenceData.orderId == orderId
         && referenceData.vendorId == resource.data.vendorId
         && resource.data.status == 'READY'
-        && ((request.auth.uid == resource.data.vendorId
-            && referenceData.method in ['manual', 'verify.et'])
-          || (isAdmin() && referenceData.method == 'cheki'))
+        && request.auth.uid == resource.data.vendorId
+        && referenceData.method in ['manual', 'verify.et']
         && referenceData.amount is number
         && (referenceData.method == 'manual'
           ? referenceData.amount == resource.data.foodTotal
           : referenceData.amount >= resource.data.foodTotal)
         && referenceData.verifiedAt is timestamp;
-    }
-
-    function validAdminChekiPaymentUpdate(orderId) {
-      return isAdmin()
-        && resource.data.paymentType == 'TRANSFER'
-        && resource.data.status == 'READY'
-        && resource.data.paymentStatus == 'PENDING_CHECK'
-        && request.resource.data.paymentStatus == 'PAID'
-        && onlyChanged(['paymentStatus'])
-        && validPaymentReferenceAfter(orderId);
     }
 
     function paymentReferenceMatchesOrder(paymentReference, referenceId) {
@@ -251,18 +240,20 @@ service cloud.firestore {
         && resource.data.get('pickedUpAt', null) == null
         && request.resource.data.pickedUpAt == request.time;
 
-      return isVendorHandover
-        || (changed.hasOnly(['status', 'paymentStatus'])
-          && (!changed.hasAny(['status'])
-            || validStatusTransition(
-              resource.data.status,
-              request.resource.data.status,
-              'VENDOR',
-              resource.data.type,
-              resource.data.paymentType,
-              request.resource.data.paymentStatus
-            ))
-          && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId)));
+      return resource.data.vendorId == request.auth.uid
+        && isApprovedVendor(request.auth.uid)
+        && (isVendorHandover
+          || (changed.hasOnly(['status', 'paymentStatus'])
+            && (!changed.hasAny(['status'])
+              || validStatusTransition(
+                resource.data.status,
+                request.resource.data.status,
+                'VENDOR',
+                resource.data.type,
+                resource.data.paymentType,
+                request.resource.data.paymentStatus
+              ))
+            && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId))));
     }
 
     function validCustomerCancel() {
@@ -538,26 +529,16 @@ service cloud.firestore {
               && resource.data.paymentStatus == 'PAID'
               || resource.data.get('delivererId', '') == request.auth.uid)));
 
-      allow update: if signedIn()
-        && resource.data.vendorId == request.auth.uid
-        && isApprovedVendor(request.auth.uid)
-        && validVendorOrderUpdate(orderId);
-
-      allow update: if signedIn() && validAdminChekiPaymentUpdate(orderId);
-
-      allow update: if signedIn() && validCustomerCancel();
-
-      allow update: if signedIn() && validCustomerPaymentResubmission();
-
-      allow update: if signedIn() && validDelivererClaim();
-
-      allow update: if signedIn() && validDelivererRelease();
-
-      allow update: if signedIn() && validDelivererStatusUpdate();
-
-      allow update: if signedIn() && validDelivererArrival();
-
-      allow update: if signedIn() && validCustomerProblemReport();
+      allow update: if signedIn() && (
+        validVendorOrderUpdate(orderId)
+        || validCustomerCancel()
+        || validCustomerPaymentResubmission()
+        || validDelivererClaim()
+        || validDelivererRelease()
+        || validDelivererStatusUpdate()
+        || validDelivererArrival()
+        || validCustomerProblemReport()
+      );
 
       // Private delivery contact is visible only to the order parties and claimed deliverer.
       match /private/contact {
@@ -604,9 +585,8 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && request.resource.data.vendorId is string
         && request.resource.data.amount is number
-        && ((request.auth.uid == request.resource.data.vendorId
-            && request.resource.data.method in ['manual', 'verify.et'])
-          || (isAdmin() && request.resource.data.method == 'cheki'))
+        && request.auth.uid == request.resource.data.vendorId
+        && request.resource.data.method in ['manual', 'verify.et']
         && paymentReferenceMatchesOrder(request.resource.data, referenceId)
         && request.resource.data.verifiedAt is timestamp;
 
