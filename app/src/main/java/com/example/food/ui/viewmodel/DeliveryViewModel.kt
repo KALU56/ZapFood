@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.Order
+import com.example.food.data.model.Vendor
 import com.example.food.domain.manager.DeliveryManager
+import com.example.food.data.repository.VendorRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,17 +18,24 @@ import kotlinx.coroutines.launch
 
 data class DeliveryUiState(
     val openDeliveries: List<Order> = emptyList(),
+    val openVendorAddresses: Map<String, String> = emptyMap(),
     val activeDelivery: Order? = null,
     val customerContact: DeliveryContact? = null,
+    val isContactLoading: Boolean = false,
+    val activeVendor: Vendor? = null,
     val historyDeliveries: List<Order> = emptyList(),
     val isLoading: Boolean = false,
+    val isActiveLoading: Boolean = false,
+    val isHistoryLoading: Boolean = false,
     val isClaiming: Boolean = false,
+    val isUpdating: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
 
 class DeliveryViewModel : ViewModel() {
     private val manager = DeliveryManager()
+    private val vendorRepository = VendorRepository()
     private val _uiState = MutableStateFlow(DeliveryUiState())
     val uiState: StateFlow<DeliveryUiState> = _uiState.asStateFlow()
 
@@ -35,6 +44,8 @@ class DeliveryViewModel : ViewModel() {
     private var historyDeliveriesJob: Job? = null
     private var contactJob: Job? = null
     private var isObserving = false
+    private var observedActiveOrderId: String? = null
+    private val loadedVendorAddresses = mutableMapOf<String, String>()
 
     fun startObserving() {
         if (isObserving) return
@@ -42,6 +53,22 @@ class DeliveryViewModel : ViewModel() {
         observeOpenDeliveries()
         observeMyActiveDelivery()
         observeMyCompletedDeliveries()
+    }
+
+    fun retryObserving() {
+        isObserving = false
+        openDeliveriesJob?.cancel()
+        activeDeliveryJob?.cancel()
+        historyDeliveriesJob?.cancel()
+        _uiState.update {
+            it.copy(
+                errorMessage = null,
+                isLoading = true,
+                isActiveLoading = true,
+                isHistoryLoading = true
+            )
+        }
+        startObserving()
     }
 
     fun reportError(message: String) {
@@ -53,14 +80,15 @@ class DeliveryViewModel : ViewModel() {
         openDeliveriesJob = viewModelScope.launch {
             manager.observeOpenDeliveries().collect { result ->
                 when (result) {
-                    is Resource.Success -> _uiState.update { state ->
-                        state.copy(
-                            openDeliveries = result.data.orEmpty(),
-                            isLoading = false
-                        )
+                    is Resource.Success -> {
+                        val orders = result.data.orEmpty()
+                        _uiState.update { state ->
+                            state.copy(openDeliveries = orders, isLoading = false)
+                        }
+                        loadOpenVendorAddresses(orders)
                     }
                     is Resource.Error -> _uiState.update {
-                        it.copy(errorMessage = result.message, isLoading = false)
+                        it.copy(errorMessage = friendlyError(result.message), isLoading = false)
                     }
                     is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
                 }
@@ -74,12 +102,15 @@ class DeliveryViewModel : ViewModel() {
             manager.observeMyCompletedDeliveries().collect { result ->
                 when (result) {
                     is Resource.Success -> _uiState.update {
-                        it.copy(historyDeliveries = result.data.orEmpty())
+                        it.copy(
+                            historyDeliveries = result.data.orEmpty(),
+                            isHistoryLoading = false
+                        )
                     }
                     is Resource.Error -> _uiState.update {
-                        it.copy(errorMessage = result.message)
+                        it.copy(errorMessage = friendlyError(result.message), isHistoryLoading = false)
                     }
-                    is Resource.Loading -> Unit
+                    is Resource.Loading -> _uiState.update { it.copy(isHistoryLoading = true) }
                 }
             }
         }
@@ -92,27 +123,63 @@ class DeliveryViewModel : ViewModel() {
                 when (result) {
                     is Resource.Success -> {
                         val order = result.data
+                        val isNewOrder = order != null && observedActiveOrderId != order.orderId
                         _uiState.update {
                             it.copy(
                                 activeDelivery = order,
-                                customerContact = if (order == null) null else it.customerContact
+                                customerContact = if (order == null || isNewOrder) null else it.customerContact,
+                                activeVendor = if (order == null || isNewOrder) null else it.activeVendor,
+                                isContactLoading = isNewOrder,
+                                isActiveLoading = false
                             )
                         }
                         contactJob?.cancel()
-                        if (order != null) loadCustomerContact(order.orderId)
+                        if (order == null) {
+                            observedActiveOrderId = null
+                        } else if (observedActiveOrderId != order.orderId) {
+                            observedActiveOrderId = order.orderId
+                            loadCustomerContact(order.orderId)
+                            loadVendor(order.vendorId)
+                        }
                     }
-                    is Resource.Error -> _uiState.update { it.copy(errorMessage = result.message) }
-                    is Resource.Loading -> Unit
+                    is Resource.Error -> _uiState.update {
+                        it.copy(errorMessage = friendlyError(result.message), isActiveLoading = false)
+                    }
+                    is Resource.Loading -> _uiState.update { it.copy(isActiveLoading = true) }
                 }
             }
+        }
+    }
+
+    private fun loadVendor(vendorId: String) {
+        viewModelScope.launch {
+            val vendor = vendorRepository.getVendorById(vendorId)
+            _uiState.update { it.copy(activeVendor = vendor) }
+        }
+    }
+
+    private fun loadOpenVendorAddresses(orders: List<Order>) {
+        val vendorIds = orders.map { it.vendorId }.distinct()
+            .filter { it.isNotBlank() && it !in loadedVendorAddresses }
+        if (vendorIds.isEmpty()) return
+        viewModelScope.launch {
+            vendorIds.forEach { vendorId ->
+                val address = vendorRepository.getVendorById(vendorId)?.businessAddress.orEmpty()
+                loadedVendorAddresses[vendorId] = address
+            }
+            _uiState.update { it.copy(openVendorAddresses = loadedVendorAddresses.toMap()) }
         }
     }
 
     private fun loadCustomerContact(orderId: String) {
         contactJob = viewModelScope.launch {
             when (val result = manager.getCustomerContact(orderId)) {
-                is Resource.Success -> _uiState.update { it.copy(customerContact = result.data) }
-                is Resource.Error -> _uiState.update { it.copy(errorMessage = result.message) }
+                is Resource.Success -> _uiState.update {
+                    it.copy(customerContact = result.data, isContactLoading = false)
+                }
+                is Resource.Error -> _uiState.update {
+                    it.copy(errorMessage = friendlyError(result.message), isContactLoading = false)
+                }
                 is Resource.Loading -> Unit
             }
         }
@@ -127,7 +194,7 @@ class DeliveryViewModel : ViewModel() {
                     it.copy(isClaiming = false, successMessage = "Delivery claimed.")
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isClaiming = false, errorMessage = result.message ?: "Failed to claim delivery.")
+                    it.copy(isClaiming = false, errorMessage = friendlyError(result.message))
                 }
                 is Resource.Loading -> Unit
             }
@@ -135,13 +202,15 @@ class DeliveryViewModel : ViewModel() {
     }
 
     fun release(orderId: String) {
+        if (_uiState.value.isUpdating) return
         viewModelScope.launch {
+            _uiState.update { it.copy(isUpdating = true, errorMessage = null) }
             when (val result = manager.release(orderId)) {
                 is Resource.Success -> _uiState.update {
-                    it.copy(successMessage = "Delivery released.")
+                    it.copy(isUpdating = false, successMessage = "Delivery released.")
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(errorMessage = result.message ?: "Failed to release delivery.")
+                    it.copy(isUpdating = false, errorMessage = friendlyError(result.message))
                 }
                 is Resource.Loading -> Unit
             }
@@ -155,16 +224,17 @@ class DeliveryViewModel : ViewModel() {
     fun markDelivered(orderId: String) = updateDelivery(orderId, manager::markDelivered)
 
     private fun updateDelivery(orderId: String, action: suspend (String) -> Resource<Unit>) {
+        if (_uiState.value.isUpdating) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isUpdating = true, errorMessage = null) }
             when (val result = action(orderId)) {
                 is Resource.Success -> _uiState.update {
-                    it.copy(isLoading = false, successMessage = "Delivery status updated.")
+                    it.copy(isUpdating = false, successMessage = "Delivery status updated.")
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(isLoading = false, errorMessage = result.message ?: "Failed to update delivery.")
+                    it.copy(isUpdating = false, errorMessage = friendlyError(result.message))
                 }
-                is Resource.Loading -> Unit
+                is Resource.Loading -> _uiState.update { it.copy(isUpdating = false) }
             }
         }
     }
@@ -172,4 +242,11 @@ class DeliveryViewModel : ViewModel() {
     fun clearMessages() {
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }
+
+    private fun friendlyError(message: String?): String =
+        if (message?.contains("permission denied", ignoreCase = true) == true) {
+            "This action is not available for this delivery. Refresh and try again."
+        } else {
+            message ?: "Could not complete this delivery action. Try again."
+        }
 }

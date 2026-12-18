@@ -3,7 +3,7 @@ package com.example.food.data.repository
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.DeliveryClaimPolicy
-import com.example.food.data.model.DeliveryBoardPolicy
+import com.example.food.data.model.DeliveryAreaFilterPolicy
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderActor
 import com.example.food.data.model.OrderStatus
@@ -52,8 +52,9 @@ class FirebaseDeliveryRepository(
                                         ?: error("Unable to read order ${document.id}")
                                 }
                                 .orEmpty()
-                                .let { DeliveryBoardPolicy.visibleOpenOrders(it, uid, deliveryGender) }
-                                .sortedByDescending { it.createdAt }
+                                .let {
+                                    DeliveryAreaFilterPolicy.filter(it, uid, deliveryGender)
+                                }
                             trySend(Resource.Success(deliveries))
                         } catch (e: Exception) {
                             trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
@@ -90,7 +91,7 @@ class FirebaseDeliveryRepository(
                                     ?: error("Unable to read order ${document.id}")
                             }
                             .orEmpty()
-                            .sortedByDescending { it.createdAt }
+                            .sortedBy { it.createdAt }
                         trySend(Resource.Success(deliveries))
                     } catch (e: Exception) {
                         trySend(Resource.Error(e.localizedMessage ?: "Failed to parse delivery history"))
@@ -230,7 +231,8 @@ class FirebaseDeliveryRepository(
                     OrderStatus.ACCEPTED.name,
                     OrderStatus.PREPARING.name,
                     OrderStatus.READY.name,
-                    OrderStatus.PICKED_UP.name
+                    OrderStatus.PICKED_UP.name,
+                    OrderStatus.DELIVERED.name
                 )
             )
             .addSnapshotListener { snapshot, error ->
