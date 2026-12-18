@@ -25,6 +25,7 @@ data class SearchUiState(
     val error: String? = null,
     val selectedVendorCategory: VendorType? = null,
     val isFastingFilter: Boolean = false,
+    val isNonFastingFilter: Boolean = false,
     val isVeganFilter: Boolean = false,
     val isSpicyFilter: Boolean = false
 )
@@ -65,7 +66,25 @@ class SearchViewModel(
     }
 
     fun toggleFastingFilter() {
-        _uiState.value = _uiState.value.copy(isFastingFilter = !_uiState.value.isFastingFilter)
+        val next = !_uiState.value.isFastingFilter
+        _uiState.value = _uiState.value.copy(
+            isFastingFilter = next,
+            isNonFastingFilter = if (next) false else _uiState.value.isNonFastingFilter
+        )
+        performSearch()
+    }
+
+    fun toggleNonFastingFilter() {
+        val next = !_uiState.value.isNonFastingFilter
+        _uiState.value = _uiState.value.copy(
+            isNonFastingFilter = next,
+            isFastingFilter = if (next) false else _uiState.value.isFastingFilter
+        )
+        performSearch()
+    }
+
+    fun toggleSpicyFilter() {
+        _uiState.value = _uiState.value.copy(isSpicyFilter = !_uiState.value.isSpicyFilter)
         performSearch()
     }
 
@@ -104,7 +123,14 @@ class SearchViewModel(
 
                         // Apply Ethiopian Filters
                         if (state.isFastingFilter) filtered = filtered.filter { meal: Meal -> meal.fastingFriendly }
+                        if (state.isNonFastingFilter) filtered = filtered.filter { meal: Meal -> !meal.fastingFriendly }
                         if (state.isVeganFilter) filtered = filtered.filter { meal: Meal -> meal.veganFriendly }
+                        if (state.isSpicyFilter) {
+                            filtered = filtered.filter { meal: Meal ->
+                                meal.spiceLevel == com.example.food.data.model.SpiceLevel.SPICY ||
+                                    meal.spiceLevel == com.example.food.data.model.SpiceLevel.VERY_SPICY
+                            }
+                        }
                         
                         _uiState.value = _uiState.value.copy(foodResults = filtered, isLoading = false)
                     }

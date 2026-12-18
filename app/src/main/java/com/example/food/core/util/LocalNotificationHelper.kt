@@ -6,15 +6,22 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.example.food.MainActivity
-import com.example.food.R
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * LocalNotificationHelper — Utility to show real system notifications for testing.
  */
 object LocalNotificationHelper {
+
+    private val ioScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, throwable ->
+            android.util.Log.e("LocalNotificationHelper", "Failed to save notification", throwable)
+        }
+    )
 
     fun showOrderNotification(context: Context, userId: String, title: String, message: String) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -27,8 +34,7 @@ object LocalNotificationHelper {
             type = com.example.food.data.model.NotificationType.ORDER_STATUS_UPDATE
         )
         
-        // Use GlobalScope or similar for simple testing persistence
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        ioScope.launch {
             com.example.food.data.repository.NotificationRepository().saveNotification(notification)
         }
 

@@ -9,9 +9,11 @@ import com.example.food.data.repository.OrderRepository
 import com.example.food.domain.util.OrderTypeResolver
 import com.example.food.data.remote.NotificationService
 import com.example.food.data.model.NotificationType
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * UnifiedOrderManager
@@ -30,6 +32,11 @@ class UnifiedOrderManager(
 ) {
     private val qrPickupManager = QRPickupManager(orderRepository)
     private val notificationService = NotificationService()
+    private val notificationScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, throwable ->
+            android.util.Log.e("UnifiedOrderManager", "Customer notification failed", throwable)
+        }
+    )
 
     // ── Order Creation ────────────────────────────────────────────────────────
 
@@ -124,7 +131,7 @@ class UnifiedOrderManager(
     }
 
     private fun notifyCustomer(order: Order, message: String) {
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        notificationScope.launch {
             notificationService.notify(
                 userId = order.customerId,
                 title = "Payment Received!",

@@ -11,12 +11,14 @@ data class VendorMenuQRPayload(
     val businessName: String,
     val generatedAt: Long = System.currentTimeMillis()
 ) {
-    fun toJson(): String = Gson().toJson(this)
-    
+    fun toJson(): String = gson.toJson(this)
+
     companion object {
+        private val gson = Gson()
+
         fun fromJson(json: String): VendorMenuQRPayload? {
             return try {
-                Gson().fromJson(json, VendorMenuQRPayload::class.java)
+                gson.fromJson(json, VendorMenuQRPayload::class.java)
             } catch (e: Exception) {
                 null
             }
