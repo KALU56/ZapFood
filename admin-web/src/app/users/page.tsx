@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { DataTable } from "@/components/DataTable";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Toast } from "@/components/Toast";
 import { getAllUsers, updateUserStatus } from "@/services/adminService";
 import { formatDateTime } from "@/lib/format";
 import type { User, UserRole } from "@/types/admin";
@@ -23,6 +24,8 @@ export default function UsersPage() {
   const [queryText, setQueryText] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "ALL">("ALL");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -41,6 +44,14 @@ export default function UsersPage() {
     loadUsers();
   }, []);
 
+  const roleCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: users.length };
+    for (const u of users) {
+      counts[u.role] = (counts[u.role] || 0) + 1;
+    }
+    return counts;
+  }, [users]);
+
   const filtered = useMemo(() => {
     const q = queryText.trim().toLowerCase();
     return users.filter((u) => {
@@ -57,13 +68,18 @@ export default function UsersPage() {
   const handleToggleStatus = async (u: User) => {
     setUpdatingId(u.userId);
     try {
-      await updateUserStatus(u.userId, !u.isActive);
+      const nextActive = !u.isActive;
+      await updateUserStatus(u.userId, nextActive);
       setUsers((prev) =>
         prev.map((item) =>
-          item.userId === u.userId
-            ? { ...item, isActive: !item.isActive }
-            : item
+          item.userId === u.userId ? { ...item, isActive: nextActive } : item
         )
+      );
+      if (selectedUser?.userId === u.userId) {
+        setSelectedUser({ ...selectedUser, isActive: nextActive });
+      }
+      setToast(
+        `${u.displayName || u.email} ${nextActive ? "activated" : "deactivated"}.`
       );
     } catch (err) {
       setError(
@@ -103,7 +119,7 @@ export default function UsersPage() {
                     : "bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900 dark:bg-[#111318] dark:text-[#9CA3AF] dark:border-[#1E222B] dark:hover:text-white"
                 }`}
               >
-                {f.label}
+                {f.label} ({roleCounts[f.value] || 0})
               </button>
             ))}
           </div>
@@ -122,6 +138,7 @@ export default function UsersPage() {
             data={filtered}
             keyExtractor={(u) => u.userId}
             emptyMessage="No users match your filter."
+            onRowClick={(u) => setSelectedUser(u)}
             columns={[
               {
                 key: "user",
@@ -177,7 +194,10 @@ export default function UsersPage() {
                 render: (u) => (
                   <button
                     disabled={updatingId === u.userId}
-                    onClick={() => handleToggleStatus(u)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleStatus(u);
+                    }}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
                       u.isActive
                         ? "border-red-200 text-red-600 hover:bg-red-50 dark:border-[#EF4444]/30 dark:text-[#F87171] dark:hover:bg-[#EF4444]/10"
@@ -192,6 +212,82 @@ export default function UsersPage() {
           />
         )}
       </div>
+
+      {selectedUser && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex justify-end">
+          <div className="w-full max-w-md h-full overflow-y-auto bg-white dark:bg-[#111318] border-l border-zinc-200 dark:border-[#232732] p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+                  {selectedUser.displayName || "Unnamed User"}
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-[#6B7280] mt-0.5">
+                  {selectedUser.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                className="p-1.5 rounded-lg border border-zinc-200 dark:border-[#232732] text-zinc-500 dark:text-[#9CA3AF] hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <StatusBadge label={selectedUser.role} />
+              <StatusBadge
+                label={selectedUser.isActive ? "ACTIVE" : "DEACTIVATED"}
+                tone={selectedUser.isActive ? "green" : "red"}
+              />
+            </div>
+
+            <div className="bg-zinc-50 dark:bg-[#0D0F14] border border-zinc-200 dark:border-[#1E222B] rounded-lg p-4 space-y-3 text-xs">
+              <div>
+                <p className="text-zinc-500 dark:text-[#6B7280]">User ID</p>
+                <p className="font-mono text-zinc-900 dark:text-white mt-0.5 break-all">
+                  {selectedUser.userId}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500 dark:text-[#6B7280]">Phone Number</p>
+                <p className="font-mono text-zinc-900 dark:text-white mt-0.5">
+                  {selectedUser.phoneNumber || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500 dark:text-[#6B7280]">Reward Points</p>
+                <p className="font-mono text-zinc-900 dark:text-white mt-0.5">
+                  {selectedUser.rewardPoints ?? 0} pts
+                </p>
+              </div>
+              <div>
+                <p className="text-zinc-500 dark:text-[#6B7280]">Joined</p>
+                <p className="text-zinc-900 dark:text-white mt-0.5">
+                  {formatDateTime(selectedUser.createdAt)}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={updatingId === selectedUser.userId}
+              onClick={() => handleToggleStatus(selectedUser)}
+              className={`w-full py-2 rounded-lg text-xs font-semibold border cursor-pointer disabled:opacity-50 ${
+                selectedUser.isActive
+                  ? "border-red-200 text-red-600 hover:bg-red-50 dark:border-[#EF4444]/30 dark:text-[#F87171] dark:hover:bg-[#EF4444]/10"
+                  : "border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-[#22C55E]/30 dark:text-[#4ADE80] dark:hover:bg-[#22C55E]/10"
+              }`}
+            >
+              {selectedUser.isActive
+                ? "Deactivate Account"
+                : "Activate Account"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </Layout>
   );
 }
