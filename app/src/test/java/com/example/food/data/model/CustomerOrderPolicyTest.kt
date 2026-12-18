@@ -46,9 +46,32 @@ class CustomerOrderPolicyTest {
             CustomerTrackerStep.COMPLETED,
             CustomerOrderPolicy.currentStep(OrderType.TAKEAWAY, OrderStatus.COMPLETED, false)
         )
+        listOf(
+            OrderStatus.PLACED to CustomerTrackerStep.PLACED,
+            OrderStatus.ACCEPTED to CustomerTrackerStep.ACCEPTED,
+            OrderStatus.PREPARING to CustomerTrackerStep.PREPARING,
+            OrderStatus.READY to CustomerTrackerStep.READY,
+            OrderStatus.PICKED_UP to CustomerTrackerStep.PICKED_UP,
+            OrderStatus.DELIVERED to CustomerTrackerStep.DELIVERED
+        ).forEach { (status, step) ->
+            assertEquals(step, CustomerOrderPolicy.currentStep(OrderType.DELIVERY, status, false))
+        }
+        listOf(
+            OrderStatus.PLACED to CustomerTrackerStep.PLACED,
+            OrderStatus.ACCEPTED to CustomerTrackerStep.ACCEPTED,
+            OrderStatus.PREPARING to CustomerTrackerStep.PREPARING,
+            OrderStatus.READY to CustomerTrackerStep.READY,
+            OrderStatus.COMPLETED to CustomerTrackerStep.COMPLETED
+        ).forEach { (status, step) ->
+            assertEquals(step, CustomerOrderPolicy.currentStep(OrderType.ONSITE, status, false))
+        }
         assertEquals(
             null,
             CustomerOrderPolicy.currentStep(OrderType.DELIVERY, OrderStatus.CANCELLED, false)
+        )
+        assertEquals(
+            null,
+            CustomerOrderPolicy.currentStep(OrderType.TAKEAWAY, OrderStatus.REJECTED, false)
         )
     }
 
