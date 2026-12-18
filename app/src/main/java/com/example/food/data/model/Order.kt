@@ -1,5 +1,6 @@
 package com.example.food.data.model
 
+import com.google.firebase.Timestamp
 import java.util.UUID
 
 enum class OrderStatus {
@@ -84,9 +85,9 @@ data class Order(
     val delivererId: String = "",
     val delivererName: String = "",
     val delivererPhone: String = "",
-    val pickedUpAt: Long = 0L,
-    val arrivedAt: Long = 0L,
-    val deliveredAt: Long = 0L,
+    val pickedUpAt: Timestamp? = null,
+    val arrivedAt: Timestamp? = null,
+    val deliveredAt: Timestamp? = null,
     val problemReported: Boolean = false,
     val problemReason: String? = null,
     val createdAt: Long = System.currentTimeMillis()
