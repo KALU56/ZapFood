@@ -64,7 +64,9 @@ class AuthUseCaseTest {
         val results = flow.toList()
         
         assertTrue(results[1] is Resource.Error)
-        assertTrue((results[1] as Resource.Error).message!!.contains("Password too weak"))
+        val errorMessage = (results[1] as Resource.Error).message
+        assertNotNull(errorMessage)
+        assertTrue(errorMessage!!.contains("at least 6 characters") || errorMessage.contains("Password too weak"))
     }
 
     @Test

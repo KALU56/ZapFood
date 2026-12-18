@@ -25,12 +25,7 @@ enum class OrderStatus {
     ARRIVED
 }
 
-enum class DeliveryStatus {
-    IDLE,
-    PICKED_UP,
-    NEARBY,
-    DELIVERED
-}
+// DeliveryStatus is declared in DeliveryStatus.kt
 
 // Enums are now managed in Payment.kt to maintain a single source of truth for the payment domain
 
@@ -110,6 +105,9 @@ data class Order(
 
     // Dine-In Session Binding
     val dineInSessionId: String = "",   // Links order to an active DiningSession document
+
+    // Optional driver delivery assignment map
+    val deliveryAssignment: DeliveryAssignment? = null,
 
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()

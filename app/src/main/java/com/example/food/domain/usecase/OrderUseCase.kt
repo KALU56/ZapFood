@@ -120,6 +120,7 @@ class OrderUseCase(
                 if (nextStatus != OrderStatus.CANCELLED) return Resource.Error("Unauthorized: Customers can only cancel orders")
             }
             UserRole.ADMIN -> {} // Admins can do anything
+            UserRole.DRIVER -> {} // Drivers handling added in driver module
         }
 
         // 2. Business Logic & Payment checks

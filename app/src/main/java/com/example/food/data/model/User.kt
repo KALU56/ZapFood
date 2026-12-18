@@ -3,7 +3,7 @@ package com.example.food.data.model
 import com.google.firebase.firestore.Exclude
 
 enum class UserRole {
-    CUSTOMER, VENDOR, ADMIN
+    CUSTOMER, VENDOR, ADMIN, DRIVER
 }
 
 data class User(
