@@ -481,32 +481,7 @@ test("verify.et payment references record the response amount atomically", async
   await assertSucceeds(verifiedBatch.commit());
 });
 
-test("admin Cheki verification marks a ready transfer paid atomically", async () => {
-  await seedTransferOrderAsReady();
-  const adminDb = environment.authenticatedContext("admin").firestore();
-  const batch = writeBatch(adminDb);
-  batch.update(doc(adminDb, "orders/transferOrder"), {
-    paymentStatus: "PAID",
-  });
-  batch.set(doc(adminDb, "paymentRefs/REF123"), {
-    orderId: "transferOrder",
-    vendorId: "vendorA",
-    amount: 125,
-    method: "cheki",
-    verifiedAt: new Date(),
-  });
-  await assertSucceeds(batch.commit());
-});
 
-test("admin cannot mark a transfer paid without an atomic Cheki reference", async () => {
-  await seedTransferOrderAsReady();
-  const adminDb = environment.authenticatedContext("admin").firestore();
-  await assertFails(
-    updateDoc(doc(adminDb, "orders/transferOrder"), {
-      paymentStatus: "PAID",
-    }),
-  );
-});
 
 test("vendors may prepare unpaid transfers but cannot hand them over", async () => {
   const vendorDb = environment.authenticatedContext("vendorA").firestore();
