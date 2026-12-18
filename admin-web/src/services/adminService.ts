@@ -10,6 +10,8 @@ import {
   updateDoc,
   addDoc,
   where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/config/firebase";
 import type {
@@ -33,6 +35,54 @@ const LIVE_STATUSES: OrderStatus[] = [
   "READY",
   "ON_THE_WAY",
 ];
+
+// Shared DateTimeFormat instance to prevent creation overhead in snapshot loops
+const dayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+// Helper functions for document mapping
+function mapUserDoc(d: QueryDocumentSnapshot<DocumentData>): User {
+  const data = d.data() as Partial<User>;
+  return {
+    ...data,
+    userId: data.userId || d.id,
+    email: data.email || "",
+    role: data.role || "CUSTOMER",
+    isActive: data.isActive ?? true,
+    createdAt: data.createdAt ?? 0,
+  } as User;
+}
+
+function mapVendorDoc(d: QueryDocumentSnapshot<DocumentData>): Vendor {
+  const data = d.data() as Partial<Vendor>;
+  return {
+    ...data,
+    id: data.id || d.id,
+    userId: data.userId || d.id,
+    businessName: data.businessName || "",
+    verificationStatus: data.verificationStatus || "PENDING_REVIEW",
+    verified: data.verified ?? false,
+    isActive: data.isActive ?? false,
+  } as Vendor;
+}
+
+function mapOrderDoc(d: QueryDocumentSnapshot<DocumentData>): Order {
+  const raw = d.data() as Partial<Order>;
+  return {
+    ...raw,
+    orderId: raw.orderId || d.id,
+    customerId: raw.customerId || "",
+    customerName: raw.customerName || "",
+    vendorId: raw.vendorId || "",
+    items: Array.isArray(raw.items) ? raw.items : [],
+    totalAmount: raw.totalAmount ?? 0,
+    orderStatus: raw.orderStatus || "PENDING",
+    paymentStatus: raw.paymentStatus || "INITIATED",
+    paymentMethod: raw.paymentMethod || "CASH",
+    orderType: raw.orderType || "DELIVERY",
+    createdAt: raw.createdAt ?? 0,
+    updatedAt: raw.updatedAt ?? 0,
+  } as Order;
+}
 
 function computeDashboardData(
   orders: Order[],
@@ -108,8 +158,7 @@ function computeDashboardData(
   const fastingRatio =
     allItems.length > 0 ? (fastingCount / allItems.length) * 100 : 0;
 
-  // Last 7 days revenue (matching Android EEE format)
-  const dayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+  // Last 7 days revenue (reusing static dayFormatter)
   const revenueByDayMap = new Map<string, number>();
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
@@ -179,24 +228,7 @@ export function observeDashboardData(
   const unsubOrders = onSnapshot(
     collection(db, "orders"),
     (snap) => {
-      orders = snap.docs.map((d) => {
-        const raw = d.data() as Partial<Order>;
-        return {
-          ...raw,
-          orderId: raw.orderId || d.id,
-          customerId: raw.customerId || "",
-          customerName: raw.customerName || "",
-          vendorId: raw.vendorId || "",
-          items: Array.isArray(raw.items) ? raw.items : [],
-          totalAmount: raw.totalAmount ?? 0,
-          orderStatus: raw.orderStatus || "PENDING",
-          paymentStatus: raw.paymentStatus || "INITIATED",
-          paymentMethod: raw.paymentMethod || "CASH",
-          orderType: raw.orderType || "DELIVERY",
-          createdAt: raw.createdAt ?? 0,
-          updatedAt: raw.updatedAt ?? 0,
-        };
-      });
+      orders = snap.docs.map(mapOrderDoc);
       emit();
     },
     (err) => onError(err.message)
@@ -205,10 +237,7 @@ export function observeDashboardData(
   const unsubUsers = onSnapshot(
     collection(db, "users"),
     (snap) => {
-      users = snap.docs.map((d) => ({
-        ...(d.data() as User),
-        userId: (d.data() as User).userId || d.id,
-      }));
+      users = snap.docs.map(mapUserDoc);
       emit();
     },
     (err) => onError(err.message)
@@ -217,11 +246,7 @@ export function observeDashboardData(
   const unsubVendors = onSnapshot(
     collection(db, "vendors"),
     (snap) => {
-      vendors = snap.docs.map((d) => ({
-        ...(d.data() as Vendor),
-        id: (d.data() as Vendor).id || d.id,
-        userId: (d.data() as Vendor).userId || d.id,
-      }));
+      vendors = snap.docs.map(mapVendorDoc);
       emit();
     },
     (err) => onError(err.message)
@@ -248,10 +273,7 @@ export function observeDashboardData(
 export async function getAllUsers(): Promise<User[]> {
   const db = getFirebaseDb();
   const snap = await getDocs(collection(db, "users"));
-  return snap.docs.map((d) => ({
-    ...(d.data() as User),
-    userId: (d.data() as User).userId || d.id,
-  }));
+  return snap.docs.map(mapUserDoc);
 }
 
 export async function updateUserStatus(
@@ -270,17 +292,10 @@ export async function getVendorApplications(): Promise<VendorApplication[]> {
   ]);
 
   const vendorUsers = usersSnap.docs
-    .map((d) => ({
-      ...(d.data() as User),
-      userId: (d.data() as User).userId || d.id,
-    }))
+    .map(mapUserDoc)
     .filter((u) => u.role === "VENDOR");
 
-  const vendorProfiles = vendorsSnap.docs.map((d) => ({
-    ...(d.data() as Vendor),
-    id: (d.data() as Vendor).id || d.id,
-    userId: (d.data() as Vendor).userId || d.id,
-  }));
+  const vendorProfiles = vendorsSnap.docs.map(mapVendorDoc);
 
   return vendorUsers.map((user) => ({
     user,
@@ -331,9 +346,11 @@ export async function updateVendorStatus(
     { userId, ...updateMap[action] },
     { merge: true }
   );
-  await updateDoc(doc(db, "users", userId), {
-    isActive: action === "APPROVE",
-  });
+  await setDoc(
+    doc(db, "users", userId),
+    { isActive: action === "APPROVE" },
+    { merge: true }
+  );
 }
 
 export async function getAllPayments(): Promise<Payment[]> {
@@ -362,11 +379,15 @@ export async function sendBroadcast(
   message: string,
   senderId = "admin"
 ): Promise<SystemBroadcast> {
+  const trimmed = message.trim();
+  if (!trimmed) {
+    throw new Error("Broadcast message cannot be empty.");
+  }
   const db = getFirebaseDb();
-  const id = crypto.randomUUID();
+  const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `bc_${Date.now()}`;
   const broadcast: SystemBroadcast = {
     id,
-    message: message.trim(),
+    message: trimmed,
     timestamp: Date.now(),
     senderId,
     active: true,
@@ -530,3 +551,50 @@ export async function markNotificationRead(id: string): Promise<void> {
     readAt: Date.now(),
   });
 }
+
+export function observeSystemWarnings(
+  onData: (warnings: {
+    total: number;
+    pendingVendors: number;
+    suspendedVendors: number;
+    failedOrders: number;
+  }) => void
+): () => void {
+  const db = getFirebaseDb();
+  let pendingVendors = 0;
+  let suspendedVendors = 0;
+  let failedOrders = 0;
+
+  const emit = () => {
+    onData({
+      total: pendingVendors + suspendedVendors + failedOrders,
+      pendingVendors,
+      suspendedVendors,
+      failedOrders,
+    });
+  };
+
+  const unsubVendors = onSnapshot(collection(db, "vendors"), (snap) => {
+    pendingVendors = snap.docs.filter(
+      (d) => d.data().verificationStatus === "PENDING_REVIEW"
+    ).length;
+    suspendedVendors = snap.docs.filter(
+      (d) => d.data().verificationStatus === "SUSPENDED"
+    ).length;
+    emit();
+  });
+
+  const unsubOrders = onSnapshot(
+    query(collection(db, "orders"), where("orderStatus", "==", "CANCELLED")),
+    (snap) => {
+      failedOrders = snap.size;
+      emit();
+    }
+  );
+
+  return () => {
+    unsubVendors();
+    unsubOrders();
+  };
+}
+
