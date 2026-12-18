@@ -87,6 +87,15 @@ fun CheckoutScreen(
                     android.util.Log.d("CHECKOUT", "Cart meals count: ${cartState.meals.size}")
 
                     // Build the base order; CheckoutViewModel enriches type-specific info internally
+                    val selectedPoint = com.example.food.core.DropOffPoints.list.find { it.key == uiState.deliveryInfo.dropOffKey }
+                    if (uiState.orderType == OrderType.DELIVERY && selectedPoint == null) {
+                        checkoutViewModel.setPlacingOrder(false)
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Select a delivery drop-off point.")
+                        }
+                        return@CheckoutBottomBar
+                    }
+
                     val baseOrder = Order(
                         customerId = currentUser.userId,
                         customerName = currentUser.displayName ?: "Guest",
@@ -97,7 +106,8 @@ fun CheckoutScreen(
                         deliveryFee = deliveryFee,
                         total = total,
                         type = uiState.orderType,
-                        deliveryArea = uiState.deliveryInfo.city,
+                        dropOffKey = selectedPoint?.key.orEmpty(),
+                        dropOffGroup = selectedPoint?.group?.name.orEmpty(),
                         tableNote = uiState.dineInInfo.tableNumber,
                         paymentType = uiState.paymentType,
                         paymentBank = null,
@@ -118,7 +128,8 @@ fun CheckoutScreen(
                             phone = uiState.deliveryInfo.contactPhone
                                 ?.takeIf(String::isNotBlank)
                                 ?: currentUser.phoneNumber,
-                            place = uiState.deliveryInfo.address
+                            room = uiState.deliveryInfo.room,
+                            note = uiState.deliveryInfo.note
                         )
                     } else {
                         null
@@ -222,26 +233,84 @@ fun DeliverySection(
     onUpdate: (DeliveryDetails) -> Unit
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Delivery Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Where should we meet you?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val grouped = com.example.food.core.DropOffPoints.list.groupBy { it.group }
+        grouped.forEach { (group, points) ->
+            val groupHeader = points.first().groupLabel
+            val groupIcon = when (group) {
+                com.example.food.core.DropOffGroup.MALE_DORM,
+                com.example.food.core.DropOffGroup.FEMALE_DORM -> Icons.Default.Home
+                com.example.food.core.DropOffGroup.GATE -> Icons.Default.LocationOn
+                com.example.food.core.DropOffGroup.OTHER -> Icons.Default.Place
+            }
+            Row(
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(groupIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    groupHeader,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            points.forEach { point ->
+                val selectPoint = {
+                    val isDorm = point.group in listOf(
+                        com.example.food.core.DropOffGroup.MALE_DORM,
+                        com.example.food.core.DropOffGroup.FEMALE_DORM
+                    )
+                    onUpdate(
+                        details.copy(
+                            dropOffKey = point.key,
+                            dropOffGroup = point.group.name,
+                            room = if (isDorm) details.room else ""
+                        )
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { selectPoint() }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = details.dropOffKey == point.key,
+                        onClick = { selectPoint() }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(point.displayName, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
+        if (details.dropOffGroup in listOf("MALE_DORM", "FEMALE_DORM")) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = details.room,
+                onValueChange = { if (it.length <= 10) onUpdate(details.copy(room = it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Room number (optional, max 10 chars)") },
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true
+            )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
-            value = details.address,
-            onValueChange = { onUpdate(details.copy(address = it)) },
+            value = details.note,
+            onValueChange = { if (it.length <= 60) onUpdate(details.copy(note = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Exact delivery place") },
-            placeholder = { Text("Building, room, or pickup point") },
-            shape = RoundedCornerShape(12.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OutlinedTextField(
-            value = details.city,
-            onValueChange = { onUpdate(details.copy(city = it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery area") },
-            placeholder = { Text("For example, AB block") },
+            label = { Text("Short note (optional, max 60 chars)") },
             shape = RoundedCornerShape(12.dp),
             singleLine = true
         )
+
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
             value = details.contactPhone ?: "",

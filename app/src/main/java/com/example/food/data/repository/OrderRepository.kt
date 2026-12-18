@@ -38,8 +38,15 @@ class OrderRepository {
                 "Order total must equal food total plus delivery fee."
             }
             if (order.type == OrderType.DELIVERY) {
-                require(deliveryContact != null && deliveryContact.place.isNotBlank() && deliveryContact.phone.isNotBlank()) {
-                    "Delivery requires a customer phone number and exact delivery place."
+                val contact = requireNotNull(deliveryContact)
+                require(
+                    contact.phone.isNotBlank() &&
+                        (order.dropOffGroup in listOf("MALE_DORM", "FEMALE_DORM") ||
+                            contact.room.isBlank()) &&
+                        contact.room.length <= 10 &&
+                        contact.note.length <= 60
+                ) {
+                    "Delivery requires a phone number, a dorm-only room up to 10 characters, and a note up to 60 characters."
                 }
             }
             if (order.paymentType == PaymentType.TRANSFER) {
@@ -56,7 +63,16 @@ class OrderRepository {
             val orderRef = ordersCollection.document(order.orderId)
             batch.set(orderRef, order)
             if (order.type == OrderType.DELIVERY) {
-                batch.set(orderRef.collection("private").document("contact"), deliveryContact!!)
+                val contact = requireNotNull(deliveryContact)
+                val contactFields = mutableMapOf<String, Any>("phone" to contact.phone)
+                if (contact.note.isNotBlank()) contactFields["note"] = contact.note
+                if (
+                    order.dropOffGroup in listOf("MALE_DORM", "FEMALE_DORM") &&
+                    contact.room.isNotBlank()
+                ) {
+                    contactFields["room"] = contact.room
+                }
+                batch.set(orderRef.collection("private").document("contact"), contactFields)
             }
             batch.commit().await()
             Resource.Success(Unit)
@@ -89,6 +105,8 @@ class OrderRepository {
                                 history = emptyList<OrderStatusHistory>(),
                                 currentStatus = order.status,
                                 orderType = order.type,
+                                dropOffKey = order.dropOffKey,
+                                dropOffGroup = order.dropOffGroup,
                                 dineInNote = order.tableNote,
                                 paymentType = order.paymentType,
                                 paymentStatus = order.paymentStatus,

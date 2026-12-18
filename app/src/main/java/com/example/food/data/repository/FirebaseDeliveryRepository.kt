@@ -11,6 +11,7 @@ import com.example.food.data.model.OrderStatusTransition
 import com.example.food.data.model.OrderType
 import com.example.food.data.model.PaymentStatus
 import com.example.food.data.model.PaymentType
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -32,30 +33,38 @@ class FirebaseDeliveryRepository(
             return@callbackFlow
         }
         trySend(Resource.Loading())
-        val listener = orders
-            .whereEqualTo("type", OrderType.DELIVERY.name)
-            .whereEqualTo("delivererId", "")
-            .whereEqualTo("status", OrderStatus.READY.name)
-            .whereEqualTo("paymentStatus", PaymentStatus.PAID.name)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Resource.Error(error.localizedMessage ?: "Failed to observe open deliveries"))
-                } else {
-                    try {
-                        val deliveries = snapshot?.documents
-                            ?.map { document ->
-                                document.toObject(Order::class.java)
-                                    ?: error("Unable to read order ${document.id}")
-                            }
-                            .orEmpty()
-                            .let { DeliveryBoardPolicy.visibleOpenOrders(it, uid) }
-                            .sortedByDescending { it.createdAt }
-                        trySend(Resource.Success(deliveries))
-                    } catch (e: Exception) {
-                        trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
+        val listener = try {
+            val user = db.collection("users").document(uid).get().await()
+            val deliveryGender = user.getString("deliveryGender").orEmpty()
+            orders
+                .whereEqualTo("type", OrderType.DELIVERY.name)
+                .whereEqualTo("delivererId", "")
+                .whereEqualTo("status", OrderStatus.READY.name)
+                .whereEqualTo("paymentStatus", PaymentStatus.PAID.name)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(Resource.Error(error.localizedMessage ?: "Failed to observe open deliveries"))
+                    } else {
+                        try {
+                            val deliveries = snapshot?.documents
+                                ?.map { document ->
+                                    document.toObject(Order::class.java)
+                                        ?: error("Unable to read order ${document.id}")
+                                }
+                                .orEmpty()
+                                .let { DeliveryBoardPolicy.visibleOpenOrders(it, uid, deliveryGender) }
+                                .sortedByDescending { it.createdAt }
+                            trySend(Resource.Success(deliveries))
+                        } catch (e: Exception) {
+                            trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
+                        }
                     }
                 }
-            }
+        } catch (e: Exception) {
+            trySend(Resource.Error(e.localizedMessage ?: "Failed to load deliverer profile"))
+            close()
+            return@callbackFlow
+        }
         awaitClose { listener.remove() }
     }
 
@@ -105,7 +114,8 @@ class FirebaseDeliveryRepository(
                 DeliveryClaimPolicy.canClaim(
                     orderModel,
                     uid,
-                    user.getString("deliveryStatus").orEmpty()
+                    user.getString("deliveryStatus").orEmpty(),
+                    user.getString("deliveryGender").orEmpty()
                 )
             ) {
                 "This order is not available for you to claim."
@@ -149,7 +159,7 @@ class FirebaseDeliveryRepository(
     }
 
     override suspend fun markPickedUp(orderId: String): Resource<Unit> =
-        transitionClaimedOrder(orderId, OrderStatus.PICKED_UP, mapOf("pickedUpAt" to System.currentTimeMillis()))
+        transitionClaimedOrder(orderId, OrderStatus.PICKED_UP, mapOf("pickedUpAt" to FieldValue.serverTimestamp()))
 
     override suspend fun markArrived(orderId: String): Resource<Unit> = try {
         val uid = auth.currentUser?.uid ?: error("Sign in before updating a delivery.")
@@ -158,7 +168,7 @@ class FirebaseDeliveryRepository(
             val snapshot = transaction.get(orderRef)
             require(snapshot.exists()) { "Order not found." }
             require(snapshot.getString("delivererId") == uid) { "You have not claimed this delivery." }
-            transaction.update(orderRef, "arrivedAt", System.currentTimeMillis())
+            transaction.update(orderRef, "arrivedAt", FieldValue.serverTimestamp())
             null
         }.await()
         Resource.Success(Unit)
@@ -167,7 +177,7 @@ class FirebaseDeliveryRepository(
     }
 
     override suspend fun markDelivered(orderId: String): Resource<Unit> =
-        transitionClaimedOrder(orderId, OrderStatus.DELIVERED, mapOf("deliveredAt" to System.currentTimeMillis()))
+        transitionClaimedOrder(orderId, OrderStatus.DELIVERED, mapOf("deliveredAt" to FieldValue.serverTimestamp()))
 
     private suspend fun transitionClaimedOrder(
         orderId: String,

@@ -55,7 +55,10 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text("Order #${order.orderId.takeLast(6)}", fontWeight = FontWeight.SemiBold)
-                            Text("Delivery area: ${order.deliveryArea}", fontSize = 13.sp)
+                            Text(
+                                "Drop-off: ${com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey)}",
+                                fontSize = 13.sp
+                            )
                             Text("Earned: ${com.example.food.domain.manager.PricingEngine.DELIVERY_FEE.toInt()} birr", fontSize = 13.sp)
                         }
                     }

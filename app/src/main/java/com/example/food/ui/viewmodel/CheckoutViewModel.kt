@@ -106,7 +106,8 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
             val enrichedOrder = order.copy(
                 type = state.orderType,
                 businessName = vendorName.ifBlank { order.businessName },
-                deliveryArea = state.deliveryInfo.city,
+                dropOffKey = state.deliveryInfo.dropOffKey,
+                dropOffGroup = state.deliveryInfo.dropOffGroup,
                 tableNote = state.dineInInfo.tableNumber,
                 paymentType = state.paymentType,
                 paymentBank = null,

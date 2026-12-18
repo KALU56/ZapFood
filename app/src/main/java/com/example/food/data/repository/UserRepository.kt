@@ -90,6 +90,7 @@ open class UserRepository {
                 "nationalId" to form.nationalId.trim(),
                 "department" to form.department.trim(),
                 "phoneNumber" to form.phoneNumber.trim(),
+                "deliveryGender" to form.deliveryGender,
                 "deliveryStatus" to "pending"
             )
         ).await()

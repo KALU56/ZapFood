@@ -132,7 +132,7 @@ fun DeliveryOrderCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Delivery area: ${request.deliveryArea}",
+                text = "Drop-off: ${com.example.food.core.DropOffPoints.displayNameForKey(request.dropOffKey)}",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

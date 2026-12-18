@@ -10,6 +10,8 @@ data class OrderTimeline(
     val currentStatus: OrderStatus = OrderStatus.PLACED,
     val estimatedDeliveryTime: Long? = null,
     val orderType: OrderType = OrderType.DELIVERY,
+    val dropOffKey: String = "",
+    val dropOffGroup: String = "",
     val dineInNote: String = "",
     val paymentType: PaymentType = PaymentType.CASH,
     val paymentStatus: PaymentStatus = PaymentStatus.NOT_REQUIRED,

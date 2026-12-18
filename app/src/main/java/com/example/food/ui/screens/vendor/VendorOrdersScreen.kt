@@ -310,7 +310,7 @@ fun VendorProfessionalOrderCard(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = order.deliveryArea,
+                            text = com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey),
                             fontSize = 13.sp,
                             color = Color.LightGray
                         )

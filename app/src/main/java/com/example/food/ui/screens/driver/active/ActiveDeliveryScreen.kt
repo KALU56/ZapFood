@@ -76,11 +76,15 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp
                 )
-                Text("Delivery area: ${order.deliveryArea}", fontSize = 14.sp)
+                Text(
+                    "Drop-off: ${com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey)}",
+                    fontSize = 14.sp
+                )
 
                 if (contact != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Exact place: ${contact.place}", fontSize = 14.sp)
+                    if (contact.room.isNotBlank()) Text("Room: ${contact.room}", fontSize = 14.sp)
+                    if (contact.note.isNotBlank()) Text("Note: ${contact.note}", fontSize = 14.sp)
                     Text("Customer phone: ${contact.phone}", fontSize = 14.sp)
                     Button(
                         onClick = {

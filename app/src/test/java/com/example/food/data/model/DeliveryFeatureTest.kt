@@ -29,8 +29,10 @@ class DeliveryFeatureTest {
             customerId = "another-student",
             type = OrderType.DELIVERY,
             status = OrderStatus.READY,
-            paymentStatus = PaymentStatus.PAID
+            paymentStatus = PaymentStatus.PAID,
+            dropOffGroup = "MALE_DORM"
         )
+        val femaleDormDelivery = openDelivery.copy(orderId = "femaleDorm", dropOffGroup = "FEMALE_DORM")
         val ownOrder = openDelivery.copy(orderId = "own", customerId = "signed-in")
         val takeaway = openDelivery.copy(orderId = "takeaway", type = OrderType.TAKEAWAY, status = OrderStatus.READY, paymentStatus = PaymentStatus.PAID)
         val claimed = openDelivery.copy(orderId = "claimed", delivererId = "another-deliverer")
@@ -39,8 +41,44 @@ class DeliveryFeatureTest {
         assertEquals(
             listOf(openDelivery),
             DeliveryBoardPolicy.visibleOpenOrders(
-                listOf(openDelivery, ownOrder, takeaway, claimed, notOpen),
-                "signed-in"
+                listOf(openDelivery, femaleDormDelivery, ownOrder, takeaway, claimed, notOpen),
+                "signed-in",
+                "MALE"
+            )
+        )
+        assertEquals(
+            listOf(openDelivery, femaleDormDelivery),
+            DeliveryBoardPolicy.visibleOpenOrders(
+                listOf(openDelivery, femaleDormDelivery),
+                "signed-in",
+                "FEMALE"
+            )
+        )
+    }
+
+    @Test
+    fun femaleDormClaimsRequireFemaleDeliveryGender() {
+        val femaleDormOrder = Order(
+            customerId = "customer",
+            type = OrderType.DELIVERY,
+            status = OrderStatus.READY,
+            paymentStatus = PaymentStatus.PAID,
+            dropOffGroup = "FEMALE_DORM"
+        )
+        assertFalse(
+            DeliveryClaimPolicy.canClaim(
+                femaleDormOrder,
+                "deliverer",
+                "approved",
+                "MALE"
+            )
+        )
+        assertTrue(
+            DeliveryClaimPolicy.canClaim(
+                femaleDormOrder,
+                "deliverer",
+                "approved",
+                "FEMALE"
             )
         )
     }

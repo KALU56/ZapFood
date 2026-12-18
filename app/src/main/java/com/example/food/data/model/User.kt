@@ -26,6 +26,7 @@ data class User(
     val preferences: List<String> = emptyList(), // For Customer
     val dietaryNeeds: List<String> = emptyList(), // For Customer
     val deliveryStatus: String = "none",
+    val deliveryGender: String = "",
     val studentId: String = "",
     val nationalId: String = "",
     val department: String = ""

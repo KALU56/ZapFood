@@ -42,6 +42,7 @@ fun DeliveryApplicationScreen(
     var nationalId by remember(user?.userId) { mutableStateOf(user?.nationalId.orEmpty()) }
     var department by remember(user?.userId) { mutableStateOf(user?.department.orEmpty()) }
     var phoneNumber by remember(user?.userId) { mutableStateOf(user?.phoneNumber.orEmpty()) }
+    var deliveryGender by remember(user?.userId) { mutableStateOf(user?.deliveryGender.takeIf { !it.isNullOrBlank() } ?: "MALE") }
     val status = user?.deliveryStatus ?: "none"
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -110,6 +111,23 @@ fun DeliveryApplicationScreen(
                         singleLine = true
                     )
 
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Delivery Gender (Required for dorm assignments)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        androidx.compose.material3.FilterChip(
+                            selected = deliveryGender == "MALE",
+                            onClick = { deliveryGender = "MALE" },
+                            label = { Text("Male") },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = deliveryGender == "FEMALE",
+                            onClick = { deliveryGender = "FEMALE" },
+                            label = { Text("Female") },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        )
+                    }
+
                     state.errorMessage?.let {
                         Text(it, color = MaterialTheme.colorScheme.error)
                     }
@@ -122,7 +140,8 @@ fun DeliveryApplicationScreen(
                                     studentId = studentId,
                                     nationalId = nationalId,
                                     department = department,
-                                    phoneNumber = phoneNumber
+                                    phoneNumber = phoneNumber,
+                                    deliveryGender = deliveryGender
                                 )
                             )
                         },

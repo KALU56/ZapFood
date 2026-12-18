@@ -50,8 +50,10 @@ data class OrderItem(
 )
 
 data class DeliveryDetails(
-    val address: String = "",
-    val city: String = "",
+    val dropOffKey: String = "",
+    val dropOffGroup: String = "",
+    val room: String = "",
+    val note: String = "",
     val contactPhone: String? = null
 )
 
@@ -70,7 +72,8 @@ data class Order(
     val deliveryFee: Double = 0.0,
     val total: Double = 0.0,
     val type: OrderType = OrderType.TAKEAWAY,
-    val deliveryArea: String = "",
+    val dropOffKey: String = "",
+    val dropOffGroup: String = "",
     val tableNote: String = "",
     val paymentType: PaymentType = PaymentType.CASH,
     val paymentBank: String? = null,
@@ -91,5 +94,6 @@ data class Order(
 
 data class DeliveryContact(
     val phone: String = "",
-    val place: String = ""
+    val room: String = "",
+    val note: String = ""
 )

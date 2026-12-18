@@ -1,5 +1,6 @@
 package com.example.food.domain.util
 
+import com.example.food.core.DropOffPoints
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderType
 
@@ -23,11 +24,9 @@ object OrderTypeResolver {
     fun validate(order: Order): ValidationResult {
         return when (order.type) {
             OrderType.DELIVERY -> {
-                when {
-                    order.deliveryArea.isBlank() ->
-                        ValidationResult.Invalid("Delivery order requires a delivery area.")
-                    else -> ValidationResult.Valid
-                }
+                if (!DropOffPoints.isValid(order.dropOffKey, order.dropOffGroup)) {
+                    ValidationResult.Invalid("Delivery order requires a valid drop-off point.")
+                } else ValidationResult.Valid
             }
             OrderType.TAKEAWAY -> {
                 ValidationResult.Valid

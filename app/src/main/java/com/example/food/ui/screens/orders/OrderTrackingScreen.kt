@@ -162,6 +162,15 @@ fun OrderTrackingContent(
         // Header Card
         TrackingHeaderCard(timeline)
 
+        if (timeline.orderType == com.example.food.data.model.OrderType.DELIVERY) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "Drop-off: ${com.example.food.core.DropOffPoints.displayNameForKey(timeline.dropOffKey)}",
+                color = Color.LightGray,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
         if (timeline.paymentType == PaymentType.TRANSFER) {
             Spacer(modifier = Modifier.height(12.dp))
             TransferPaymentStatusCard(timeline, onResubmitPayment)
