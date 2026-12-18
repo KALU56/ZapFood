@@ -505,7 +505,7 @@ fun VendorProfessionalOrderCard(
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Accept", fontSize = 12.sp)
+                                    VendorPendingActionText(isWriting, "Accept")
                                 }
                             }
                             OrderStatus.ACCEPTED -> {
@@ -516,7 +516,7 @@ fun VendorProfessionalOrderCard(
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Start Prep", fontSize = 12.sp)
+                                    VendorPendingActionText(isWriting, "Start Prep")
                                 }
                             }
                             OrderStatus.PREPARING -> {
@@ -527,7 +527,7 @@ fun VendorProfessionalOrderCard(
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Mark Ready", fontSize = 12.sp)
+                                    VendorPendingActionText(isWriting, "Mark Ready")
                                 }
                             }
                             OrderStatus.READY -> {
@@ -538,10 +538,10 @@ fun VendorProfessionalOrderCard(
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text(
+                                    VendorPendingActionText(
+                                        isWriting,
                                         if (TransferPayment.canHandOver(order)) "Completed"
-                                        else "Waiting for payment",
-                                        fontSize = 12.sp
+                                        else "Waiting for payment"
                                     )
                                 }
                             }
@@ -578,14 +578,14 @@ fun VendorProfessionalOrderCard(
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF388E3C))
                             ) {
-                                Text("Mark as paid")
+                                VendorPendingActionText(isWriting, "Mark as paid")
                             }
                             OutlinedButton(
                                 onClick = { onRejectTransferPayment(order.orderId) },
                                 enabled = !isWriting,
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
-                                Text("Reject payment")
+                                VendorPendingActionText(isWriting, "Reject payment")
                             }
                         }
                         OutlinedButton(
@@ -701,6 +701,25 @@ fun OrderStatusBadge(status: OrderStatus) {
             fontWeight = FontWeight.Bold,
             color = color
         )
+    }
+}
+
+@Composable
+private fun VendorPendingActionText(isWriting: Boolean, label: String) {
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (isWriting) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.delivery_write_in_progress), fontSize = 12.sp)
+        } else {
+            Text(label, fontSize = 12.sp)
+        }
     }
 }
 

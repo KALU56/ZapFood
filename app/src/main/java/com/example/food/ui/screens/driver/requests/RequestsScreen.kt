@@ -116,7 +116,8 @@ fun DeliveryBoardScreen(
                             DeliveryAreaFilterPolicy.toggle(areaFilters, DeliveryAreaFilterPolicy.ALL)
                         )
                     },
-                    label = { Text(stringResource(R.string.delivery_all_areas)) }
+                    label = { Text(stringResource(R.string.delivery_all_areas)) },
+                    modifier = Modifier.heightIn(min = 48.dp)
                 )
             }
             items(DropOffGroup.entries.toList()) { group ->
@@ -133,6 +134,7 @@ fun DeliveryBoardScreen(
                         onAreaFiltersChange(DeliveryAreaFilterPolicy.toggle(areaFilters, token))
                     },
                     label = { Text(title) },
+                    modifier = Modifier.heightIn(min = 48.dp),
                     leadingIcon = {
                         Icon(
                             imageVector = iconFor(group),
@@ -154,6 +156,7 @@ fun DeliveryBoardScreen(
                         )
                     },
                     label = { Text(point.displayName) },
+                    modifier = Modifier.heightIn(min = 48.dp),
                     leadingIcon = {
                         Icon(
                             imageVector = iconFor(point.group),
