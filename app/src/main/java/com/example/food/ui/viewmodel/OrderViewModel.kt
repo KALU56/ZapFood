@@ -51,6 +51,13 @@ class OrderViewModel(
         _userOrders.value = Resource.Loading()
     }
 
+    fun retryFetchUserOrders(userId: String) {
+        observedCustomerId = null
+        userOrdersJob?.cancel()
+        userOrdersJob = null
+        fetchUserOrders(userId)
+    }
+
     fun fetchVendorOrders(vendorId: String) {
         if (vendorId.isBlank()) return
         if (observedVendorId == vendorId && vendorOrdersJob?.isActive == true) return
