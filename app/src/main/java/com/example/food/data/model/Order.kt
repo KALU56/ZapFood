@@ -84,7 +84,8 @@ data class Order(
     val pickedUpAt: Long = 0L,
     val arrivedAt: Long = 0L,
     val deliveredAt: Long = 0L,
-    val problemReported: String? = null,
+    val problemReported: Boolean = false,
+    val problemReason: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
 
