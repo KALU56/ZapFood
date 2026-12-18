@@ -35,7 +35,6 @@ import com.example.food.R
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.food.data.model.MealPlan
 import com.example.food.data.model.Meal
-import com.example.food.ui.components.MPCodeDialog
 import com.example.food.core.util.Resource
 import com.example.food.domain.usecase.EthiopianBehaviorIntelligence
 import androidx.lifecycle.viewmodel.compose.viewModel
