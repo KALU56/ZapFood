@@ -12,7 +12,6 @@ import com.example.food.ui.screens.auth.SignUpScreen
 import com.example.food.ui.screens.auth.SplashScreen
 import com.example.food.ui.screens.auth.WelcomeScreen
 import com.example.food.ui.screens.auth.ForgotPasswordScreen
-import com.example.food.ui.screens.auth.ResetPasswordScreen
 import com.example.food.ui.screens.cart.CartScreen
 import com.example.food.ui.screens.details.ProductDetailsScreen
 import com.example.food.ui.screens.home.HomeScreen
@@ -34,7 +33,6 @@ import com.example.food.ui.viewmodel.RecommendationViewModel
 import com.example.food.data.repository.RecentSearchRepository
 import com.example.food.ui.screens.search.GlobalSearchScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.food.ui.screens.auth.PreferencesOnboardingScreen
 import com.example.food.ui.screens.menu.SmartPreferenceScreen
 import com.example.food.ui.screens.menu.CustomPlanCreatorScreen
 import com.example.food.ui.screens.checkout.CheckoutScreen
@@ -288,18 +286,6 @@ fun AppNavigation(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
-
-            composable(route = Screen.ResetPassword.route) { backStackEntry ->
-                val token = backStackEntry.arguments?.getString("token") ?: ""
-                ResetPasswordScreen(
-                    token = token,
-                    onNavigateToLogin = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.ForgotPassword.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
             
             composable(route = Screen.SignUp.route) {
                 SignUpScreen(
@@ -352,17 +338,6 @@ fun AppNavigation(
                     },
                     onNavigateBack = { navController.popBackStack() },
                     viewModel = authViewModel
-                )
-            }
-
-            composable(route = Screen.PreferencesOnboarding.route) {
-                PreferencesOnboardingScreen(
-                    onComplete = { goals, diets ->
-                        // Save to ViewModel and navigate home
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.PreferencesOnboarding.route) { inclusive = true }
-                        }
-                    }
                 )
             }
             
@@ -800,19 +775,6 @@ fun AppNavigation(
                 com.example.food.ui.screens.orders.PickupQRCodeScreen(
                     orderId = orderId,
                     onNavigateBack = { navController.popBackStack() }
-                )
-            }
-            composable(
-                route = Screen.QRPayment.route,
-                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
-                com.example.food.ui.screens.payment.QRPaymentScreen(
-                    orderId = orderId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onPaymentSuccess = {
-                        navController.popBackStack()
-                    }
                 )
             }
             composable(route = Screen.Settings.route) {

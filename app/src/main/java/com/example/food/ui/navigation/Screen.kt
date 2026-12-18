@@ -7,11 +7,7 @@ sealed class Screen(val route: String) {
     object Welcome : Screen("welcome_screen")
     object Login : Screen("login_screen")
     object SignUp : Screen("signup_screen")
-    object PreferencesOnboarding : Screen("preferences_onboarding_screen")
     object ForgotPassword : Screen("forgot_password_screen")
-    object ResetPassword : Screen("reset_password_screen/{token}") {
-        fun createRoute(token: String) = "reset_password_screen/$token"
-    }
     object PhoneLogin : Screen("phone_login_screen/{isLinking}") {
         fun createRoute(isLinking: Boolean) = "phone_login_screen/$isLinking"
     }
@@ -26,7 +22,6 @@ sealed class Screen(val route: String) {
     object VendorAnalytics      : Screen("vendor_analytics")
     object VendorStore          : Screen("vendor_store")
     object VendorPickupScan     : Screen("vendor_pickup_scan")
-    object VendorPickupScanner  : Screen("vendor_pickup_scan") // alias for nav bar
     object VendorMenuQR         : Screen("vendor_menu_qr/{vendorId}") {
         fun createRoute(vendorId: String) = "vendor_menu_qr/$vendorId"
     }
@@ -94,9 +89,6 @@ sealed class Screen(val route: String) {
     }
     object PickupQRCode : Screen("pickup_qr_code_screen/{orderId}") {
         fun createRoute(orderId: String) = "pickup_qr_code_screen/$orderId"
-    }
-    object QRPayment : Screen("qr_payment_screen/{orderId}") {
-        fun createRoute(orderId: String) = "qr_payment_screen/$orderId"
     }
     object SmartTableScan : Screen("smart_table_scan")
     object SmartTableSession : Screen("smart_table_session")

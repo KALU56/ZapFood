@@ -1,8 +1,6 @@
 package com.example.food.domain.manager
 
-import com.example.food.core.util.Resource
 import com.example.food.data.model.SmartTableSession
-import com.example.food.data.repository.OrderRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -11,11 +9,10 @@ import kotlinx.coroutines.flow.*
  * Manages the active smart table session for the user.
  */
 class TableSessionManager(
-    context: android.content.Context,
-    private val orderRepository: OrderRepository = OrderRepository()
+    context: android.content.Context
 ) {
     private val dataStore = com.example.food.data.datastore.TableSessionDataStore(context)
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main + kotlinx.coroutines.Job())
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val _activeSession = MutableStateFlow<SmartTableSession?>(null)
     val activeSession: StateFlow<SmartTableSession?> = _activeSession.asStateFlow()
 

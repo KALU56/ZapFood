@@ -227,7 +227,7 @@ private fun VendorPerformanceCard(name: String, score: Int, revenue: String) {
                 Text(name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 LinearProgressIndicator(
-                    progress = score / 100f,
+                    progress = { score / 100f },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
                     color = Color(0xFF4CAF50),
                     trackColor = Color(0xFF2A2A2A)

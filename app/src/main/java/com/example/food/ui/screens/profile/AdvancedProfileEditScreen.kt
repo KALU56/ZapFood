@@ -118,7 +118,7 @@ fun AdvancedProfileEditScreen(
                             )
                         } else {
                             CircularProgressIndicator(
-                                progress = uploadProgress!! / 100f,
+                                progress = { uploadProgress!! / 100f },
                                 modifier = Modifier.fillMaxSize(),
                                 color = Color(0xFFF16B24),
                                 strokeWidth = 4.dp
