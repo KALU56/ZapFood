@@ -18,7 +18,7 @@ data class CheckoutUiState(
     val orderType: OrderType = OrderType.DELIVERY,
     val deliveryInfo: DeliveryDetails = DeliveryDetails(),
     val dineInInfo: DineInDetails = DineInDetails(),
-    val paymentType: PaymentType = PaymentType.CASH,
+    val paymentType: PaymentType = PaymentType.TRANSFER,
     val paymentBank: String = "",
     val paymentRef: String = "",
     val paymentExtra: String = "",
