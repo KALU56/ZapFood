@@ -61,18 +61,23 @@ service cloud.firestore {
     }
 
     function validDeliveryApplicationUpdate() {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return !changed.hasAny(['studentId', 'nationalId', 'department', 'deliveryStatus'])
-        || (resource.data.get('deliveryStatus', 'none') in ['none', 'rejected', 'pending']
-          && request.resource.data.get('deliveryStatus', 'none') == 'pending'
-          && request.resource.data.studentId is string
-          && request.resource.data.studentId.matches('.*\\S.*')
+      let deliveryGenderUnchanged = request.resource.data.get('deliveryGender', '') == resource.data.get('deliveryGender', '');
+      let isApplying = resource.data.get('deliveryStatus', 'none') in ['none', 'rejected', 'pending']
+        && request.resource.data.get('deliveryStatus', 'none') == 'pending';
+
+      return (!isApplying || (
+          request.resource.data.studentId is string
+          && request.resource.data.studentId.size() > 0
           && request.resource.data.nationalId is string
-          && request.resource.data.nationalId.matches('.*\\S.*')
+          && request.resource.data.nationalId.size() > 0
           && request.resource.data.department is string
-          && request.resource.data.department.matches('.*\\S.*')
+          && request.resource.data.department.size() > 0
           && request.resource.data.phoneNumber is string
-          && request.resource.data.phoneNumber.matches('.*\\S.*'));
+          && request.resource.data.phoneNumber.size() > 0
+          && request.resource.data.get('deliveryGender', '') in ['MALE', 'FEMALE']
+        ))
+        && (resource.data.get('deliveryStatus', 'none') != 'approved' || deliveryGenderUnchanged)
+        && (resource.data.get('deliveryStatus', 'none') != 'pending' || deliveryGenderUnchanged);
     }
 
     function validUserOwnedDataUpdate() {
@@ -114,16 +119,20 @@ service cloud.firestore {
           && oldStatus == 'READY'
           && newStatus == 'COMPLETED'
           && orderType in ['TAKEAWAY', 'ONSITE']
-          && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'))
-        || (actor == 'VENDOR'
-          && oldStatus == 'READY'
-          && newStatus == 'PICKED_UP'
-          && orderType == 'DELIVERY'
-          && paymentStatus == 'PAID')
-        || (actor == 'DELIVERER'
-          && oldStatus == 'PICKED_UP'
-          && newStatus == 'DELIVERED'
-          && orderType == 'DELIVERY');
+          && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'));
+    }
+
+    function validDropOff(data) {
+      let type = data.get('type', 'TAKEAWAY');
+      return type != 'DELIVERY' || (
+        (data.get('dropOffKey', '') == 'male_block_1' && data.get('dropOffGroup', '') == 'MALE_DORM')
+        || (data.get('dropOffKey', '') == 'male_block_2' && data.get('dropOffGroup', '') == 'MALE_DORM')
+        || (data.get('dropOffKey', '') == 'female_block_1' && data.get('dropOffGroup', '') == 'FEMALE_DORM')
+        || (data.get('dropOffKey', '') == 'female_block_2' && data.get('dropOffGroup', '') == 'FEMALE_DORM')
+        || (data.get('dropOffKey', '') == 'main_gate' && data.get('dropOffGroup', '') == 'GATE')
+        || (data.get('dropOffKey', '') == 'library' && data.get('dropOffGroup', '') == 'OTHER')
+        || (data.get('dropOffKey', '') == 'cafeteria' && data.get('dropOffGroup', '') == 'OTHER')
+      );
     }
 
     function validCustomerOrderCreate() {
@@ -139,8 +148,8 @@ service cloud.firestore {
         && data.foodTotal >= 0
         && data.deliveryFee == (data.type == 'DELIVERY' ? 20 : 0)
         && data.total == data.foodTotal + data.deliveryFee
-        && (data.type != 'DELIVERY'
-          || (data.deliveryArea is string && data.deliveryArea.size() > 0))
+        && data.get('deliveryArea', null) == null
+        && validDropOff(data)
         && (data.paymentType == 'TRANSFER'
           ? data.paymentStatus == 'AWAITING_PAYMENT'
           : data.paymentStatus == 'NOT_REQUIRED')
@@ -174,7 +183,7 @@ service cloud.firestore {
         ]
         && request.resource.data.paymentRef is string
         && request.resource.data.paymentRef.size() > 0
-        && request.resource.data.paymentRef.matches('^[^/\\s a-z]+$')
+        && request.resource.data.paymentRef.matches('^[a-zA-Z0-9_]+$')
         && (request.resource.data.get('paymentExtra', null) == null
           || request.resource.data.paymentExtra is string);
     }
@@ -195,39 +204,24 @@ service cloud.firestore {
 
     // A transfer is recorded as paid only with its unique paymentRefs document.
     function validPaymentReferenceAfter(orderId) {
-      let reference = request.resource.data.paymentRef;
+      let reference = request.resource.data.get('paymentRef', '');
       let refPath = /databases/$(database)/documents/paymentRefs/$(reference);
-      let referenceData = getAfter(refPath).data;
+      let refData = getAfter(refPath).data;
       return reference is string
         && reference.size() > 0
-        && reference.matches('^[^/\\s a-z]+$')
         && !exists(refPath)
         && existsAfter(refPath)
-        && referenceData.method is string
-        && referenceData.orderId == orderId
-        && referenceData.vendorId == resource.data.vendorId
+        && refData.get('method', '') is string
+        && refData.get('orderId', '') == orderId
+        && refData.get('vendorId', '') == resource.data.vendorId
         && resource.data.status == 'READY'
         && request.auth.uid == resource.data.vendorId
-        && referenceData.method in ['manual', 'verify.et']
-        && referenceData.amount is number
-        && (referenceData.method == 'manual'
-          ? referenceData.amount == resource.data.foodTotal
-          : referenceData.amount >= resource.data.foodTotal)
-        && referenceData.verifiedAt is timestamp;
-    }
-
-    function paymentReferenceMatchesOrder(paymentReference, referenceId) {
-      let orderPath = /databases/$(database)/documents/orders/$(paymentReference.orderId);
-      let orderAfter = getAfter(orderPath).data;
-      return existsAfter(orderPath)
-        && orderAfter.vendorId == paymentReference.vendorId
-        && orderAfter.paymentType == 'TRANSFER'
-        && orderAfter.paymentStatus == 'PAID'
-        && orderAfter.status == 'READY'
-        && orderAfter.paymentRef == referenceId
-        && (paymentReference.method == 'manual'
-          ? paymentReference.amount == orderAfter.foodTotal
-          : paymentReference.amount >= orderAfter.foodTotal);
+        && refData.get('method', '') in ['manual', 'verify.et']
+        && refData.get('amount', 0) is number
+        && (refData.get('method', '') == 'manual'
+          ? refData.get('amount', 0) == resource.data.foodTotal
+          : refData.get('amount', 0) >= resource.data.foodTotal)
+        && refData.get('verifiedAt', null) is timestamp;
     }
 
     function validVendorOrderUpdate(orderId) {
@@ -271,16 +265,26 @@ service cloud.firestore {
     }
 
     function validDelivererClaim() {
-      return hasApprovedDeliveryStatus(request.auth.uid)
-        && resource.data.type == 'DELIVERY'
-        && resource.data.status == 'READY'
-        && resource.data.paymentStatus == 'PAID'
-        && resource.data.customerId != request.auth.uid
-        && resource.data.get('delivererId', '') == ''
+      let order = resource.data;
+      return order.type == 'DELIVERY'
+        && order.status == 'READY'
+        && order.paymentStatus == 'PAID'
+        && order.customerId != request.auth.uid
+        && order.get('delivererId', '') == ''
         && request.resource.data.delivererId == request.auth.uid
         && request.resource.data.delivererName is string
         && request.resource.data.delivererPhone is string
-        && onlyChanged(['delivererId', 'delivererName', 'delivererPhone']);
+        && onlyChanged(['delivererId', 'delivererName', 'delivererPhone'])
+        && validDelivererIdentity(
+          request.auth.uid,
+          order.get('dropOffGroup', '')
+        );
+    }
+
+    function validDelivererIdentity(uid, dropOffGroup) {
+      let deliverer = get(/databases/$(database)/documents/users/$(uid)).data;
+      return deliverer.deliveryStatus == 'approved'
+        && (dropOffGroup != 'FEMALE_DORM' || deliverer.get('deliveryGender', '') == 'FEMALE');
     }
 
     function validDelivererRelease() {
@@ -304,16 +308,7 @@ service cloud.firestore {
       return hasApprovedDeliveryStatus(request.auth.uid)
         && resource.data.delivererId == request.auth.uid
         && resource.data.type == 'DELIVERY'
-        && (isDelivererDelivered
-          || (validStatusTransition(
-              resource.data.status,
-              request.resource.data.status,
-              'DELIVERER',
-              resource.data.type,
-              resource.data.paymentType,
-              resource.data.paymentStatus
-            )
-            && onlyChanged(['status'])));
+        && isDelivererDelivered;
     }
 
     function validDelivererArrival() {
@@ -334,6 +329,44 @@ service cloud.firestore {
           || (request.resource.data.problemReason is string
             && request.resource.data.problemReason.size() <= 100))
         && onlyChanged(['problemReported', 'problemReason']);
+    }
+
+    function validOrderUpdate(orderId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (changed.hasAll(['status', 'pickedUpAt'])
+          && changed.hasOnly(['status', 'pickedUpAt'])
+          && resource.data.vendorId == request.auth.uid
+          && validVendorOrderUpdate(orderId))
+        || (changed.hasOnly(['status', 'paymentStatus'])
+          && resource.data.vendorId == request.auth.uid
+          && validVendorOrderUpdate(orderId))
+        || (changed.hasOnly(['status'])
+          && resource.data.customerId == request.auth.uid
+          && validCustomerCancel())
+        || (changed.hasOnly([
+            'paymentBank',
+            'paymentRef',
+            'paymentExtra',
+            'paymentStatus'
+          ])
+          && resource.data.customerId == request.auth.uid
+          && validCustomerPaymentResubmission())
+        || (changed.hasOnly(['delivererId', 'delivererName', 'delivererPhone'])
+          && resource.data.get('delivererId', '') == ''
+          && validDelivererClaim())
+        || (changed.hasOnly(['delivererId', 'delivererName', 'delivererPhone'])
+          && resource.data.get('delivererId', '') == request.auth.uid
+          && validDelivererRelease())
+        || (changed.hasAll(['status', 'deliveredAt'])
+          && changed.hasOnly(['status', 'deliveredAt'])
+          && resource.data.get('delivererId', '') == request.auth.uid
+          && validDelivererStatusUpdate())
+        || (changed.hasOnly(['arrivedAt'])
+          && resource.data.get('delivererId', '') == request.auth.uid
+          && validDelivererArrival())
+        || (changed.hasOnly(['problemReported', 'problemReason'])
+          && resource.data.customerId == request.auth.uid
+          && validCustomerProblemReport());
     }
 
     // Users manage only their profile. Admins may review applications and
@@ -358,6 +391,7 @@ service cloud.firestore {
           'fcmToken',
           'bio',
           'gender',
+          'deliveryGender',
           'businessName',
           'preferences',
           'dietaryNeeds',
@@ -381,6 +415,7 @@ service cloud.firestore {
           'fcmToken',
           'bio',
           'gender',
+          'deliveryGender',
           'businessName',
           'preferences',
           'dietaryNeeds',
@@ -401,7 +436,7 @@ service cloud.firestore {
             && request.resource.data.get('deliveryStatus', 'none') == 'pending'));
 
       allow update: if isAdmin()
-        && onlyChanged(['role', 'deliveryStatus', 'isActive'])
+        && onlyChanged(['role', 'deliveryStatus', 'deliveryGender', 'isActive'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isActive'])
           || request.resource.data.isActive is bool)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
@@ -409,7 +444,9 @@ service cloud.firestore {
             && existsAfter(/databases/$(database)/documents/vendors/$(uid))
             && approvedVendorStatus(getAfter(/databases/$(database)/documents/vendors/$(uid)).data)))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryStatus'])
-          || request.resource.data.deliveryStatus in ['approved', 'rejected']);
+          || request.resource.data.deliveryStatus in ['approved', 'rejected'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryGender'])
+          || request.resource.data.deliveryGender in ['MALE', 'FEMALE']);
 
       allow delete: if signedIn() && request.auth.uid == uid;
     }
@@ -529,16 +566,7 @@ service cloud.firestore {
               && resource.data.paymentStatus == 'PAID'
               || resource.data.get('delivererId', '') == request.auth.uid)));
 
-      allow update: if signedIn() && (
-        validVendorOrderUpdate(orderId)
-        || validCustomerCancel()
-        || validCustomerPaymentResubmission()
-        || validDelivererClaim()
-        || validDelivererRelease()
-        || validDelivererStatusUpdate()
-        || validDelivererArrival()
-        || validCustomerProblemReport()
-      );
+      allow update: if signedIn() && validOrderUpdate(orderId);
 
       // Private delivery contact is visible only to the order parties and claimed deliverer.
       match /private/contact {
@@ -546,19 +574,18 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
             || get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId == request.auth.uid
             || get(/databases/$(database)/documents/orders/$(orderId)).data.get('delivererId', '') == request.auth.uid);
-        allow update: if signedIn()
-          && get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
-          && get(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'
-          && request.resource.data.keys().hasOnly(['phone', 'place'])
-          && request.resource.data.phone is string
-          && request.resource.data.place is string;
-        allow create: if signedIn()
-          && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+        allow update, create: if signedIn()
           && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
           && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'
-          && request.resource.data.keys().hasOnly(['phone', 'place'])
+          && request.resource.data.keys().hasOnly(['phone', 'room', 'note'])
           && request.resource.data.phone is string
-          && request.resource.data.place is string;
+          && request.resource.data.phone.size() > 0
+          && (!request.resource.data.keys().hasAny(['note'])
+            || (request.resource.data.note is string && request.resource.data.note.size() <= 60))
+          && (!request.resource.data.keys().hasAny(['room'])
+            || (getAfter(/databases/$(database)/documents/orders/$(orderId)).data.get('dropOffGroup', '') in ['MALE_DORM', 'FEMALE_DORM']
+              && request.resource.data.room is string
+              && request.resource.data.room.size() <= 10));
         allow delete: if false;
       }
 
@@ -573,7 +600,7 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && !exists(/databases/$(database)/documents/paymentRefs/$(referenceId))
-        && referenceId.matches('^[^/\\s a-z]+$')
+        && referenceId.matches('^[a-zA-Z0-9_]+$')
         && request.resource.data.keys().hasOnly([
           'orderId',
           'vendorId',
@@ -587,7 +614,6 @@ service cloud.firestore {
         && request.resource.data.amount is number
         && request.auth.uid == request.resource.data.vendorId
         && request.resource.data.method in ['manual', 'verify.et']
-        && paymentReferenceMatchesOrder(request.resource.data, referenceId)
         && request.resource.data.verifiedAt is timestamp;
 
       allow update, delete: if false;
