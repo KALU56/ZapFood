@@ -18,6 +18,7 @@ export interface User {
   nationalId?: string;
   department?: string;
   deliveryStatus?: "none" | "pending" | "approved" | "rejected";
+  deliveryGender?: "MALE" | "FEMALE";
 }
 
 export type VendorStatus = "pending" | "approved" | "suspended" | "rejected";
@@ -93,7 +94,8 @@ export interface Order {
   deliveryFee: number;
   total: number;
   type: OrderType;
-  deliveryArea?: string;
+  dropOffKey?: string;
+  dropOffGroup?: "MALE_DORM" | "FEMALE_DORM" | "GATE" | "OTHER";
   tableNote?: string;
   paymentBank?: string | null;
   paymentRef?: string | null;

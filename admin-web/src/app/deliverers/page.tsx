@@ -66,7 +66,13 @@ export default function DeliverersPage() {
           </h3>
           <p className="mt-1 text-xs text-zinc-500 dark:text-[#9CA3AF]">
             Student ID: {deliverer.studentId || "—"} · National ID:{" "}
-            {deliverer.nationalId || "—"}
+            {deliverer.nationalId || "—"} · Gender:{" "}
+            <span className="font-semibold text-zinc-700 dark:text-zinc-200">
+              {deliverer.deliveryGender || "Not specified"}
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11px] italic text-amber-600 dark:text-amber-400">
+            Compare with the ID before approving
           </p>
           <p className="mt-1 text-xs text-zinc-500 dark:text-[#9CA3AF]">
             {deliverer.department || "—"} ·{" "}

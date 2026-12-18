@@ -43,6 +43,10 @@ function mapUser(id: string, value: Record<string, unknown>): User {
       value.deliveryStatus === "rejected"
         ? value.deliveryStatus
         : "none",
+    deliveryGender:
+      value.deliveryGender === "MALE" || value.deliveryGender === "FEMALE"
+        ? value.deliveryGender
+        : undefined,
   };
 }
 
