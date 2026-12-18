@@ -100,6 +100,9 @@ class OrderUseCase(
     suspend fun rejectTransferPayment(orderId: String): Resource<Unit> =
         orderRepository.rejectTransferPayment(orderId)
 
+    suspend fun handOverDelivery(orderId: String): Resource<Unit> =
+        orderRepository.handOverDelivery(orderId)
+
     fun getMyOrders(userId: String): Flow<Resource<List<Order>>> = orderRepository.getOrdersForUser(userId)
 
     fun getIncomingOrders(vendorId: String): Flow<Resource<List<Order>>> =

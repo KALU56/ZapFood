@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.food.R
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
@@ -45,11 +47,17 @@ fun VendorOrdersScreen(
 ) {
     val user by userViewModel.user.collectAsState()
     val ordersState by orderViewModel.vendorOrders.collectAsState()
+    val pendingOrderWrites by orderViewModel.pendingOrderWrites.collectAsState()
     val verifyEtStates by verifyEtPaymentViewModel.states.collectAsState()
     val verifyEtKeyState by verifyEtKeyViewModel.uiState.collectAsState()
     
     var selectedTab by remember { mutableStateOf(0) }
-    val tabs = listOf("New", "Preparing", "Ready", "Delivery", "Completed", "Cancelled")
+    val tabs = listOf(
+        R.string.vendor_section_new,
+        R.string.vendor_section_preparing,
+        R.string.vendor_section_ready,
+        R.string.vendor_section_handed_done
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -77,10 +85,9 @@ fun VendorOrdersScreen(
                     OrderStatus.PLACED -> 0
                     OrderStatus.ACCEPTED, OrderStatus.PREPARING -> 1
                     OrderStatus.READY -> 2
-                    OrderStatus.PICKED_UP, OrderStatus.DELIVERED -> 3
-                    OrderStatus.COMPLETED -> 4
-                    OrderStatus.CANCELLED -> 5
-                    OrderStatus.REJECTED -> 5
+                    OrderStatus.PICKED_UP, OrderStatus.DELIVERED,
+                    OrderStatus.COMPLETED, OrderStatus.CANCELLED,
+                    OrderStatus.REJECTED -> 3
                     else -> selectedTab
                 }
             }
@@ -113,7 +120,23 @@ fun VendorOrdersScreen(
                         Tab(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
-                            text = { Text(title, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal) }
+                            text = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        stringResource(title),
+                                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Badge {
+                                        val allOrders = (ordersState as? Resource.Success<List<Order>>)
+                                            ?.data.orEmpty()
+                                        Text(
+                                            allOrders.count { it.status.belongsToSection(index) }
+                                                .toString()
+                                        )
+                                    }
+                                }
+                            }
                         )
                     }
                 }
@@ -121,30 +144,23 @@ fun VendorOrdersScreen(
         }
     ) { padding ->
         val filteredOrders = remember(ordersState, selectedTab) {
-            val allOrders = (ordersState as? Resource.Success)?.data ?: emptyList()
-            android.util.Log.d("VENDOR_ORDERS", "Total orders fetched: ${allOrders.size}")
-            allOrders.forEach { order ->
-                android.util.Log.d("VENDOR_ORDERS", "Order: ${order.orderId}, vendorId: ${order.vendorId}, status: ${order.status}, paymentStatus: ${order.paymentStatus}")
-            }
-            val orders = allOrders
-            when (selectedTab) {
-                0 -> orders.filter { it.status == OrderStatus.PLACED }
-                1 -> orders.filter { it.status == OrderStatus.ACCEPTED || it.status == OrderStatus.PREPARING }
-                2 -> orders.filter { it.status == OrderStatus.READY }
-                3 -> orders.filter { it.status == OrderStatus.PICKED_UP || it.status == OrderStatus.DELIVERED }
-                4 -> orders.filter { it.status == OrderStatus.COMPLETED }
-                5 -> orders.filter { it.status == OrderStatus.CANCELLED || it.status == OrderStatus.REJECTED }
-                else -> orders
-            }
+            val allOrders = (ordersState as? Resource.Success<List<Order>>)?.data.orEmpty()
+            allOrders.filter { it.status.belongsToSection(selectedTab) }
         }
-        android.util.Log.d("VENDOR_ORDERS", "Filtered orders count: ${filteredOrders.size}")
 
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             if (ordersState is Resource.Loading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color(0xFFF16B24))
+            } else if (ordersState is Resource.Error) {
+                Text(
+                    text = (ordersState as Resource.Error).message
+                        ?: "Could not load vendor orders.",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.align(Alignment.Center)
+                )
             } else if (filteredOrders.isEmpty()) {
                 Text(
-                    text = "No orders in this category",
+                    text = stringResource(R.string.vendor_no_orders),
                     color = Color.Gray,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -171,6 +187,21 @@ fun VendorOrdersScreen(
                                     }
                                 }
                             },
+                            onHandOverDelivery = { orderId ->
+                                orderViewModel.handOverDelivery(orderId) { result ->
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            if (result is Resource.Success) {
+                                                "Delivery handed to deliverer."
+                                            } else {
+                                                (result as? Resource.Error)?.message
+                                                    ?: "Could not hand over this delivery."
+                                            }
+                                        )
+                                    }
+                                }
+                            },
+                            isWriting = order.orderId in pendingOrderWrites,
                             onMarkTransferPaid = { orderId ->
                                 orderViewModel.markTransferPaymentPaid(orderId) { result ->
                                     scope.launch {
@@ -229,6 +260,8 @@ fun VendorOrdersScreen(
 fun VendorProfessionalOrderCard(
     order: Order,
     onUpdateStatus: (OrderStatus) -> Unit,
+    onHandOverDelivery: (String) -> Unit = {},
+    isWriting: Boolean = false,
     isHighlighted: Boolean = false,
     onMarkTransferPaid: (String) -> Unit = {},
     onRejectTransferPayment: (String) -> Unit = {},
@@ -324,7 +357,11 @@ fun VendorProfessionalOrderCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Delivery Dispatch Section (Delivery 3)
-            com.example.food.ui.screens.vendor.components.VendorDeliverySection(order = order)
+            com.example.food.ui.screens.vendor.components.VendorDeliverySection(
+                order = order,
+                isWriting = isWriting,
+                onHandOver = { onHandOverDelivery(order.orderId) }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -456,12 +493,15 @@ fun VendorProfessionalOrderCard(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (order.type != com.example.food.data.model.OrderType.DELIVERY ||
+                        order.status != OrderStatus.READY
+                    ) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         when (order.status) {
                             OrderStatus.PLACED -> {
                                 Button(
                                     onClick = { onUpdateStatus(OrderStatus.ACCEPTED) },
-                                    enabled = TransferPayment.canVendorAccept(order),
+                                    enabled = TransferPayment.canVendorAccept(order) && !isWriting,
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
@@ -471,6 +511,8 @@ fun VendorProfessionalOrderCard(
                             OrderStatus.ACCEPTED -> {
                                 Button(
                                     onClick = { onUpdateStatus(OrderStatus.PREPARING) },
+                                    enabled = !isWriting,
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
@@ -480,6 +522,8 @@ fun VendorProfessionalOrderCard(
                             OrderStatus.PREPARING -> {
                                 Button(
                                     onClick = { onUpdateStatus(OrderStatus.READY) },
+                                    enabled = !isWriting,
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
@@ -487,19 +531,18 @@ fun VendorProfessionalOrderCard(
                                 }
                             }
                             OrderStatus.READY -> {
-                                if (order.type != com.example.food.data.model.OrderType.DELIVERY) {
-                                    Button(
-                                        onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
-                                        enabled = TransferPayment.canHandOver(order),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text(
-                                            if (TransferPayment.canHandOver(order)) "Completed"
-                                            else "Waiting for payment",
-                                            fontSize = 12.sp
-                                        )
-                                    }
+                                Button(
+                                    onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
+                                    enabled = TransferPayment.canHandOver(order) && !isWriting,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        if (TransferPayment.canHandOver(order)) "Completed"
+                                        else "Waiting for payment",
+                                        fontSize = 12.sp
+                                    )
                                 }
                             }
                             else -> {}
@@ -507,34 +550,51 @@ fun VendorProfessionalOrderCard(
                     }
                 }
 
-                if (order.paymentType == PaymentType.TRANSFER &&
-                    order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                    order.status == OrderStatus.READY
+            }
+
+            if (order.paymentType == PaymentType.TRANSFER &&
+                order.paymentStatus == PaymentStatus.PENDING_CHECK &&
+                order.status == OrderStatus.READY
+            ) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF20232A),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF424651))
                 ) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = { showConfirmPaid = true },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF388E3C))
+                        Text("Payment review", color = Color.White, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Mark as paid (manual check)")
+                            Button(
+                                onClick = { showConfirmPaid = true },
+                                enabled = !isWriting,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF388E3C))
+                            ) {
+                                Text("Mark as paid")
+                            }
+                            OutlinedButton(
+                                onClick = { onRejectTransferPayment(order.orderId) },
+                                enabled = !isWriting,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            ) {
+                                Text("Reject payment")
+                            }
                         }
                         OutlinedButton(
-                            onClick = { onRejectTransferPayment(order.orderId) },
-                            modifier = Modifier.weight(1f)
+                            onClick = { onOpenVerifyEt(order) },
+                            enabled = verifyEtState != VerifyEtOrderState.Checking,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
-                            Text("Reject payment")
+                            Text("Check on verify.et")
                         }
-                    }
-                    OutlinedButton(
-                        onClick = { onOpenVerifyEt(order) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Check on verify.et")
                     }
                 }
             }
@@ -550,7 +610,7 @@ fun VendorProfessionalOrderCard(
                 TextButton(onClick = {
                     showConfirmPaid = false
                     onMarkTransferPaid(order.orderId)
-                }) { Text("Mark as paid") }
+                }, enabled = !isWriting) { Text("Mark as paid") }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmPaid = false }) { Text("Cancel") }
@@ -642,4 +702,18 @@ fun OrderStatusBadge(status: OrderStatus) {
             color = color
         )
     }
+}
+
+private fun OrderStatus.belongsToSection(section: Int): Boolean = when (section) {
+    0 -> this == OrderStatus.PLACED
+    1 -> this == OrderStatus.ACCEPTED || this == OrderStatus.PREPARING
+    2 -> this == OrderStatus.READY
+    3 -> this in setOf(
+        OrderStatus.PICKED_UP,
+        OrderStatus.DELIVERED,
+        OrderStatus.COMPLETED,
+        OrderStatus.CANCELLED,
+        OrderStatus.REJECTED
+    )
+    else -> false
 }

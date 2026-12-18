@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class OrderViewModel(
@@ -22,6 +23,8 @@ class OrderViewModel(
 
     private val _vendorOrders = MutableStateFlow<Resource<List<Order>>>(Resource.Loading())
     val vendorOrders: StateFlow<Resource<List<Order>>> = _vendorOrders.asStateFlow()
+    private val _pendingOrderWrites = MutableStateFlow<Set<String>>(emptySet())
+    val pendingOrderWrites: StateFlow<Set<String>> = _pendingOrderWrites.asStateFlow()
 
     private var userOrdersJob: Job? = null
     private var observedCustomerId: String? = null
@@ -69,10 +72,7 @@ class OrderViewModel(
     }
 
     fun updateStatus(user: User, orderId: String, nextStatus: OrderStatus, onResult: (Resource<Unit>) -> Unit) {
-        viewModelScope.launch {
-            val result = orderUseCase.updateOrderStatus(user, orderId, nextStatus)
-            onResult(result)
-        }
+        runOrderWrite(orderId, onResult) { orderUseCase.updateOrderStatus(user, orderId, nextStatus) }
     }
 
     fun cancelOrder(user: User, orderId: String, onResult: (Resource<Unit>) -> Unit) {
@@ -84,14 +84,30 @@ class OrderViewModel(
     }
 
     fun markTransferPaymentPaid(orderId: String, onResult: (Resource<Unit>) -> Unit) {
-        viewModelScope.launch {
-            onResult(orderUseCase.markTransferPaymentPaid(orderId))
-        }
+        runOrderWrite(orderId, onResult) { orderUseCase.markTransferPaymentPaid(orderId) }
     }
 
     fun rejectTransferPayment(orderId: String, onResult: (Resource<Unit>) -> Unit) {
+        runOrderWrite(orderId, onResult) { orderUseCase.rejectTransferPayment(orderId) }
+    }
+
+    fun handOverDelivery(orderId: String, onResult: (Resource<Unit>) -> Unit) {
+        runOrderWrite(orderId, onResult) { orderUseCase.handOverDelivery(orderId) }
+    }
+
+    private fun runOrderWrite(
+        orderId: String,
+        onResult: (Resource<Unit>) -> Unit,
+        action: suspend () -> Resource<Unit>
+    ) {
+        if (orderId in _pendingOrderWrites.value) return
+        _pendingOrderWrites.update { it + orderId }
         viewModelScope.launch {
-            onResult(orderUseCase.rejectTransferPayment(orderId))
+            try {
+                onResult(action())
+            } finally {
+                _pendingOrderWrites.update { it - orderId }
+            }
         }
     }
 

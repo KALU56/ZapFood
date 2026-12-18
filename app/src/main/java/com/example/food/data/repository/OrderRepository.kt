@@ -187,6 +187,28 @@ class OrderRepository {
         Resource.Error(e.localizedMessage ?: "Failed to update order status")
     }
 
+    suspend fun handOverDelivery(orderId: String): Resource<Unit> = try {
+        require(auth.currentUser != null) { "Sign in before handing over a delivery." }
+        ordersCollection.document(orderId).update(
+            mapOf(
+                "status" to OrderStatus.PICKED_UP.name,
+                "pickedUpAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        val isDenied =
+            (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code ==
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+        Resource.Error(
+            if (isDenied) {
+                "This delivery is not ready to hand over. Check that it is paid and claimed."
+            } else {
+                e.localizedMessage ?: "Could not hand over this delivery."
+            }
+        )
+    }
+
     suspend fun updatePaymentStatus(orderId: String, status: PaymentStatus): Resource<Unit> {
         if (status == PaymentStatus.PAID) {
             return Resource.Error(

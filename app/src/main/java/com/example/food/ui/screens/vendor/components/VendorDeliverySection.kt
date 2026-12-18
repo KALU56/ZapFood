@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
@@ -20,11 +23,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.food.R
+import com.example.food.data.model.DeliveryAction
+import com.example.food.data.model.DeliveryActor
+import com.example.food.data.model.DeliveryScreenPolicy
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderType
 
 @Composable
-fun VendorDeliverySection(order: Order) {
+fun VendorDeliverySection(
+    order: Order,
+    isWriting: Boolean = false,
+    onHandOver: () -> Unit = {}
+) {
     if (order.type != OrderType.DELIVERY) return
 
     val context = LocalContext.current
@@ -34,14 +46,28 @@ fun VendorDeliverySection(order: Order) {
         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text("Student delivery", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.delivery_section_title),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (order.delivererId.isBlank()) "Waiting for a student to claim this order."
-                else "Claimed by ${order.delivererName}",
+                text = if (order.delivererId.isBlank()) {
+                    stringResource(R.string.delivery_waiting_deliverer)
+                } else {
+                    stringResource(
+                        R.string.delivery_claimed_by,
+                        order.delivererName.ifBlank { order.delivererId }
+                    )
+                },
                 fontSize = 13.sp
             )
             if (order.delivererPhone.isNotBlank()) {
+                Text(
+                    stringResource(R.string.delivery_phone, order.delivererPhone),
+                    fontSize = 13.sp
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
                     onClick = {
@@ -50,11 +76,43 @@ fun VendorDeliverySection(order: Order) {
                         )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Phone, contentDescription = null)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Call student")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.call_deliverer))
+                }
+            }
+            if (
+                DeliveryScreenPolicy.primaryAction(order, DeliveryActor.VENDOR) ==
+                DeliveryAction.HAND_OVER
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.vendor_handover_payment_note),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onHandOver,
+                    enabled = !isWriting,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    if (isWriting) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        if (isWriting) stringResource(R.string.delivery_write_in_progress)
+                        else stringResource(R.string.handed_to_deliverer)
+                    )
                 }
             }
         }
