@@ -65,7 +65,11 @@ fun GlobalSearchScreen(
             // Ethiopian Quick Filters
             QuickFilterBar(
                 isFasting = uiState.isFastingFilter,
-                onFastingToggle = viewModel::toggleFastingFilter
+                isNonFasting = uiState.isNonFastingFilter,
+                isSpicy = uiState.isSpicyFilter,
+                onFastingToggle = viewModel::toggleFastingFilter,
+                onNonFastingToggle = viewModel::toggleNonFastingFilter,
+                onSpicyToggle = viewModel::toggleSpicyFilter
             )
 
             if (query.isEmpty()) {
@@ -181,7 +185,14 @@ fun SearchModeTab(title: String, isSelected: Boolean, onClick: () -> Unit, modif
 }
 
 @Composable
-fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
+fun QuickFilterBar(
+    isFasting: Boolean,
+    isNonFasting: Boolean,
+    isSpicy: Boolean,
+    onFastingToggle: () -> Unit,
+    onNonFastingToggle: () -> Unit,
+    onSpicyToggle: () -> Unit
+) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -197,17 +208,19 @@ fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
         }
         item {
             FilterChip(
-                selected = false,
-                onClick = {},
+                selected = isNonFasting,
+                onClick = onNonFastingToggle,
                 label = { Text("🍖 Non-Fasting") },
+                leadingIcon = { if (isNonFasting) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 shape = RoundedCornerShape(12.dp)
             )
         }
         item {
             FilterChip(
-                selected = false,
-                onClick = {},
+                selected = isSpicy,
+                onClick = onSpicyToggle,
                 label = { Text("🔥 Spicy") },
+                leadingIcon = { if (isSpicy) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 shape = RoundedCornerShape(12.dp)
             )
         }
