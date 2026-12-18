@@ -125,7 +125,8 @@ beforeEach(async () => {
       foodTotal: 100,
       deliveryFee: 20,
       total: 120,
-      deliveryArea: "AB block",
+      dropOffKey: "male_block_1",
+      dropOffGroup: "MALE_DORM",
       delivererId: "",
       delivererName: "",
       delivererPhone: "",
@@ -146,7 +147,7 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, "orders/deliveryOrder/private/contact"), {
       phone: "0911000000",
-      place: "Room 12",
+      room: "12",
     });
     await setDoc(doc(db, "orders/transferOrder"), {
       customerId: "customer",
@@ -358,6 +359,7 @@ test("a student may submit a complete delivery application from none to pending"
       nationalId: "ID-12345",
       department: "Computer Science",
       phoneNumber: "0911000000",
+      deliveryGender: "MALE",
       deliveryStatus: "pending",
     }),
   );
@@ -371,6 +373,7 @@ test("a student cannot set approved while submitting a delivery application", as
       nationalId: "ID-12345",
       department: "Computer Science",
       phoneNumber: "0911000000",
+      deliveryGender: "MALE",
       deliveryStatus: "approved",
     }),
   );
@@ -384,6 +387,7 @@ test("a rejected student may submit a delivery application again", async () => {
       nationalId: "ID-54321",
       department: "Engineering",
       phoneNumber: "0911000001",
+      deliveryGender: "MALE",
       deliveryStatus: "pending",
     }),
   );
@@ -397,6 +401,7 @@ test("an approved deliverer cannot submit another pending application", async ()
       nationalId: "ID-12345",
       department: "Computer Science",
       phoneNumber: "0911000000",
+      deliveryGender: "MALE",
       deliveryStatus: "pending",
     }),
   );
