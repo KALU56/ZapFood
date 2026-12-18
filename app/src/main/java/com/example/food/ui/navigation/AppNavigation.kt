@@ -21,8 +21,6 @@ import com.example.food.ui.screens.auth.PhoneLoginScreen
 import com.example.food.ui.screens.auth.OTPVerificationScreen
 import com.example.food.ui.screens.auth.AuthViewModel
 import com.example.food.ui.screens.profile.ProfileScreen
-import com.example.food.ui.screens.profile.ProfileEditScreen
-import com.example.food.ui.screens.search.SearchScreen
 import com.example.food.ui.screens.notifications.NotificationScreen
 import com.example.food.ui.screens.address.AddressScreen
 import com.example.food.ui.screens.address.AddressFormScreen

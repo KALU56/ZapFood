@@ -1,8 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
     id("com.google.gms.google-services")
 }
 
@@ -44,10 +42,6 @@ android {
     buildFeatures {
         compose = true
     }
-
-    room {
-        schemaDirectory("$projectDir/schemas")
-    }
 }
 
 // 🛠️ FIXED: Moved entirely out of the 'android' block to fix the "Suspicious receiver type" error
@@ -68,9 +62,6 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
     implementation(libs.coil.compose)
     implementation(libs.androidx.datastore.preferences)
 
