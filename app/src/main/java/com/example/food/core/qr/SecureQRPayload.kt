@@ -1,7 +1,6 @@
 package com.example.food.core.qr
 
 import com.google.gson.Gson
-import java.util.UUID
 
 data class SecureQRPayload(
     val orderId: String,
@@ -11,12 +10,14 @@ data class SecureQRPayload(
     val timestamp: Long = System.currentTimeMillis(),
     val expiresAt: Long = System.currentTimeMillis() + (5 * 60 * 1000) // 5 minutes validity
 ) {
-    fun toJson(): String = Gson().toJson(this)
+    fun toJson(): String = gson.toJson(this)
 
     companion object {
+        private val gson = Gson()
+
         fun fromJson(json: String): SecureQRPayload? {
             return try {
-                Gson().fromJson(json, SecureQRPayload::class.java)
+                gson.fromJson(json, SecureQRPayload::class.java)
             } catch (e: Exception) {
                 null
             }

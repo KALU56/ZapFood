@@ -238,7 +238,7 @@ fun VendorProfessionalOrderCard(order: Order, onUpdateStatus: (OrderStatus) -> U
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Divider(color = Color(0xFF2A2A2A))
+            HorizontalDivider(color = Color(0xFF2A2A2A))
             Spacer(modifier = Modifier.height(16.dp))
 
             // Payment Method Info

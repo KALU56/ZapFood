@@ -35,7 +35,6 @@ import com.example.food.R
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.food.data.model.MealPlan
 import com.example.food.data.model.Meal
-import com.example.food.ui.components.MPCodeDialog
 import com.example.food.core.util.Resource
 import com.example.food.domain.usecase.EthiopianBehaviorIntelligence
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -603,51 +602,6 @@ fun SectionHeader(title: String, onActionClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onActionClick() }
         )
-    }
-}
-
-@Composable
-fun HotelCheckInCard(
-    booking: com.example.food.data.model.Order,
-    onCheckInClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .clickable { onCheckInClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF16B24))
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = Color.White.copy(alpha = 0.2f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = Icons.Default.QrCodeScanner, contentDescription = null, tint = Color.White)
-                }
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "I'm at ${booking.businessName}", 
-                    fontSize = 16.sp, 
-                    fontWeight = FontWeight.Bold, 
-                    color = Color.White
-                )
-                Text(
-                    text = "Scan Table QR to start your meal session", 
-                    fontSize = 12.sp, 
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-            }
-            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = Color.White)
-        }
     }
 }
 

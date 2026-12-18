@@ -726,7 +726,7 @@ fun SmartMealRecommendationCard(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Divider(color = Color(0xFF2E2E2E))
+                HorizontalDivider(color = Color(0xFF2E2E2E))
 
                 Spacer(modifier = Modifier.height(12.dp))
 

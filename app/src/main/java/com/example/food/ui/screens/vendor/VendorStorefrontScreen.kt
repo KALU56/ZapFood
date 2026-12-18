@@ -228,7 +228,7 @@ fun VendorStorefrontScreen(
                                         modifier = Modifier.size(12.dp).padding(end = 4.dp)
                                     )
                                     LinearProgressIndicator(
-                                        progress = fraction,
+                                        progress = { fraction },
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(6.dp)

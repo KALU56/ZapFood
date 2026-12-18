@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.BorderStroke
 import com.example.food.data.model.*
@@ -123,7 +123,7 @@ fun MealPlanDetailsScreen(
                             .align(Alignment.TopStart)
                             .background(Color.Black.copy(alpha = 0.3f), CircleShape)
                     ) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 }
 
@@ -202,7 +202,7 @@ fun MealPlanDetailsScreen(
                             val meal = allAvailableMeals.find { it.id == mealId }
                             if (meal != null) {
                                 MealDetailItem(meal)
-                                Divider(color = Color(0xFF1A1A1A), thickness = 1.dp, modifier = Modifier.padding(vertical = 16.dp))
+                                HorizontalDivider(color = Color(0xFF1A1A1A), thickness = 1.dp, modifier = Modifier.padding(vertical = 16.dp))
                             }
                         }
                     }

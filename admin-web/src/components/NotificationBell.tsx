@@ -6,7 +6,7 @@ import { Bell, AlertTriangle, CheckCheck } from "lucide-react";
 import {
   markNotificationRead,
   observeAdminNotifications,
-  observeDashboardData,
+  observeSystemWarnings,
   type AdminNotificationItem,
 } from "@/services/adminService";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,18 +27,10 @@ export function NotificationBell() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const unsubDash = observeDashboardData(
-      (data) => {
-        setWarnings({
-          total: data.systemWarnings,
-          pendingVendors: data.pendingVendors,
-          suspendedVendors: data.suspendedVendors,
-          failedOrders: data.failedOrders,
-        });
-      },
-      () => {}
-    );
-    return () => unsubDash();
+    const unsubWarnings = observeSystemWarnings((data) => {
+      setWarnings(data);
+    });
+    return () => unsubWarnings();
   }, []);
 
   useEffect(() => {
