@@ -113,7 +113,19 @@ class OrderRepository {
                                 paymentBank = order.paymentBank,
                                 paymentRef = order.paymentRef,
                                 paymentExtra = order.paymentExtra,
-                                total = order.total
+                                total = order.total,
+                                customerId = order.customerId,
+                                vendorId = order.vendorId,
+                                businessName = order.businessName,
+                                foodTotal = order.foodTotal,
+                                deliveryFee = order.deliveryFee,
+                                delivererId = order.delivererId,
+                                delivererName = order.delivererName,
+                                delivererPhone = order.delivererPhone,
+                                pickedUpAt = order.pickedUpAt,
+                                arrivedAt = order.arrivedAt,
+                                deliveredAt = order.deliveredAt,
+                                problemReported = order.problemReported
                             )
                         )
                     )
@@ -121,6 +133,37 @@ class OrderRepository {
             }
         }
         awaitClose { listener.remove() }
+    }
+
+    suspend fun getCustomerDeliveryContact(orderId: String): Resource<DeliveryContact?> = try {
+        val snapshot = ordersCollection.document(orderId)
+            .collection("private").document("contact").get().await()
+        Resource.Success(snapshot.toObject(DeliveryContact::class.java))
+    } catch (e: Exception) {
+        val denied =
+            (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code ==
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+        Resource.Error(
+            if (denied) "Delivery contact is available only to the customer for this order."
+            else e.localizedMessage ?: "Could not load delivery contact."
+        )
+    }
+
+    suspend fun reportDeliveryProblem(orderId: String, reason: String?): Resource<Unit> = try {
+        val trimmedReason = reason?.trim().orEmpty()
+        require(trimmedReason.length <= 100) { "Problem details must be 100 characters or fewer." }
+        val updates = mutableMapOf<String, Any>("problemReported" to true)
+        if (trimmedReason.isNotEmpty()) updates["problemReason"] = trimmedReason
+        ordersCollection.document(orderId).update(updates).await()
+        Resource.Success(Unit)
+    } catch (e: Exception) {
+        val denied =
+            (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code ==
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+        Resource.Error(
+            if (denied) "A problem can be reported once, after the deliverer arrives."
+            else e.localizedMessage ?: "Could not report this problem."
+        )
     }
 
     fun getOrdersForUser(userId: String): Flow<Resource<List<Order>>> = observeOrders("customerId", userId)
