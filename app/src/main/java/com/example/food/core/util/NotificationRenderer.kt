@@ -10,9 +10,13 @@ import androidx.core.app.NotificationCompat
 import com.example.food.MainActivity
 import com.example.food.R
 
+import com.example.food.core.util.permissions.PermissionManager
 import com.example.food.data.datastore.SettingsRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * NotificationRenderer — Handles the professional rendering of local notifications.
@@ -47,16 +51,25 @@ class NotificationRenderer(private val context: Context) {
         type: String,
         payload: Map<String, String> = emptyMap()
     ) {
-        // 1. Check if user has enabled this category
+        if (!PermissionManager.hasNotificationPermission(context)) {
+            Log.w("NotificationRenderer", "Notification skipped: POST_NOTIFICATIONS permission not granted")
+            return
+        }
+
+        // 1. Check if user has enabled this category (bounded IO read)
         val isEnabled = runBlocking {
-            when (type) {
-                "ORDER" -> settingsRepository.notificationsOrder.first()
-                "SUPPORT" -> settingsRepository.notificationsSupport.first()
-                "PROMO" -> settingsRepository.notificationsPromo.first()
-                "VENDOR" -> settingsRepository.notificationsVendor.first()
-                "CHEF" -> settingsRepository.notificationsChef.first()
-                else -> settingsRepository.notificationsSystem.first()
-            }
+            withTimeoutOrNull(1_000L) {
+                withContext(Dispatchers.IO) {
+                    when (type) {
+                        "ORDER" -> settingsRepository.notificationsOrder.first()
+                        "SUPPORT" -> settingsRepository.notificationsSupport.first()
+                        "PROMO" -> settingsRepository.notificationsPromo.first()
+                        "VENDOR" -> settingsRepository.notificationsVendor.first()
+                        "CHEF" -> settingsRepository.notificationsChef.first()
+                        else -> settingsRepository.notificationsSystem.first()
+                    }
+                }
+            } ?: true
         }
 
         if (!isEnabled) {
@@ -83,7 +96,7 @@ class NotificationRenderer(private val context: Context) {
         }
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("notification_type", type)
             payload.forEach { (key, value) -> putExtra(key, value) }
         }
