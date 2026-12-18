@@ -14,6 +14,7 @@ import {
   getDoc,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -729,9 +730,10 @@ test("the order customer and vendor can read private delivery contact", async ()
   );
 });
 
-test("a claimed deliverer may only follow READY to PICKED_UP to DELIVERED", async () => {
-  const db = environment.authenticatedContext("studentA").firestore();
-  const orderRef = doc(db, "orders/deliveryOrder");
+test("vendor hands over and deliverer follows PICKED_UP to DELIVERED", async () => {
+  const studentA = environment.authenticatedContext("studentA").firestore();
+  const vendorA = environment.authenticatedContext("vendorA").firestore();
+  const orderRef = doc(studentA, "orders/deliveryOrder");
   await assertSucceeds(
     updateDoc(orderRef, {
       delivererId: "studentA",
@@ -740,8 +742,28 @@ test("a claimed deliverer may only follow READY to PICKED_UP to DELIVERED", asyn
     }),
   );
   await assertFails(updateDoc(orderRef, { status: "DELIVERED" }));
-  await assertSucceeds(updateDoc(orderRef, { status: "PICKED_UP" }));
-  await assertSucceeds(updateDoc(orderRef, { status: "DELIVERED" }));
+  await assertFails(updateDoc(orderRef, { status: "PICKED_UP" }));
+
+  const vendorRef = doc(vendorA, "orders/deliveryOrder");
+  await assertSucceeds(
+    updateDoc(vendorRef, {
+      status: "PICKED_UP",
+      pickedUpAt: serverTimestamp(),
+    }),
+  );
+
+  await assertSucceeds(
+    updateDoc(orderRef, {
+      arrivedAt: serverTimestamp(),
+    }),
+  );
+
+  await assertSucceeds(
+    updateDoc(orderRef, {
+      status: "DELIVERED",
+      deliveredAt: serverTimestamp(),
+    }),
+  );
   await assertFails(updateDoc(orderRef, { status: "COMPLETED" }));
 });
 
