@@ -4,6 +4,8 @@ The admin website is a Next.js console for managing ZapFood vendors, orders, and
 
 Note: Firestore rules still let the admin account read orders (needed to compute vendor monthly totals without a backend), but the website shows totals only (no individual order lists, customer details, or payment references).
 
+The Deliverers page also reads delivered orders for the selected month using a `deliveredAt` range and computes delivery counts, timestamp-based stars, late deliveries, missing-time counts, and problem reports in the browser. It displays no customer details or payment references. The `orders` composite index on `status` and `deliveredAt` supports that query.
+
 ## Create the first admin
 
 1. Create or choose the admin's Firebase Authentication account and copy its UID.

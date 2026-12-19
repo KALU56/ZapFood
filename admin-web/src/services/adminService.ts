@@ -4,12 +4,14 @@ import {
   getDocs,
   onSnapshot,
   query,
+  Timestamp,
   updateDoc,
   where,
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/config/firebase";
 import type {
   AdminDashboardCounts,
+  DelivererPerformanceOrder,
   Order,
   OrderStatus,
   OrderType,
@@ -131,7 +133,18 @@ function mapOrder(id: string, value: Record<string, unknown>): Order {
     paymentType: raw.paymentType === "TRANSFER" ? "TRANSFER" : "CASH",
     status: raw.status,
     createdAt: typeof raw.createdAt === "number" ? raw.createdAt : 0,
+    deliveredAt: timestampMillis(value.deliveredAt),
+    pickedUpAt: timestampMillis(value.pickedUpAt),
+    arrivedAt: timestampMillis(value.arrivedAt),
+    problemReported: value.problemReported === true,
   };
+}
+
+function timestampMillis(value: unknown): number | null {
+  if (typeof value === "number") return value;
+  if (value instanceof Date) return value.getTime();
+  if (value instanceof Timestamp) return value.toMillis();
+  return null;
 }
 
 function isOrderType(value: unknown): value is OrderType {
@@ -294,9 +307,60 @@ export function observeDeliverers(
   );
 }
 
+export function observeMonthlyDeliveredOrders(
+  month: string,
+  onData: (orders: DelivererPerformanceOrder[]) => void,
+  onError: (message: string) => void,
+): () => void {
+  const parsed = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!parsed) {
+    onError("Choose a valid month to load delivery totals.");
+    return () => undefined;
+  }
+  const year = Number(parsed[1]);
+  const monthIndex = Number(parsed[2]) - 1;
+  if (monthIndex < 0 || monthIndex > 11) {
+    onError("Choose a valid month to load delivery totals.");
+    return () => undefined;
+  }
+  const start = Timestamp.fromDate(new Date(year, monthIndex, 1));
+  const end = Timestamp.fromDate(new Date(year, monthIndex + 1, 1));
+
+  return onSnapshot(
+    query(
+      collection(getFirebaseDb(), "orders"),
+      where("status", "==", "DELIVERED"),
+      where("deliveredAt", ">=", start),
+      where("deliveredAt", "<", end),
+    ),
+    (snapshot) => {
+      onData(
+        snapshot.docs.map((orderDoc) => {
+          const value = orderDoc.data();
+          return {
+            delivererId:
+              typeof value.delivererId === "string" ? value.delivererId : "",
+            pickedUpAt: timestampMillis(value.pickedUpAt),
+            arrivedAt: timestampMillis(value.arrivedAt),
+            deliveredAt: timestampMillis(value.deliveredAt),
+            problemReported: value.problemReported === true,
+          };
+        }),
+      );
+    },
+    () => onError("Could not load delivery totals for this month. Try again."),
+  );
+}
+
 export async function updateDelivererStatus(
   userId: string,
-  deliveryStatus: "approved" | "rejected",
+  deliveryStatus: "approved" | "rejected" | "suspended",
 ): Promise<void> {
-  await updateDoc(doc(getFirebaseDb(), "users", userId), { deliveryStatus });
+  const update =
+    deliveryStatus === "approved"
+      ? { deliveryStatus, isActive: true }
+      : deliveryStatus === "suspended"
+        ? { deliveryStatus: "rejected", isActive: false }
+        : { deliveryStatus };
+  await updateDoc(doc(getFirebaseDb(), "users", userId), update);
 }

@@ -107,6 +107,26 @@ export interface Order {
   delivererName?: string;
   delivererPhone?: string;
   createdAt: number;
+  deliveredAt?: number | null;
+  pickedUpAt?: number | null;
+  arrivedAt?: number | null;
+  problemReported?: boolean;
+}
+
+export interface DelivererPerformanceOrder {
+  delivererId: string;
+  pickedUpAt: number | null;
+  arrivedAt: number | null;
+  deliveredAt: number | null;
+  problemReported: boolean;
+}
+
+export interface DelivererMonthlyStats {
+  deliveries: number;
+  averageStars: number | null;
+  lateCount: number;
+  noTimeRecorded: number;
+  problemReports: number;
 }
 
 export interface AdminDashboardCounts {
