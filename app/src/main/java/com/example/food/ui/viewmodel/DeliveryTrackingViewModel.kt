@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderType
+import com.example.food.data.model.toSafeOrder
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,7 @@ class DeliveryTrackingViewModel : ViewModel() {
                     _uiState.update { it.copy(isLoading = false, errorMessage = error.localizedMessage) }
                     return@addSnapshotListener
                 }
-                val order = snapshot?.toObject(Order::class.java)
+                val order = snapshot?.toSafeOrder()
                 _uiState.update { it.copy(order = order, isLoading = false) }
             }
     }

@@ -546,11 +546,13 @@ fun VendorMealItem(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.06f))
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -559,25 +561,39 @@ fun VendorMealItem(
                 imageUrl = meal.imageUrl,
                 contentDescription = meal.name,
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(60.dp)
+                    .clip(RoundedCornerShape(14.dp))
             )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = meal.name, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
-                Text(text = meal.category, fontSize = 12.sp, color = Color(0xFFF16B24))
-                Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = meal.name,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    fontSize = 15.sp
+                )
+                Text(
+                    text = meal.category,
+                    fontSize = 12.sp,
+                    color = Color(0xFFF16B24),
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = if (meal.isAvailable) "IN STOCK" else "OUT OF STOCK",
                     color = if (meal.isAvailable) Color(0xFF4CAF50) else Color.Red,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.5.sp
                 )
             }
             
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = "ETB ${"%,.0f".format(meal.price)}",
@@ -591,23 +607,27 @@ fun VendorMealItem(
                     onCheckedChange = onToggleAvailability,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color(0xFF4CAF50),
-                        checkedTrackColor = Color(0xFF4CAF50).copy(alpha = 0.5f)
+                        checkedTrackColor = Color(0xFF4CAF50).copy(alpha = 0.5f),
+                        uncheckedThumbColor = Color.Gray,
+                        uncheckedTrackColor = Color.DarkGray
                     )
                 )
                 
-                IconButton(onClick = onEdit) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit Meal",
-                        tint = Color.Blue.copy(alpha = 0.8f)
+                        tint = Color.Blue.copy(alpha = 0.8f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
-                IconButton(onClick = onDelete) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Delete Meal",
-                        tint = Color.Red.copy(alpha = 0.8f)
+                        tint = Color.Red.copy(alpha = 0.8f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

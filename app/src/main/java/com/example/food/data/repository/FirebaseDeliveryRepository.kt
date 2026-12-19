@@ -11,6 +11,7 @@ import com.example.food.data.model.OrderStatusTransition
 import com.example.food.data.model.OrderType
 import com.example.food.data.model.PaymentStatus
 import com.example.food.data.model.PaymentType
+import com.example.food.data.model.toSafeOrder
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -48,8 +49,7 @@ class FirebaseDeliveryRepository(
                         try {
                             val deliveries = snapshot?.documents
                                 ?.map { document ->
-                                    document.toObject(Order::class.java)
-                                        ?: error("Unable to read order ${document.id}")
+                                    document.toSafeOrder()
                                 }
                                 .orEmpty()
                                 .let {
@@ -87,8 +87,7 @@ class FirebaseDeliveryRepository(
                     try {
                         val deliveries = snapshot?.documents
                             ?.map { document ->
-                                document.toObject(Order::class.java)
-                                    ?: error("Unable to read order ${document.id}")
+                                document.toSafeOrder()
                             }
                             .orEmpty()
                             .sortedBy { it.createdAt }
@@ -109,8 +108,7 @@ class FirebaseDeliveryRepository(
             val user = transaction.get(userRef)
             val order = transaction.get(orderRef)
             require(order.exists()) { "Order not found." }
-            val orderModel = order.toObject(Order::class.java)
-                ?: error("Unable to read order $orderId.")
+            val orderModel = order.toSafeOrder()
             require(
                 DeliveryClaimPolicy.canClaim(
                     orderModel,
@@ -242,8 +240,7 @@ class FirebaseDeliveryRepository(
                     try {
                         val active = snapshot?.documents
                             ?.map { document ->
-                                document.toObject(Order::class.java)
-                                    ?: error("Unable to read order ${document.id}")
+                                document.toSafeOrder()
                             }
                             ?.maxByOrNull { it.createdAt }
                         trySend(Resource.Success(active))

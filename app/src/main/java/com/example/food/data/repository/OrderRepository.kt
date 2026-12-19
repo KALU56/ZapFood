@@ -6,12 +6,13 @@ import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderActor
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.OrderStatusHistory
+import com.example.food.data.model.OrderStatusTransition
 import com.example.food.data.model.OrderTimeline
 import com.example.food.data.model.OrderType
 import com.example.food.data.model.PaymentStatus
 import com.example.food.data.model.PaymentType
-import com.example.food.data.model.OrderStatusHistory
-import com.example.food.data.model.OrderStatusTransition
+import com.example.food.data.model.toSafeOrder
 import com.example.food.domain.manager.PricingEngine
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -83,7 +84,7 @@ class OrderRepository {
 
     suspend fun getOrderById(orderId: String): Order? =
         try {
-            ordersCollection.document(orderId).get().await().toObject(Order::class.java)
+            ordersCollection.document(orderId).get().await().toSafeOrder()
         } catch (_: Exception) {
             null
         }
@@ -94,7 +95,7 @@ class OrderRepository {
             if (error != null) {
                 trySend(Resource.Error(error.localizedMessage ?: "Timeline fetch failed"))
             } else {
-                val order = snapshot?.toObject(Order::class.java)
+                val order = snapshot?.toSafeOrder()
                 if (order == null) {
                     trySend(Resource.Error("Order not found"))
                 } else {
@@ -125,7 +126,7 @@ class OrderRepository {
                                 pickedUpAt = order.pickedUpAt,
                                 arrivedAt = order.arrivedAt,
                                 deliveredAt = order.deliveredAt,
-                                problemReported = order.problemReported
+                                problemReported = order.problemReported == true
                             )
                         )
                     )
@@ -181,7 +182,7 @@ class OrderRepository {
             if (error != null) {
                 trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
             } else {
-                val orders = snapshot?.documents?.mapNotNull { it.toObject(Order::class.java) }
+                val orders = snapshot?.documents?.mapNotNull { it.toSafeOrder() }
                     .orEmpty()
                     .sortedByDescending { it.createdAt }
                 trySend(Resource.Success(orders))

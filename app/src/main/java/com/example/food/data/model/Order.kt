@@ -1,6 +1,7 @@
 package com.example.food.data.model
 
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import java.util.UUID
 
 enum class OrderStatus {
@@ -88,7 +89,7 @@ data class Order(
     val pickedUpAt: Timestamp? = null,
     val arrivedAt: Timestamp? = null,
     val deliveredAt: Timestamp? = null,
-    val problemReported: Boolean = false,
+    val problemReported: Boolean? = false,
     val problemReason: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
@@ -98,3 +99,73 @@ data class DeliveryContact(
     val room: String = "",
     val note: String = ""
 )
+
+fun DocumentSnapshot.toSafeOrder(): Order {
+    val rawPickedUp = get("pickedUpAt")
+    val pickedUpAtTimestamp = when (rawPickedUp) {
+        is Timestamp -> rawPickedUp
+        is Long -> Timestamp(rawPickedUp / 1000, 0)
+        is Number -> Timestamp(rawPickedUp.toLong() / 1000, 0)
+        else -> null
+    }
+
+    val rawArrived = get("arrivedAt")
+    val arrivedAtTimestamp = when (rawArrived) {
+        is Timestamp -> rawArrived
+        is Long -> Timestamp(rawArrived / 1000, 0)
+        is Number -> Timestamp(rawArrived.toLong() / 1000, 0)
+        else -> null
+    }
+
+    val rawDelivered = get("deliveredAt")
+    val deliveredAtTimestamp = when (rawDelivered) {
+        is Timestamp -> rawDelivered
+        is Long -> Timestamp(rawDelivered / 1000, 0)
+        is Number -> Timestamp(rawDelivered.toLong() / 1000, 0)
+        else -> null
+    }
+
+    val itemsList = (get("items") as? List<*>)?.mapNotNull { itemMap ->
+        (itemMap as? Map<*, *>)?.let { map ->
+            OrderItem(
+                mealId = map["mealId"] as? String ?: "",
+                name = map["name"] as? String ?: "",
+                price = (map["price"] as? Number)?.toDouble() ?: 0.0,
+                quantity = (map["quantity"] as? Number)?.toInt() ?: 1,
+                category = map["category"] as? String ?: "GENERAL",
+                fastingFriendly = map["fastingFriendly"] as? Boolean ?: false
+            )
+        }
+    } ?: emptyList()
+
+    return Order(
+        orderId = getString("orderId") ?: id,
+        customerId = getString("customerId") ?: "",
+        customerName = getString("customerName") ?: "",
+        vendorId = getString("vendorId") ?: "",
+        businessName = getString("businessName") ?: "",
+        items = itemsList,
+        foodTotal = getDouble("foodTotal") ?: 0.0,
+        deliveryFee = getDouble("deliveryFee") ?: 0.0,
+        total = getDouble("total") ?: 0.0,
+        type = getString("type")?.let { runCatching { OrderType.valueOf(it) }.getOrNull() } ?: OrderType.TAKEAWAY,
+        dropOffKey = getString("dropOffKey") ?: "",
+        dropOffGroup = getString("dropOffGroup") ?: "",
+        tableNote = getString("tableNote") ?: "",
+        paymentType = getString("paymentType")?.let { runCatching { PaymentType.valueOf(it) }.getOrNull() } ?: PaymentType.CASH,
+        paymentBank = getString("paymentBank"),
+        paymentRef = getString("paymentRef"),
+        paymentExtra = getString("paymentExtra"),
+        paymentStatus = getString("paymentStatus")?.let { runCatching { PaymentStatus.valueOf(it) }.getOrNull() } ?: PaymentStatus.NOT_REQUIRED,
+        status = getString("status")?.let { runCatching { OrderStatus.valueOf(it) }.getOrNull() } ?: OrderStatus.PLACED,
+        delivererId = getString("delivererId") ?: "",
+        delivererName = getString("delivererName") ?: "",
+        delivererPhone = getString("delivererPhone") ?: "",
+        pickedUpAt = pickedUpAtTimestamp,
+        arrivedAt = arrivedAtTimestamp,
+        deliveredAt = deliveredAtTimestamp,
+        problemReported = getBoolean("problemReported") ?: false,
+        problemReason = getString("problemReason"),
+        createdAt = getLong("createdAt") ?: System.currentTimeMillis()
+    )
+}
