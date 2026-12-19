@@ -63,11 +63,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.food.ui.components.BottomNavBar
 import com.example.food.ui.screens.vendor.VendorDiscoveryScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.example.food.MainActivity
+import com.example.food.R
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.ContextCompat
 
 @Composable
 fun AppNavigation(
@@ -86,6 +98,7 @@ fun AppNavigation(
     
     val user by userViewModel.user.collectAsState()
     val userRole = user?.role ?: com.example.food.data.model.UserRole.CUSTOMER
+    NotificationPermissionPrompt(user?.userId)
 
     val customerBottomBarRoutes = listOf(
         Screen.Home.route,
@@ -124,27 +137,54 @@ fun AppNavigation(
     // Listen to the customer's own orders while running and show a local notification on status changes.
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val orderStatusDetector = androidx.compose.runtime.remember(user?.userId, user?.role) {
-        com.example.food.domain.manager.OrderStatusChangeDetector()
+        com.example.food.domain.manager.OrderStatusChangeDetector(
+            if (user?.role == com.example.food.data.model.UserRole.VENDOR) {
+                com.example.food.domain.manager.NotificationViewerRole.VENDOR
+            } else {
+                com.example.food.domain.manager.NotificationViewerRole.CUSTOMER
+            }
+        )
     }
     LaunchedEffect(user?.userId, user?.role) {
         val loadedUser = user
-        if (loadedUser != null && loadedUser.role == com.example.food.data.model.UserRole.CUSTOMER) {
-            orderViewModel.fetchUserOrders(loadedUser.userId)
-            orderViewModel.userOrders.collect { resource ->
-                if (resource is com.example.food.core.util.Resource.Success) {
-                    val changedOrders = orderStatusDetector.onOrdersSnapshot(resource.data.orEmpty())
-                    changedOrders.forEach { order ->
-                        com.example.food.core.util.LocalNotificationHelper.showOrderStatusNotification(
-                            context = appContext,
-                            userId = loadedUser.userId,
-                            order = order
-                        )
+        when (loadedUser?.role) {
+            com.example.food.data.model.UserRole.CUSTOMER -> {
+                orderViewModel.clearVendorOrders()
+                orderViewModel.fetchUserOrders(loadedUser.userId)
+                orderViewModel.userOrders.collect { resource ->
+                    if (resource is com.example.food.core.util.Resource.Success) {
+                        orderStatusDetector.onOrdersSnapshot(resource.data.orEmpty()).forEach {
+                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
+                                context = appContext,
+                                userId = loadedUser.userId,
+                                notification = it,
+                                route = Screen.OrderTracking.createRoute(it.orderId)
+                            )
+                        }
                     }
                 }
             }
-        } else {
+            com.example.food.data.model.UserRole.VENDOR -> {
+                orderViewModel.clearUserOrders()
+                orderViewModel.fetchVendorOrders(loadedUser.userId)
+                orderViewModel.vendorOrders.collect { resource ->
+                    if (resource is com.example.food.core.util.Resource.Success) {
+                        orderStatusDetector.onOrdersSnapshot(resource.data.orEmpty()).forEach {
+                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
+                                context = appContext,
+                                userId = loadedUser.userId,
+                                notification = it,
+                                route = Screen.VendorOrderDetail.createRoute(it.orderId)
+                            )
+                        }
+                    }
+                }
+            }
+            else -> {
             orderStatusDetector.reset()
             orderViewModel.clearUserOrders()
+            orderViewModel.clearVendorOrders()
+            }
         }
     }
 
@@ -175,6 +215,7 @@ fun AppNavigation(
                 launchSingleTop = true
             }
         }
+
     }
 
     Scaffold(
@@ -190,6 +231,7 @@ fun AppNavigation(
                                 popUpTo(Screen.VendorDashboard.route) {
                                     saveState = true
                                 }
+
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -736,5 +778,62 @@ fun AppNavigation(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun NotificationPermissionPrompt(userId: String?) {
+    val context = LocalContext.current
+    val preferences = androidx.compose.runtime.remember(context) {
+        context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
+    }
+    var showExplanation by rememberSaveable { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        preferences.edit().putBoolean("asked_after_login", true).apply()
+    }
+
+    LaunchedEffect(userId) {
+        if (
+            userId != null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED &&
+            !preferences.getBoolean("asked_after_login", false)
+        ) {
+            showExplanation = true
+        }
+    }
+
+    if (showExplanation) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                showExplanation = false
+                preferences.edit().putBoolean("asked_after_login", true).apply()
+            },
+            title = { Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_title)) },
+            text = { Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_explanation)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showExplanation = false
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                ) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_enable))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showExplanation = false
+                        preferences.edit().putBoolean("asked_after_login", true).apply()
+                    }
+                ) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_not_now))
+                }
+            }
+        )
     }
 }

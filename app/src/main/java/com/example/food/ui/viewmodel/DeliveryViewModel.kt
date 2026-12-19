@@ -44,19 +44,53 @@ class DeliveryViewModel : ViewModel() {
     private var historyDeliveriesJob: Job? = null
     private var contactJob: Job? = null
     private var isObserving = false
+    private var isWatchingOpenDeliveries = false
     private var observedActiveOrderId: String? = null
     private val loadedVendorAddresses = mutableMapOf<String, String>()
 
-    fun startObserving() {
-        if (isObserving) return
-        isObserving = true
-        observeOpenDeliveries()
-        observeMyActiveDelivery()
-        observeMyCompletedDeliveries()
+    fun startObserving(watchOpenDeliveries: Boolean) {
+        if (!isObserving) {
+            isObserving = true
+            observeMyActiveDelivery()
+            observeMyCompletedDeliveries()
+        }
+        setAvailableWatching(watchOpenDeliveries)
+    }
+
+    fun setAvailableWatching(available: Boolean) {
+        if (!isObserving || isWatchingOpenDeliveries == available) return
+        isWatchingOpenDeliveries = available
+        if (available) {
+            _uiState.update {
+                it.copy(openDeliveries = emptyList(), isLoading = true, errorMessage = null)
+            }
+            observeOpenDeliveries()
+        } else {
+            openDeliveriesJob?.cancel()
+            openDeliveriesJob = null
+            _uiState.update { it.copy(openDeliveries = emptyList(), isLoading = false) }
+        }
+    }
+
+    fun stopObserving() {
+        isObserving = false
+        isWatchingOpenDeliveries = false
+        openDeliveriesJob?.cancel()
+        activeDeliveryJob?.cancel()
+        historyDeliveriesJob?.cancel()
+        contactJob?.cancel()
+        openDeliveriesJob = null
+        activeDeliveryJob = null
+        historyDeliveriesJob = null
+        _uiState.update {
+            it.copy(openDeliveries = emptyList(), isLoading = false)
+        }
     }
 
     fun retryObserving() {
+        val shouldWatchOpenDeliveries = isWatchingOpenDeliveries
         isObserving = false
+        isWatchingOpenDeliveries = false
         openDeliveriesJob?.cancel()
         activeDeliveryJob?.cancel()
         historyDeliveriesJob?.cancel()
@@ -68,7 +102,7 @@ class DeliveryViewModel : ViewModel() {
                 isHistoryLoading = true
             )
         }
-        startObserving()
+        startObserving(shouldWatchOpenDeliveries)
     }
 
     fun reportError(message: String) {

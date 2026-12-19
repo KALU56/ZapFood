@@ -71,6 +71,13 @@ class OrderViewModel(
         }
     }
 
+    fun clearVendorOrders() {
+        observedVendorId = null
+        vendorOrdersJob?.cancel()
+        vendorOrdersJob = null
+        _vendorOrders.value = Resource.Loading()
+    }
+
     fun placeOrder(user: User, mealIds: List<String>, onResult: (Resource<Order>) -> Unit) {
         viewModelScope.launch {
             val result = orderUseCase.placeOrder(user, mealIds)

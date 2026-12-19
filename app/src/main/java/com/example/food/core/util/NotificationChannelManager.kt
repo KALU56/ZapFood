@@ -26,7 +26,7 @@ object NotificationChannelManager {
             val channels = listOf(
                 NotificationChannel(
                     CHANNEL_ORDERS_ID,
-                    "Order Updates",
+                    "Order updates",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Notifications about your order status"
@@ -61,7 +61,7 @@ object NotificationChannelManager {
                 },
                 NotificationChannel(
                     CHANNEL_DELIVERY_ID,
-                    "Delivery",
+                    "New deliveries",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Notifications for delivery events and tracking"

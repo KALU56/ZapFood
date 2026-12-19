@@ -18,6 +18,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.example.food.R
 import com.example.food.data.datastore.DeliveryPreferences
 import com.example.food.data.datastore.DeliveryPreferencesState
+import com.example.food.core.util.LocalNotificationHelper
+import com.example.food.domain.manager.DelivererNotificationPolicy
+import com.example.food.domain.manager.NewDeliverySnapshotDetector
+import com.example.food.domain.manager.OrderNotificationPolicy
+import com.example.food.domain.manager.NotificationViewerRole
 import com.example.food.ui.screens.driver.active.ActiveDeliveryScreen
 import com.example.food.ui.screens.driver.history.HistoryScreen
 import com.example.food.ui.screens.driver.requests.DeliveryBoardScreen
@@ -51,10 +56,69 @@ fun DeliveryDashboardScreen(
         deliveryViewModel.clearMessages()
     }
 
-    LaunchedEffect(user) {
-        if (user?.deliveryStatus == "approved") {
-            deliveryViewModel.startObserving()
+    val newDeliveryDetector = remember(user?.userId, preferences.isAvailable) {
+        NewDeliverySnapshotDetector()
+    }
+
+    LaunchedEffect(user?.userId, user?.deliveryStatus, preferences.isLoaded, preferences.isAvailable) {
+        if (user?.deliveryStatus == "approved" && preferences.isLoaded) {
+            deliveryViewModel.startObserving(preferences.isAvailable)
+        } else {
+            deliveryViewModel.setAvailableWatching(false)
         }
+    }
+    LaunchedEffect(
+        user?.userId,
+        user?.deliveryGender,
+        preferences.isLoaded,
+        preferences.isAvailable,
+        preferences.areaFilters,
+        state.openDeliveries,
+        state.isLoading
+    ) {
+        val deliverer = user
+        if (
+            deliverer?.deliveryStatus == "approved" &&
+            preferences.isLoaded &&
+            preferences.isAvailable &&
+            !state.isLoading
+        ) {
+            val candidates = newDeliveryDetector.onSnapshot(state.openDeliveries)
+            candidates.forEach { order ->
+                val notification = OrderNotificationPolicy.notification(
+                    previous = null,
+                    current = order,
+                    role = NotificationViewerRole.DELIVERER,
+                    isNewOrder = true
+                )
+                if (
+                    notification != null &&
+                    DelivererNotificationPolicy.shouldNotify(
+                        enabled = preferences.isAvailable,
+                        order = order,
+                        userId = deliverer.userId,
+                        deliveryGender = deliverer.deliveryGender,
+                        areaFilters = preferences.areaFilters,
+                        alreadySeen = false
+                    )
+                ) {
+                    LocalNotificationHelper.showOrderNotification(
+                        context = context.applicationContext,
+                        userId = deliverer.userId,
+                        notification = notification.copy(
+                            stateKey = "${deliverer.userId}:${notification.stateKey}"
+                        ),
+                        route = com.example.food.ui.navigation.Screen.DeliveryBoard.route,
+                        isNewDelivery = true
+                    )
+                }
+            }
+        } else if (!preferences.isAvailable || user == null) {
+            newDeliveryDetector.reset()
+        }
+    }
+    DisposableEffect(deliveryViewModel) {
+        onDispose { deliveryViewModel.stopObserving() }
     }
     LaunchedEffect(state.activeDelivery?.orderId, state.activeDelivery?.status) {
         if (state.activeDelivery != null &&
@@ -79,6 +143,7 @@ fun DeliveryDashboardScreen(
                         )
                     }
                 }
+
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -103,6 +168,7 @@ fun DeliveryDashboardScreen(
                     onClick = { selectedTab = 2 }
                 )
             }
+
         }
     ) { paddingVals ->
         Box(modifier = Modifier.padding(paddingVals)) {

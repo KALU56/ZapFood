@@ -6,123 +6,50 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.example.food.MainActivity
+import com.example.food.R
 import com.example.food.core.util.permissions.PermissionManager
-import com.example.food.data.model.Notification
-import com.example.food.data.model.NotificationType
-import com.example.food.data.model.Order
-import com.example.food.data.model.OrderStatus
-import com.example.food.data.repository.NotificationRepository
-import com.example.food.ui.navigation.Screen
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import com.example.food.domain.manager.LocalOrderNotification
+import com.example.food.domain.manager.NotificationDeduplicator
+import com.example.food.domain.manager.OrderNotificationKind
 
-/**
- * LocalNotificationHelper — Shows local system notifications for order status changes
- * and persists them to the customer's own Firestore notification list.
- */
 object LocalNotificationHelper {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private const val PREFERENCES_NAME = "local_order_notifications"
+    private const val NOTIFIED_KEYS = "notified_keys"
+    private const val MAX_PERSISTED_KEYS = 200
+    private val lock = Any()
 
-    fun showOrderStatusNotification(
+    fun showOrderNotification(
         context: Context,
         userId: String,
-        order: Order
+        notification: LocalOrderNotification,
+        route: String,
+        isNewDelivery: Boolean = false
     ) {
-        val (title, message, notificationType) = statusContent(order)
-        val notificationId = "order_${order.orderId}_${order.status.name}"
-        val trackingRoute = Screen.OrderTracking.createRoute(order.orderId)
+        if (userId.isBlank() || !PermissionManager.hasNotificationPermission(context)) return
+        if (!markIfNew(context, notification.deduplicationKey)) return
 
-        showNotification(
-            context = context,
-            userId = userId,
-            notificationId = notificationId,
-            title = title,
-            message = message,
-            type = notificationType,
-            relatedOrderId = order.orderId,
-            route = trackingRoute
-        )
-    }
-
-    fun showOrderNotification(context: Context, userId: String, title: String, message: String) {
-        showNotification(
-            context = context,
-            userId = userId,
-            notificationId = "order_${System.currentTimeMillis()}",
-            title = title,
-            message = message,
-            type = NotificationType.ORDER_STATUS_UPDATE,
-            relatedOrderId = null,
-            route = Screen.Notifications.route
-        )
-    }
-
-    private fun showNotification(
-        context: Context,
-        userId: String,
-        notificationId: String,
-        title: String,
-        message: String,
-        type: NotificationType,
-        relatedOrderId: String?,
-        route: String
-    ) {
-        scope.launch {
-            try {
-                when (val result = NotificationRepository().saveNotification(
-                    Notification(
-                        id = notificationId,
-                        userId = userId,
-                        title = title,
-                        message = message,
-                        type = type,
-                        relatedOrderId = relatedOrderId,
-                        route = route
-                    )
-                )) {
-                    is Resource.Success -> Unit
-                    is Resource.Error -> android.util.Log.w(
-                        "LocalNotificationHelper",
-                        result.message ?: "Could not save order notification."
-                    )
-                    is Resource.Loading -> Unit
-                }
-            } catch (exception: Exception) {
-                android.util.Log.w(
-                    "LocalNotificationHelper",
-                    "Could not save order notification.",
-                    exception
-                )
-            }
-        }
-
-        if (!PermissionManager.hasNotificationPermission(context)) {
-            return
-        }
-
+        val (title, message) = content(context, notification)
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
+        val notificationId = notification.deduplicationKey
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("notification_type", "ORDER")
             putExtra("notification_id", notificationId)
             putExtra("notification_route", route)
         }
-
         val pendingIntent = PendingIntent.getActivity(
             context,
             notificationId.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
-        val notificationBuilder = NotificationCompat.Builder(
-            context,
+        val channelId = if (isNewDelivery) {
+            NotificationChannelManager.CHANNEL_DELIVERY_ID
+        } else {
             NotificationChannelManager.CHANNEL_ORDERS_ID
-        )
+        }
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(message)
@@ -130,60 +57,78 @@ object LocalNotificationHelper {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
-
-        notificationManager.notify(notificationId.hashCode(), notificationBuilder)
+        notificationManager.notify(notificationId.hashCode(), builder.build())
     }
 
-    private fun statusContent(order: Order): Triple<String, String, NotificationType> {
-        val shortId = order.orderId.takeLast(6).uppercase()
-        val shopName = order.businessName.ifBlank { "the vendor" }
-        return when (order.status) {
-            OrderStatus.ACCEPTED -> Triple(
-                "Order Accepted",
-                "Order #$shortId was accepted by $shopName.",
-                NotificationType.ORDER_ACCEPTED
-            )
-            OrderStatus.PREPARING -> Triple(
-                "Preparing Your Meal",
-                "Order #$shortId is now being prepared.",
-                NotificationType.MEAL_PREPARING
-            )
-            OrderStatus.READY -> Triple(
-                "Order Ready",
-                "Order #$shortId is ready for pickup or delivery.",
-                NotificationType.ORDER_READY
-            )
-            OrderStatus.PICKED_UP -> Triple(
-                "Out for Delivery",
-                "Order #$shortId has been picked up and is on the way.",
-                NotificationType.DELIVERY_ON_THE_WAY
-            )
-            OrderStatus.DELIVERED -> Triple(
-                "Order Delivered",
-                "Order #$shortId has been delivered. Enjoy your meal!",
-                NotificationType.ORDER_DELIVERED
-            )
-            OrderStatus.COMPLETED -> Triple(
-                "Order Completed",
-                "Order #$shortId is completed. Thank you for ordering!",
-                NotificationType.ORDER_DELIVERED
-            )
-            OrderStatus.REJECTED -> Triple(
-                "Order Rejected",
-                "Order #$shortId was rejected by $shopName.",
-                NotificationType.ORDER_CANCELLED
-            )
-            OrderStatus.CANCELLED -> Triple(
-                "Order Cancelled",
-                "Order #$shortId has been cancelled.",
-                NotificationType.ORDER_CANCELLED
-            )
-            OrderStatus.PLACED -> Triple(
-                "Order Placed",
-                "Order #$shortId has been placed.",
-                NotificationType.ORDER_STATUS_UPDATE
-            )
+    private fun markIfNew(context: Context, key: String): Boolean = synchronized(lock) {
+        val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val deduplicator = NotificationDeduplicator(
+            initialKeys = preferences.getStringSet(NOTIFIED_KEYS, emptySet()).orEmpty(),
+            maximumKeys = MAX_PERSISTED_KEYS
+        )
+        if (!deduplicator.markIfNew(key)) {
+            false
+        } else {
+            preferences.edit().putStringSet(NOTIFIED_KEYS, deduplicator.snapshot()).apply()
+            true
         }
+    }
+
+    private fun content(
+        context: Context,
+        notification: LocalOrderNotification
+    ): Pair<String, String> = when (notification.kind) {
+        OrderNotificationKind.ORDER_ACCEPTED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_accepted)
+        OrderNotificationKind.ORDER_REJECTED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_rejected)
+        OrderNotificationKind.ORDER_PREPARING ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_preparing)
+        OrderNotificationKind.ORDER_READY_PAY ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_ready_pay)
+        OrderNotificationKind.ORDER_READY ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_ready)
+        OrderNotificationKind.PAYMENT_CONFIRMED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_payment_confirmed)
+        OrderNotificationKind.PAYMENT_REJECTED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_payment_rejected)
+        OrderNotificationKind.ORDER_PICKED_UP ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_picked_up)
+        OrderNotificationKind.DELIVERER_ARRIVED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(
+                    R.string.local_notification_arrived,
+                    notification.dropOffPoint
+                )
+        OrderNotificationKind.ORDER_DELIVERED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_delivered)
+        OrderNotificationKind.ORDER_CANCELLED ->
+            context.getString(R.string.local_notification_order_title) to
+                context.getString(R.string.local_notification_cancelled)
+        OrderNotificationKind.NEW_ORDER ->
+            context.getString(R.string.local_notification_vendor_title) to
+                context.getString(R.string.local_notification_new_order)
+        OrderNotificationKind.PAYMENT_REFERENCE_SUBMITTED ->
+            context.getString(R.string.local_notification_vendor_title) to
+                context.getString(R.string.local_notification_payment_reference)
+        OrderNotificationKind.DELIVERER_CLAIMED ->
+            context.getString(R.string.local_notification_vendor_title) to
+                context.getString(R.string.local_notification_deliverer_claimed)
+        OrderNotificationKind.NEW_DELIVERY ->
+            context.getString(R.string.local_notification_delivery_title) to
+                context.getString(
+                    R.string.local_notification_new_delivery,
+                    notification.vendorName,
+                    notification.dropOffPoint
+                )
     }
 }

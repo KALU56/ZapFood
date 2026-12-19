@@ -1,43 +1,43 @@
 package com.example.food.domain.manager
 
 import com.example.food.data.model.Order
-import com.example.food.data.model.OrderStatus
 
 /**
- * Tracks a customer's orders across Firestore snapshots and returns only orders
- * whose status changed after initial load, deduplicating repeated emissions.
+ * Tracks order snapshots and emits role-specific local notifications only after
+ * the initial snapshot has established a baseline.
  */
-class OrderStatusChangeDetector {
+class OrderStatusChangeDetector(
+    private val role: NotificationViewerRole = NotificationViewerRole.CUSTOMER
+) {
     private var initialized = false
-    private val lastKnownStatuses = mutableMapOf<String, OrderStatus>()
-    private val notifiedTransitions = mutableSetOf<String>()
+    private val lastKnownOrders = mutableMapOf<String, Order>()
 
-    fun onOrdersSnapshot(orders: List<Order>): List<Order> {
+    fun onOrdersSnapshot(orders: List<Order>): List<LocalOrderNotification> {
         if (!initialized) {
             initialized = true
             orders.forEach { order ->
-                lastKnownStatuses[order.orderId] = order.status
+                lastKnownOrders[order.orderId] = order
             }
             return emptyList()
         }
 
-        val changed = mutableListOf<Order>()
-        orders.forEach { order ->
-            val previousStatus = lastKnownStatuses[order.orderId]
-            lastKnownStatuses[order.orderId] = order.status
-            if (previousStatus != null && previousStatus != order.status) {
-                val key = "${order.orderId}:${order.status.name}"
-                if (notifiedTransitions.add(key)) {
-                    changed += order
-                }
-            }
+        val notifications = orders.mapNotNull { order ->
+            val previous = lastKnownOrders[order.orderId]
+            lastKnownOrders[order.orderId] = order
+            OrderNotificationPolicy.notification(
+                previous = previous,
+                current = order,
+                role = role,
+                isNewOrder = previous == null
+            )
         }
-        return changed
+        val currentIds = orders.mapTo(mutableSetOf()) { it.orderId }
+        lastKnownOrders.keys.retainAll(currentIds)
+        return notifications
     }
 
     fun reset() {
         initialized = false
-        lastKnownStatuses.clear()
-        notifiedTransitions.clear()
+        lastKnownOrders.clear()
     }
 }

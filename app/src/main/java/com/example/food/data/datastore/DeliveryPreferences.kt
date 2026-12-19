@@ -13,7 +13,8 @@ private val Context.deliveryPreferencesDataStore by preferencesDataStore(name = 
 
 data class DeliveryPreferencesState(
     val isAvailable: Boolean = true,
-    val areaFilters: Set<String> = setOf(DeliveryAreaFilterPolicy.ALL)
+    val areaFilters: Set<String> = setOf(DeliveryAreaFilterPolicy.ALL),
+    val isLoaded: Boolean = false
 )
 
 class DeliveryPreferences(private val context: Context) {
@@ -25,7 +26,8 @@ class DeliveryPreferences(private val context: Context) {
             DeliveryPreferencesState(
                 isAvailable = preferences[isAvailableKey] ?: true,
                 areaFilters = preferences[areaFiltersKey]
-                    ?: setOf(DeliveryAreaFilterPolicy.ALL)
+                    ?: setOf(DeliveryAreaFilterPolicy.ALL),
+                isLoaded = true
             )
         }
 

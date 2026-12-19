@@ -211,4 +211,27 @@
     <string name="payment_status_pending_check">Pending check</string>
     <string name="payment_status_paid">Paid</string>
     <string name="payment_status_failed">Failed</string>
+    <string name="delivery_local_alert_disclaimer">Keep the app open to receive new delivery alerts.</string>
+    <string name="notifications_permission_title">Turn on order notifications?</string>
+    <string name="notifications_permission_explanation">Get updates when your order changes, and delivery alerts while you are available.</string>
+    <string name="notifications_permission_enable">Enable notifications</string>
+    <string name="notifications_permission_not_now">Not now</string>
+    <string name="local_notification_order_title">Order update</string>
+    <string name="local_notification_accepted">Your order was accepted.</string>
+    <string name="local_notification_rejected">Your order was rejected.</string>
+    <string name="local_notification_preparing">Your food is being prepared.</string>
+    <string name="local_notification_ready_pay">Your food is ready, pay now</string>
+    <string name="local_notification_ready">Your food is ready</string>
+    <string name="local_notification_payment_confirmed">Payment confirmed.</string>
+    <string name="local_notification_payment_rejected">Payment rejected. Resubmit needed.</string>
+    <string name="local_notification_picked_up">Your order has been picked up.</string>
+    <string name="local_notification_arrived">Your deliverer has arrived at %1$s</string>
+    <string name="local_notification_delivered">Your order was delivered.</string>
+    <string name="local_notification_cancelled">Your order was cancelled.</string>
+    <string name="local_notification_vendor_title">Order update</string>
+    <string name="local_notification_new_order">A new order was placed.</string>
+    <string name="local_notification_payment_reference">A transfer reference was submitted. Payment is waiting for check.</string>
+    <string name="local_notification_deliverer_claimed">A deliverer claimed an order.</string>
+    <string name="local_notification_delivery_title">New delivery</string>
+    <string name="local_notification_new_delivery">New delivery: %1$s to %2$s, 20 birr</string>
 </resources>

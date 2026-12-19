@@ -15,15 +15,10 @@ import com.example.food.data.remote.FCMTokenManager
 import com.example.food.ui.navigation.AppNavigation
 import com.example.food.ui.navigation.Screen
 import com.example.food.ui.theme.FoodTheme
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.core.content.ContextCompat
 import com.example.food.data.datastore.AppTheme
 import com.example.food.data.datastore.SettingsRepository
 import com.example.food.ui.theme.ThemeManager
@@ -56,9 +51,6 @@ class MainActivity : ComponentActivity() {
 
         // Sync FCM Token
         FCMTokenManager().syncToken()
-
-        // Ask for notification permissions (required for Android 13+)
-        askNotificationPermission()
 
         // Check if launched via notification or deep link
         handleIntent(intent)
@@ -104,23 +96,4 @@ class MainActivity : ComponentActivity() {
 
     }
 
-    private fun askNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-    }
-
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            Log.d(TAG, "Notification permission granted")
-        } else {
-            Log.w(TAG, "Notification permission denied")
-        }
-    }
 }
