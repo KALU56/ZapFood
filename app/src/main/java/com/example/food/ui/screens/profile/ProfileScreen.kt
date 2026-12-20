@@ -35,6 +35,7 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onNavigateToOrders: () -> Unit,
+    onNavigateToSpending: () -> Unit,
     onNavigateToAddresses: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToVendorDashboard: () -> Unit,
@@ -111,6 +112,7 @@ fun ProfileScreen(
             ProfileMenuItem(icon = Icons.Default.Edit, title = "Edit Profile", onClick = onNavigateToEdit)
 
             ProfileMenuItem(icon = Icons.Default.Receipt, title = "My Orders", onClick = onNavigateToOrders)
+            ProfileMenuItem(icon = Icons.Default.BarChart, title = "My spending", onClick = onNavigateToSpending)
             ProfileMenuItem(icon = Icons.Default.LocationOn, title = "Delivery Addresses", onClick = onNavigateToAddresses)
 
             if (user?.role == UserRole.VENDOR) {

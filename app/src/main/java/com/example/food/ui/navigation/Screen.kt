@@ -35,6 +35,7 @@ sealed class Screen(val route: String) {
         fun createRoute(addressId: String) = "address_edit_screen/$addressId"
     }
     object OrderHistory : Screen("order_history_screen")
+    object MonthlySpending : Screen("monthly_spending_screen")
     object OrderTracking : Screen("order_tracking_screen/{orderId}") {
         fun createRoute(orderId: String) = "order_tracking_screen/$orderId"
     }
