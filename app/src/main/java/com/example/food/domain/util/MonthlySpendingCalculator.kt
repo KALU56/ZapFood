@@ -30,96 +30,52 @@ data class MonthlyStatement(
 }
 
 object MonthlySpendingCalculator {
-
     private val countedStatuses = setOf(OrderStatus.COMPLETED, OrderStatus.DELIVERED)
 
-    fun calculate(
-        orders: List<Order>,
-        year: Int,
-        month: Int,
-        timeZone: TimeZone = TimeZone.getDefault()
-    ): MonthlyStatement {
+    fun calculate(orders: List<Order>, year: Int, month: Int, timeZone: TimeZone = TimeZone.getDefault()): MonthlyStatement {
         val cal = Calendar.getInstance(timeZone)
-        val filtered = orders.filter { order ->
-            if (order.status !in countedStatuses) return@filter false
-            cal.timeInMillis = order.createdAt
-            cal.get(Calendar.YEAR) == year && (cal.get(Calendar.MONTH) + 1) == month
+        val filtered = orders.filter {
+            it.status in countedStatuses && run {
+                cal.timeInMillis = it.createdAt
+                cal.get(Calendar.YEAR) == year && (cal.get(Calendar.MONTH) + 1) == month
+            }
         }.sortedByDescending { it.createdAt }
 
-        val breakdown = filtered
-            .groupBy { it.vendorId.ifBlank { it.businessName } }
-            .map { (key, list) ->
-                val food = list.sumOf { it.foodTotal }
-                val delivery = list.sumOf { it.deliveryFee }
-                VendorSpendingSummary(
-                    vendorId = key,
-                    vendorName = list.first().businessName.ifBlank { "Unknown Vendor" },
-                    orderCount = list.size,
-                    foodSpent = food,
-                    deliveryFees = delivery,
-                    totalSpent = food + delivery
-                )
-            }
-            .sortedByDescending { it.totalSpent }
+        val breakdown = filtered.groupBy { it.vendorId.ifBlank { it.businessName } }.map { (key, list) ->
+            val food = list.sumOf { it.foodTotal }
+            val delivery = list.sumOf { it.deliveryFee }
+            VendorSpendingSummary(key, list.first().businessName.ifBlank { "Unknown Vendor" }, list.size, food, delivery, food + delivery)
+        }.sortedByDescending { it.totalSpent }
 
         return MonthlyStatement(
-            year = year,
-            month = month,
-            totalFoodSpent = filtered.sumOf { it.foodTotal },
-            totalDeliveryFees = filtered.sumOf { it.deliveryFee },
-            orderCount = filtered.size,
-            orders = filtered,
-            vendorBreakdown = breakdown
+            year, month,
+            filtered.sumOf { it.foodTotal },
+            filtered.sumOf { it.deliveryFee },
+            filtered.size, filtered, breakdown
         )
     }
 
-    fun formatMonthLabel(
-        year: Int,
-        month: Int,
-        locale: Locale = Locale.getDefault(),
-        timeZone: TimeZone = TimeZone.getDefault()
-    ): String {
-        val cal = Calendar.getInstance(timeZone).apply {
-            clear()
-            set(year, month - 1, 1)
-        }
+    fun formatMonthLabel(year: Int, month: Int, locale: Locale = Locale.getDefault(), timeZone: TimeZone = TimeZone.getDefault()): String {
+        val cal = Calendar.getInstance(timeZone).apply { clear(); set(year, month - 1, 1) }
         return SimpleDateFormat("MMMM yyyy", locale).apply { this.timeZone = timeZone }.format(cal.time)
     }
 
-    fun formatShareText(
-        statement: MonthlyStatement,
-        locale: Locale = Locale.getDefault(),
-        timeZone: TimeZone = TimeZone.getDefault()
-    ): String {
-        val monthLabel = formatMonthLabel(statement.year, statement.month, locale, timeZone)
-        val dateFmt = SimpleDateFormat("MMM d", locale).apply { this.timeZone = timeZone }
-        val fmt = { amount: Double -> String.format(locale, "%.2f", amount) }
+    fun formatShareText(statement: MonthlyStatement, locale: Locale = Locale.getDefault(), timeZone: TimeZone = TimeZone.getDefault()): String {
+        val label = formatMonthLabel(statement.year, statement.month, locale, timeZone)
+        if (statement.orderCount == 0) return "ZapFood Monthly Statement - $label\nNo orders this month."
 
+        val dateFmt = SimpleDateFormat("MMM d", locale).apply { this.timeZone = timeZone }
+        val fmt = { v: Double -> String.format(locale, "%.2f", v) }
         return buildString {
-            appendLine("ZapFood Monthly Statement - $monthLabel")
-            if (statement.orderCount == 0) {
-                appendLine("No orders this month.")
-                return@buildString
-            }
+            appendLine("ZapFood Monthly Statement - $label")
             appendLine("Orders: ${statement.orderCount}")
             appendLine("Food Spent: ETB ${fmt(statement.totalFoodSpent)}")
             appendLine("Delivery Fees: ETB ${fmt(statement.totalDeliveryFees)}")
             appendLine("Total: ETB ${fmt(statement.grandTotal)}")
-            if (statement.vendorBreakdown.isNotEmpty()) {
-                appendLine()
-                appendLine("By vendor:")
-                statement.vendorBreakdown.forEach { v ->
-                    appendLine("- ${v.vendorName}: ${v.orderCount} order(s), ETB ${fmt(v.totalSpent)}")
-                }
-            }
-            if (statement.orders.isNotEmpty()) {
-                appendLine()
-                appendLine("Orders:")
-                statement.orders.forEach { o ->
-                    val name = o.businessName.ifBlank { "Vendor" }
-                    appendLine("- ${dateFmt.format(Date(o.createdAt))} | $name | ETB ${fmt(o.foodTotal + o.deliveryFee)}")
-                }
-            }
+            appendLine("\nBy vendor:")
+            statement.vendorBreakdown.forEach { appendLine("- ${it.vendorName}: ${it.orderCount} order(s), ETB ${fmt(it.totalSpent)}") }
+            appendLine("\nOrders:")
+            statement.orders.forEach { appendLine("- ${dateFmt.format(Date(it.createdAt))} | ${it.businessName.ifBlank { "Vendor" }} | ETB ${fmt(it.foodTotal + it.deliveryFee)}") }
         }.trimEnd()
     }
 }
