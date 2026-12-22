@@ -40,7 +40,6 @@ fun TopNavBar(
             }
         },
         actions = {
-            ModeSwitchAction()
             actions()
         },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

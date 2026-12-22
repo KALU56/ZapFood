@@ -43,6 +43,18 @@ import com.example.food.data.model.DelivererStep
 import com.example.food.data.model.DeliveryScreenPolicy
 import com.example.food.data.model.DeliveryTimerBand
 import com.example.food.data.model.Order
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.food.ui.components.EmptyState
+import com.example.food.ui.components.SectionCard
+import com.example.food.ui.components.StepTimeline
 import com.example.food.data.model.OrderStatus
 import com.example.food.ui.viewmodel.DeliveryViewModel
 import kotlinx.coroutines.delay
@@ -65,13 +77,15 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
     }
 
     if (order == null) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (state.isActiveLoading) CircularProgressIndicator()
-            else Text(stringResource(R.string.delivery_no_active), fontSize = 16.sp)
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+            if (state.isActiveLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            } else {
+                EmptyState(
+                    title = stringResource(R.string.delivery_no_active),
+                    message = stringResource(R.string.mode_new_orders_help)
+                )
+            }
             state.errorMessage?.let {
                 Text(
                     stringResource(R.string.delivery_action_failed),
@@ -87,12 +101,64 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            stringResource(R.string.delivery_tabs_my_delivery),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+        SectionCard {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        vendor?.businessName?.ifBlank { stringResource(R.string.delivery_vendor) }
+                            ?: stringResource(R.string.delivery_vendor),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            stringResource(R.string.mode_fee_chip, 20),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Text(
+                    DropOffPoints.displayNameForKey(order.dropOffKey),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        val current = DeliveryScreenPolicy.delivererStep(order)
+        val currentIndex = when (current) {
+            DelivererStep.CLAIMED -> 0
+            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> 1
+            DelivererStep.ON_THE_WAY -> 2
+            DelivererStep.ARRIVED -> 3
+            DelivererStep.DELIVERED -> 4
+        }
+        StepTimeline(
+            labels = listOf(
+                stringResource(R.string.delivery_step_claimed),
+                stringResource(R.string.delivery_step_waiting_handover),
+                stringResource(R.string.delivery_step_arrived),
+                stringResource(R.string.delivery_step_delivered)
+            ),
+            currentIndex = if (currentIndex == 4) 3 else currentIndex,
+            times = listOf(
+                null,
+                null,
+                order.arrivedAt?.toDate()?.let { android.text.format.DateFormat.getTimeFormat(context).format(it) },
+                order.deliveredAt?.toDate()?.let { android.text.format.DateFormat.getTimeFormat(context).format(it) }
+            )
         )
-        DeliveryStepIndicator(order)
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -194,15 +260,19 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
 
         when (DeliveryScreenPolicy.delivererStep(order)) {
             DelivererStep.CLAIMED,
-            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> Text(
-                stringResource(R.string.delivery_waiting_for_vendor_handover),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> Button(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = RoundedCornerShape(50)
+            ) {
+                Text(stringResource(R.string.delivery_waiting_for_vendor_handover))
+            }
             DelivererStep.ON_THE_WAY -> Button(
                 onClick = { viewModel.markArrived(order.orderId) },
                 enabled = !state.isUpdating,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
+                shape = RoundedCornerShape(50)
             ) {
                 WriteButtonContent(state.isUpdating, R.string.delivery_arrived_action)
             }
@@ -210,7 +280,7 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 onClick = { showDeliverConfirm = true },
                 enabled = !state.isUpdating,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D))
+                shape = RoundedCornerShape(50)
             ) {
                 WriteButtonContent(state.isUpdating, R.string.delivery_delivered_action)
             }

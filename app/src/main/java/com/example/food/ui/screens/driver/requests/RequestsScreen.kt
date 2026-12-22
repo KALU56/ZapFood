@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +54,14 @@ import com.example.food.ui.viewmodel.DeliveryViewModel
 import kotlinx.coroutines.delay
 import java.util.Calendar
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.food.ui.components.EmptyState
+import com.example.food.ui.components.FilterChipRow
+import com.example.food.ui.components.InfoBanner
+import com.example.food.ui.components.SectionCard
+import com.example.food.ui.components.StatTile
+import com.example.food.ui.components.StatusDot
 
 @Composable
 fun DeliveryBoardScreen(
@@ -91,11 +100,9 @@ fun DeliveryBoardScreen(
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Text(
-            stringResource(R.string.delivery_local_alert_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp)
+        InfoBanner(
+            text = stringResource(R.string.delivery_local_alert_disclaimer),
+            modifier = Modifier.padding(bottom = 12.dp)
         )
         val stats = DeliveryHistoryCalculator.calculate(state.historyDeliveries)
         val todayDeliveries = remember(state.historyDeliveries) {
@@ -108,109 +115,114 @@ fun DeliveryBoardScreen(
                     delivered.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
             }
         }
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-            )
-        ) {
+        SectionCard(modifier = Modifier.padding(bottom = 12.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text(
-                        stringResource(R.string.delivery_availability),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        stringResource(if (isAvailable) R.string.mode_available else R.string.mode_not_available),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    StatusDot(available = isAvailable)
+                    Column {
+                        Text(
+                            stringResource(R.string.delivery_availability),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            stringResource(if (isAvailable) R.string.mode_available else R.string.mode_not_available),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 Switch(
                     checked = isAvailable,
-                    onCheckedChange = onAvailableChange
+                    onCheckedChange = onAvailableChange,
+                    modifier = Modifier.heightIn(min = 48.dp)
                 )
-                if (stats.deliveries > 0 || stats.averageStars != null) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "${stringResource(R.string.mode_today_deliveries)}: $todayDeliveries",
-                            style = MaterialTheme.typography.bodySmall
+            }
+            if (stats.deliveries > 0 || stats.averageStars != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatTile(
+                        label = stringResource(R.string.mode_today_stat),
+                        value = todayDeliveries.toString(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    stats.averageStars?.let { average ->
+                        StatTile(
+                            label = stringResource(R.string.mode_this_month_stat),
+                            value = "%.1f".format(average),
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Star
                         )
-                        stats.averageStars?.let { average ->
-                            Text(
-                                "${stringResource(R.string.mode_month_average)}: %.1f".format(average),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
                     }
                 }
             }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                FilterChip(
-                    selected = DeliveryAreaFilterPolicy.ALL in areaFilters,
-                    onClick = {
-                        onAreaFiltersChange(
-                            DeliveryAreaFilterPolicy.toggle(areaFilters, DeliveryAreaFilterPolicy.ALL)
-                        )
-                    },
-                    label = { Text(stringResource(R.string.delivery_all_areas)) },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                )
-            }
-            items(DropOffGroup.entries.toList()) { group ->
-                val token = "group:${group.name}"
-                val title = when (group) {
+        Text(
+            text = stringResource(R.string.mode_your_areas),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+        )
+        val areaLabels = buildList {
+            add(stringResource(R.string.delivery_all_areas))
+            addAll(DropOffGroup.entries.map { group ->
+                when (group) {
                     DropOffGroup.MALE_DORM -> stringResource(R.string.delivery_group_male_dorm)
                     DropOffGroup.FEMALE_DORM -> stringResource(R.string.delivery_group_female_dorm)
                     DropOffGroup.GATE -> stringResource(R.string.delivery_group_gate)
                     DropOffGroup.OTHER -> stringResource(R.string.delivery_group_other)
                 }
-                FilterChip(
-                    selected = DeliveryAreaFilterPolicy.ALL in areaFilters || token in areaFilters,
-                    onClick = {
-                        onAreaFiltersChange(DeliveryAreaFilterPolicy.toggle(areaFilters, token))
-                    },
-                    label = { Text(title) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = iconFor(group),
-                            contentDescription = null,
-                            tint = colorFor(group)
-                        )
-                    }
-                )
-            }
+            })
+            addAll(DropOffPoints.list.map { it.displayName })
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(DropOffPoints.list) { point ->
-                FilterChip(
-                    selected = DeliveryAreaFilterPolicy.ALL in areaFilters ||
-                        point.key in areaFilters,
-                    onClick = {
-                        onAreaFiltersChange(
-                            DeliveryAreaFilterPolicy.toggle(areaFilters, point.key)
-                        )
-                    },
-                    label = { Text(point.displayName) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = iconFor(point.group),
-                            contentDescription = null,
-                            tint = colorFor(point.group)
-                        )
-                    }
-                )
-            }
+        val areaSelected = buildList {
+            add(DeliveryAreaFilterPolicy.ALL in areaFilters)
+            addAll(DropOffGroup.entries.map { group ->
+                DeliveryAreaFilterPolicy.ALL in areaFilters ||
+                    "group:${group.name}" in areaFilters
+            })
+            addAll(DropOffPoints.list.map { point ->
+                DeliveryAreaFilterPolicy.ALL in areaFilters || point.key in areaFilters
+            })
         }
+        val areaIcons = buildList<ImageVector?> {
+            add(Icons.Default.Home)
+            addAll(DropOffGroup.entries.map { group -> iconFor(group) })
+            addAll(DropOffPoints.list.map { point -> iconFor(point.group) })
+        }
+        FilterChipRow(
+            labels = areaLabels,
+            selected = areaSelected,
+            icons = areaIcons,
+            onSelected = { index ->
+                if (index == 0) {
+                    onAreaFiltersChange(
+                        DeliveryAreaFilterPolicy.toggle(areaFilters, DeliveryAreaFilterPolicy.ALL)
+                    )
+                } else if (index <= DropOffGroup.entries.size) {
+                    val group = DropOffGroup.entries[index - 1]
+                    onAreaFiltersChange(
+                        DeliveryAreaFilterPolicy.toggle(areaFilters, "group:${group.name}")
+                    )
+                } else {
+                    val point = DropOffPoints.list[index - DropOffGroup.entries.size - 1]
+                    onAreaFiltersChange(
+                        DeliveryAreaFilterPolicy.toggle(areaFilters, point.key)
+                    )
+                }
+            },
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
 
         if (state.isLoading) {
             Column(
@@ -236,16 +248,23 @@ fun DeliveryBoardScreen(
                 }
             }
         } else if (!isAvailable || openOrders.isEmpty()) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    if (!isAvailable) stringResource(R.string.delivery_unavailable_message)
-                    else stringResource(R.string.delivery_no_open_orders),
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (!isAvailable) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        stringResource(R.string.delivery_unavailable_message),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                EmptyState(
+                    title = stringResource(R.string.mode_no_deliveries_right_now),
+                    message = stringResource(R.string.mode_new_orders_help),
+                    modifier = Modifier.weight(1f)
                 )
             }
         } else {
@@ -292,40 +311,55 @@ fun DeliveryOrderCard(
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                request.businessName.ifBlank { stringResource(R.string.delivery_vendor) },
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    request.businessName.ifBlank { stringResource(R.string.delivery_vendor) },
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        stringResource(R.string.mode_fee_chip, 20),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
             if (vendorAddress.isNotBlank()) {
                 Text(stringResource(R.string.delivery_vendor_place, vendorAddress))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = iconFor(group),
+                    imageVector = Icons.Default.LocationOn,
                     contentDescription = null,
-                    tint = colorFor(group)
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     "$title · ${DropOffPoints.displayNameForKey(request.dropOffKey)}",
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
                     fontWeight = FontWeight.SemiBold,
-                    color = colorFor(group)
-                )
-            }
-            if (request.dropOffGroup == "FEMALE_DORM") {
-                Text(
-                    stringResource(R.string.delivery_group_female_dorm),
-                    color = Color(0xFFAD1457),
-                    fontWeight = FontWeight.Bold
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
             Text(
@@ -334,30 +368,35 @@ fun DeliveryOrderCard(
                     "%,.2f".format(request.foodTotal)
                 )
             )
-            Text(
-                stringResource(R.string.delivery_fee_you_get),
-                color = Color(0xFF2E7D32),
-                fontWeight = FontWeight.Bold
-            )
-            Text(stringResource(R.string.delivery_ordered_minutes, orderedMinutes))
-            Button(
-                onClick = onAccept,
-                enabled = !isAccepting,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    stringResource(R.string.mode_ordered_minutes_ago, orderedMinutes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = onAccept,
+                    enabled = !isAccepting,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                 ) {
-                    if (isAccepting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isAccepting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(stringResource(R.string.delivery_claim))
                     }
-                    Text(stringResource(R.string.delivery_claim))
                 }
             }
         }

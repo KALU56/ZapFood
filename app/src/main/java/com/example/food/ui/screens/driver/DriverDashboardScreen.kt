@@ -31,6 +31,11 @@ import com.example.food.ui.viewmodel.UserViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import com.example.food.ui.components.ModeSwitchAction
+import com.example.food.ui.components.AppBottomBar
+import com.example.food.ui.components.BottomNavItem
+import com.example.food.ui.components.ScreenHeader
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.example.food.ui.navigation.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,64 +137,63 @@ fun DeliveryDashboardScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.delivery_section_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                ),
-                actions = {
-                    ModeSwitchAction()
-                    IconButton(
-                        onClick = onLogout
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = stringResource(R.string.delivery_logout),
-                            tint = Color.Gray
+            if (selectedTab == 0) {
+                val initials = user?.displayName
+                    ?.trim()
+                    ?.split(" ")
+                    ?.mapNotNull { it.firstOrNull()?.toString() }
+                    ?.take(2)
+                    ?.joinToString("")
+                    ?: ""
+                ScreenHeader(
+                    title = user?.displayName ?: stringResource(R.string.delivery_profile_fallback),
+                    subtitle = stringResource(R.string.mode_delivery_banner),
+                    initials = initials,
+                    action = { ModeSwitchAction() }
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(
+                                if (selectedTab == 1) R.string.delivery_tabs_my_delivery
+                                else R.string.delivery_tabs_history
+                            ),
+                            maxLines = 1
                         )
-                    }
-                }
-
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    icon = { Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = null) },
-                    label = { Text(stringResource(R.string.delivery_tabs_available)) },
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.tertiary,
-                        selectedTextColor = MaterialTheme.colorScheme.tertiary,
-                        indicatorColor = MaterialTheme.colorScheme.tertiaryContainer
-                    )
-                )
-                NavigationBarItem(
-                    icon = { Icon(Icons.Default.DeliveryDining, contentDescription = null) },
-                    label = { Text(stringResource(R.string.delivery_tabs_my_delivery)) },
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.tertiary,
-                        selectedTextColor = MaterialTheme.colorScheme.tertiary,
-                        indicatorColor = MaterialTheme.colorScheme.tertiaryContainer
-                    )
-                )
-                NavigationBarItem(
-                    icon = { Icon(Icons.Default.History, contentDescription = null) },
-                    label = { Text(stringResource(R.string.delivery_tabs_history)) },
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.tertiary,
-                        selectedTextColor = MaterialTheme.colorScheme.tertiary,
-                        indicatorColor = MaterialTheme.colorScheme.tertiaryContainer
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
                     )
                 )
             }
-
+        },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding().padding(bottom = 72.dp)
+            )
+        },
+        bottomBar = {
+            AppBottomBar(
+                items = listOf(
+                    BottomNavItem.DeliveryAvailable,
+                    BottomNavItem.DeliveryActive,
+                    BottomNavItem.DeliveryHistory
+                ),
+                currentRoute = when (selectedTab) {
+                    1 -> "delivery_active_tab"
+                    2 -> "delivery_history_tab"
+                    else -> Screen.DeliveryBoard.route
+                },
+                onNavigate = { route ->
+                    selectedTab = when (route) {
+                        "delivery_active_tab" -> 1
+                        "delivery_history_tab" -> 2
+                        else -> 0
+                    }
+                }
+            )
         }
     ) { paddingVals ->
         Box(modifier = Modifier.padding(paddingVals)) {

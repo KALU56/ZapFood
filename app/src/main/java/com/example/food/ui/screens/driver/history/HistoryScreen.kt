@@ -23,6 +23,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.food.ui.components.EmptyState
+import com.example.food.ui.components.SectionCard
+import com.example.food.ui.components.StatTile
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.food.R
 import com.example.food.data.model.DeliveryHistoryCalculator
 import com.example.food.data.model.DeliveryHistoryEntry
@@ -39,28 +54,36 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
-        Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp)) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(stringResource(R.string.delivery_history_deliveries, stats.deliveries))
-                Text(
-                    stringResource(
-                        R.string.delivery_history_average,
-                        stats.averageStars?.let { "%.1f".format(it) }
-                            ?: stringResource(R.string.delivery_history_no_ratings)
-                    )
-                )
-                Text(stringResource(R.string.delivery_history_late, stats.lateDeliveries))
-                Text(stringResource(R.string.delivery_history_fees, stats.totalFees.toInt()))
-            }
+        val averageMinutes = stats.entries.mapNotNull { it.rating?.minutes }
+            .takeIf { it.isNotEmpty() }
+            ?.average()
+            ?.let { "%.0f".format(it) }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            StatTile(
+                label = stringResource(R.string.mode_deliveries_month),
+                value = stats.deliveries.toString(),
+                modifier = Modifier.weight(1f)
+            )
+            StatTile(
+                label = stringResource(R.string.mode_average_time),
+                value = averageMinutes ?: "—",
+                modifier = Modifier.weight(1f)
+            )
+            StatTile(
+                label = stringResource(R.string.mode_month_average),
+                value = stats.averageStars?.let { "%.1f".format(it) } ?: "—",
+                modifier = Modifier.weight(1f),
+                icon = Icons.Default.Star
+            )
+            StatTile(
+                label = stringResource(R.string.mode_late_count),
+                value = stats.lateDeliveries.toString(),
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text(
-            stringResource(R.string.delivery_late_suspension),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium
-        )
         if (state.isHistoryLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -80,9 +103,11 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
                 }
             }
         } else if (stats.entries.isEmpty()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.delivery_history_empty))
-            }
+            EmptyState(
+                title = stringResource(R.string.delivery_history_empty),
+                message = stringResource(R.string.mode_new_orders_help),
+                modifier = Modifier.weight(1f)
+            )
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
@@ -98,13 +123,25 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
 
 @Composable
 private fun DeliveryHistoryCard(entry: DeliveryHistoryEntry) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val dateMillis = entry.order.deliveredAt?.toDate()?.time ?: entry.order.createdAt
+                Text(
+                    SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(dateMillis)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(
                     stringResource(
                         R.string.delivery_history_order,
@@ -123,11 +160,31 @@ private fun DeliveryHistoryCard(entry: DeliveryHistoryEntry) {
                     Text(stringResource(R.string.delivery_history_no_time))
                 } else {
                     Text(stringResource(R.string.delivery_history_minutes, rating.minutes))
-                    Text(
-                        stringResource(R.string.delivery_history_stars, rating.stars),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row {
+                        repeat(5) { index ->
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (index < rating.stars) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    if (rating.isLate) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.mode_late_chip),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
                 }
             }
         }

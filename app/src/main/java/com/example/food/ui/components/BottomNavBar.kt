@@ -14,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.food.ui.navigation.Screen
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.filled.DeliveryDining
+import androidx.compose.material.icons.filled.History
 
 // ── Customer Navigation Only ────────────────────────────────────────────────
 // Vendor nav → VendorBottomNavBar.kt
@@ -24,6 +27,9 @@ sealed class BottomNavItem(val title: String, val icon: ImageVector, val route: 
     object Menu   : BottomNavItem("Smart Picks", Icons.Default.Explore,      Screen.Menu.route)
     object Cart   : BottomNavItem("Cart",        Icons.Default.ShoppingCart, Screen.Cart.route)
     object Profile: BottomNavItem("Profile",     Icons.Default.Person,       Screen.Profile.route)
+    object DeliveryAvailable : BottomNavItem("Available", Icons.AutoMirrored.Filled.ListAlt, Screen.DeliveryBoard.route)
+    object DeliveryActive : BottomNavItem("My delivery", Icons.Default.DeliveryDining, "delivery_active_tab")
+    object DeliveryHistory : BottomNavItem("History", Icons.Default.History, "delivery_history_tab")
 }
 
 @Composable
@@ -34,6 +40,19 @@ fun BottomNavBar(currentRoute: String?, onNavigate: (String) -> Unit) {
         BottomNavItem.Cart,
         BottomNavItem.Profile
     )
+    AppBottomBar(
+        items = items,
+        currentRoute = currentRoute,
+        onNavigate = onNavigate
+    )
+}
+
+@Composable
+fun AppBottomBar(
+    items: List<BottomNavItem>,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit
+) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
         items.forEach { item ->
             NavigationBarItem(

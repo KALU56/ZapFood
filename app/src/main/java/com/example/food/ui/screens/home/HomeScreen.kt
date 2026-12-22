@@ -35,6 +35,11 @@ import com.example.food.core.util.Resource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.example.food.ui.components.ModeSwitchAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.food.ui.components.LocalModeSwitchState
+import com.example.food.ui.components.ModeSwitchState
+import com.example.food.data.model.AppMode
 
 @Composable
 fun HomeScreen(
@@ -281,7 +286,7 @@ fun HomeHeader(
                 )
             }
         }
-        
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -317,6 +322,21 @@ fun HomeHeader(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun CustomerHomeHeaderPreview() {
+    CompositionLocalProvider(
+        LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.CUSTOMER)
+    ) {
+        HomeHeader(
+            userName = "Alex Student",
+            userPhotoUrl = null,
+            onNotificationClick = {},
+            notificationCount = 2
+        )
     }
 }
 
