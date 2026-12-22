@@ -442,6 +442,7 @@ fun AppNavigation(
                     },
                     onNavigateToEdit = { navController.navigate(Screen.ProfileEdit.route) },
                     onNavigateToOrders = { navController.navigate(Screen.OrderHistory.route) },
+                    onNavigateToSpending = { navController.navigate(Screen.MonthlySpending.route) },
                     onNavigateToAddresses = { navController.navigate(Screen.Addresses.route) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onNavigateToVendorDashboard = { navController.navigate(Screen.VendorDashboard.route) },
@@ -548,6 +549,14 @@ fun AppNavigation(
                     onNavigateToTracking = { orderId ->
                         navController.navigate(Screen.OrderTracking.createRoute(orderId))
                     }
+                )
+            }
+
+            composable(route = Screen.MonthlySpending.route) {
+                com.example.food.ui.screens.orders.MonthlySpendingScreen(
+                    userViewModel = userViewModel,
+                    orderViewModel = orderViewModel,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
             
