@@ -17,13 +17,13 @@ class MealUseCase(
         // 1. Fetch Vendor for Business Name and Status
         val vendor = vendorRelationResolver.resolveVendor(user.userId)
         val businessName = vendor?.businessName ?: user.displayName ?: "Unknown Vendor"
-        val status = vendor?.verificationStatus ?: VerificationStatus.PENDING_REVIEW
+        val status = vendor?.status ?: "pending"
 
         // 2. Check user role = VENDOR and status = APPROVED
-        if (user.role == UserRole.VENDOR && status != VerificationStatus.APPROVED && status != VerificationStatus.ACTIVE) {
+        if (user.role == UserRole.VENDOR && status != "approved") {
             return Resource.Error("Your account is not approved to create meals yet. Status: $status")
         }
-        if (user.role != UserRole.VENDOR && user.role != UserRole.ADMIN) {
+        if (user.role != UserRole.VENDOR) {
             return Resource.Error("Unauthorized: Only vendors can create meals")
         }
 

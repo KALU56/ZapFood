@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.food.data.model.Meal
 import com.example.food.data.model.Vendor
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.viewmodel.VendorStorefrontViewModel
 import java.util.Locale
 
@@ -247,7 +248,7 @@ fun VendorStorefrontScreen(
                             .weight(1f, fill = false),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(uiState.reviews) { review ->
+                        items(uiState.reviews, key = { it.orderId }) { review ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
                                 modifier = Modifier.fillMaxWidth()
@@ -259,7 +260,7 @@ fun VendorStorefrontScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = review.userName,
+                                            text = review.customerName,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
                                             style = MaterialTheme.typography.bodyMedium
@@ -495,9 +496,10 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
     ) {
         Column {
             Box(modifier = Modifier.height(140.dp)) {
-                AsyncImage(
-                    model = meal.imageUrl,
-                    contentDescription = null,
+                MealImage(
+                    imageData = meal.imageData,
+                    imageUrl = meal.imageUrl,
+                    contentDescription = meal.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )

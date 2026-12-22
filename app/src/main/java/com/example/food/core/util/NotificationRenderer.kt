@@ -24,18 +24,18 @@ class NotificationRenderer(private val context: Context) {
 
     companion object {
         private const val GROUP_ORDERS = "com.example.food.ORDERS"
-        private const val GROUP_SUPPORT = "com.example.food.SUPPORT"
         private const val GROUP_SYSTEM = "com.example.food.SYSTEM"
         private const val GROUP_PROMO = "com.example.food.PROMO"
         private const val GROUP_VENDOR = "com.example.food.VENDOR"
         private const val GROUP_CHEF = "com.example.food.CHEF"
+        private const val GROUP_DELIVERY = "com.example.food.DELIVERY"
         
         private const val SUMMARY_ID_ORDERS = 1001
-        private const val SUMMARY_ID_SUPPORT = 1002
         private const val SUMMARY_ID_SYSTEM = 1003
         private const val SUMMARY_ID_PROMO = 1004
         private const val SUMMARY_ID_VENDOR = 1005
         private const val SUMMARY_ID_CHEF = 1006
+        private const val SUMMARY_ID_DELIVERY = 1007
     }
 
     /**
@@ -51,10 +51,10 @@ class NotificationRenderer(private val context: Context) {
         val isEnabled = runBlocking {
             when (type) {
                 "ORDER" -> settingsRepository.notificationsOrder.first()
-                "SUPPORT" -> settingsRepository.notificationsSupport.first()
                 "PROMO" -> settingsRepository.notificationsPromo.first()
                 "VENDOR" -> settingsRepository.notificationsVendor.first()
                 "CHEF" -> settingsRepository.notificationsChef.first()
+                "DELIVERY" -> settingsRepository.notificationsOrder.first()
                 else -> settingsRepository.notificationsSystem.first()
             }
         }
@@ -66,19 +66,19 @@ class NotificationRenderer(private val context: Context) {
 
         val channelId = when (type) {
             "ORDER" -> NotificationChannelManager.CHANNEL_ORDERS_ID
-            "SUPPORT" -> NotificationChannelManager.CHANNEL_SUPPORT_ID
             "PROMO" -> NotificationChannelManager.CHANNEL_PROMO_ID
             "VENDOR" -> NotificationChannelManager.CHANNEL_VENDOR_ID
             "CHEF" -> NotificationChannelManager.CHANNEL_CHEF_ID
+            "DELIVERY" -> NotificationChannelManager.CHANNEL_DELIVERY_ID
             else -> NotificationChannelManager.CHANNEL_SYSTEM_ID
         }
 
         val groupKey = when (type) {
             "ORDER" -> GROUP_ORDERS
-            "SUPPORT" -> GROUP_SUPPORT
             "PROMO" -> GROUP_PROMO
             "VENDOR" -> GROUP_VENDOR
             "CHEF" -> GROUP_CHEF
+            "DELIVERY" -> GROUP_DELIVERY
             else -> GROUP_SYSTEM
         }
 
@@ -127,19 +127,19 @@ class NotificationRenderer(private val context: Context) {
     ) {
         val summaryId = when (type) {
             "ORDER" -> SUMMARY_ID_ORDERS
-            "SUPPORT" -> SUMMARY_ID_SUPPORT
             "PROMO" -> SUMMARY_ID_PROMO
             "VENDOR" -> SUMMARY_ID_VENDOR
             "CHEF" -> SUMMARY_ID_CHEF
+            "DELIVERY" -> SUMMARY_ID_DELIVERY
             else -> SUMMARY_ID_SYSTEM
         }
 
         val summaryTitle = when (type) {
             "ORDER" -> "Order Updates"
-            "SUPPORT" -> "Support Messages"
             "PROMO" -> "Promotions"
             "VENDOR" -> "Vendor Updates"
             "CHEF" -> "Chef Bookings"
+            "DELIVERY" -> "Delivery"
             else -> "System Announcements"
         }
 

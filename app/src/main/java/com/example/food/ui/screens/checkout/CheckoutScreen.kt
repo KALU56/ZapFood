@@ -1,8 +1,5 @@
 package com.example.food.ui.screens.checkout
 
-import android.content.Context
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,20 +14,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.core.util.Resource
+import com.example.food.R
 import com.example.food.data.model.*
 import com.example.food.ui.components.OrderTypeSelector
+import com.example.food.ui.components.PaymentBankSelector
 import com.example.food.ui.viewmodel.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import android.Manifest
-import androidx.core.content.ContextCompat
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
@@ -38,11 +33,7 @@ fun CheckoutScreen(
     userViewModel: UserViewModel,
     orderViewModel: OrderViewModel,
     cartViewModel: CartViewModel,
-    rewardViewModel: RewardViewModel,
-    paymentViewModel: PaymentViewModel,
     checkoutViewModel: CheckoutViewModel,
-    smartTableViewModel: SmartTableViewModel = viewModel(),
-    locationViewModel: LocationViewModel = viewModel(),
     onNavigateBack: () -> Unit,
     onOrderSuccess: (String) -> Unit
 ) {
@@ -50,116 +41,30 @@ fun CheckoutScreen(
     val user by userViewModel.user.collectAsState()
     val cartState by cartViewModel.cartState.collectAsState()
     val uiState by checkoutViewModel.uiState.collectAsState()
-    val smartTableState by smartTableViewModel.uiState.collectAsState()
     val isPlacingOrder by checkoutViewModel.isPlacingOrder.collectAsState()
-    val paymentState by paymentViewModel.paymentState.collectAsState()
-    val pointsBalance by rewardViewModel.pointsBalance.collectAsState()
-    val locationState by locationViewModel.locationState.collectAsState()
-
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val fineLocation = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
-        val coarseLocation = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
-
-        if (fineLocation || coarseLocation) {
-            locationViewModel.getCurrentLocation(context)
-        } else {
-            scope.launch {
-                snackbarHostState.showSnackbar("Location permission is required to get your current location")
-            }
-        }
+    LaunchedEffect(uiState.error) {
+        val error = uiState.error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(context.getString(R.string.customer_checkout_failed))
+        checkoutViewModel.clearError()
     }
 
-    LaunchedEffect(Unit) {
-        locationViewModel.initialize(context)
-    }
-
-    LaunchedEffect(locationState.address) {
-        if (locationState.address.isNotEmpty()) {
-            checkoutViewModel.updateDeliveryInfo(
-                uiState.deliveryInfo?.copy(
-                    address = locationState.address,
-                    city = locationState.city,
-                    latitude = locationState.latitude,
-                    longitude = locationState.longitude
-                ) ?: DeliveryDetails(
-                    address = locationState.address,
-                    city = locationState.city,
-                    latitude = locationState.latitude,
-                    longitude = locationState.longitude
-                )
-            )
-        }
-    }
-
-    LaunchedEffect(locationState.error) {
-        locationState.error?.let { error ->
-            scope.launch {
-                snackbarHostState.showSnackbar(error)
-            }
-        }
-    }
-
-    val pricingSummary = remember(cartState.subtotal, uiState.orderType, checkoutViewModel.pointsToRedeem) {
+    val pricingSummary = remember(cartState.subtotal, uiState.orderType) {
         com.example.food.domain.manager.CheckoutPricingManager().getPricingSummary(
             subtotal = cartState.subtotal,
-            orderType = uiState.orderType,
-            pointsToRedeem = checkoutViewModel.pointsToRedeem
+            orderType = uiState.orderType
         )
     }
-    val rewardDiscount = pricingSummary.discount
     val deliveryFee = pricingSummary.deliveryFee
     val packagingFee = pricingSummary.packagingFee
     val subtotal = pricingSummary.subtotal
     val total = pricingSummary.total
 
-    LaunchedEffect(user) {
-        user?.let { rewardViewModel.fetchBalance(it.userId) }
-    }
-
-    LaunchedEffect(smartTableState.session) {
-        smartTableState.session?.let { session ->
-            checkoutViewModel.initializeWithSession(session)
-        }
-    }
-
-    // Payment Verification Logic
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                if (paymentState is PaymentState.CheckoutReady && com.example.food.MainActivity.pendingPaymentReturn) {
-                    com.example.food.MainActivity.clearPaymentReturn()
-                    paymentViewModel.verifyPayment()
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(paymentState) {
-        when (paymentState) {
-            is PaymentState.CheckoutReady -> {
-                openCheckoutInBrowser(context, (paymentState as PaymentState.CheckoutReady).checkoutUrl)
-            }
-            is PaymentState.Success -> {
-                if (checkoutViewModel.pointsToRedeem > 0) {
-                    user?.let { rewardViewModel.redeemPoints(it.userId, checkoutViewModel.pointsToRedeem) }
-                }
-                cartViewModel.clearCart()
-                val orderId = (paymentState as PaymentState.Success).payment.orderId
-                paymentViewModel.resetState()
-                onOrderSuccess(orderId)
-            }
-            is PaymentState.Error -> {
-                scope.launch { snackbarHostState.showSnackbar((paymentState as PaymentState.Error).message) }
-            }
-            else -> {}
+    val cartVendorId = remember(cartState.meals) { cartState.meals.firstOrNull()?.first?.vendorId ?: "" }
+    LaunchedEffect(cartVendorId) {
+        if (cartVendorId.isNotEmpty()) {
+            checkoutViewModel.loadVendor(cartVendorId)
         }
     }
 
@@ -177,16 +82,19 @@ fun CheckoutScreen(
         },
         bottomBar = {
             CheckoutBottomBar(
-                totalAmount = total,
-                isLoading = isPlacingOrder || paymentState is PaymentState.Loading || paymentState is PaymentState.Verifying,
-                isDineIn = uiState.orderType == OrderType.DINE_IN,
+                totalAmount = if (uiState.orderType == OrderType.DELIVERY) subtotal else total,
+                enabled = cartState.meals.isNotEmpty(),
+                amountLabel = stringResource(
+                    if (uiState.orderType == OrderType.DELIVERY) {
+                        R.string.customer_checkout_food_payment_now
+                    } else {
+                        R.string.customer_checkout_total_payable
+                    }
+                ),
+                isLoading = isPlacingOrder,
                 onPlaceOrder = {
                     val currentUser = user ?: return@CheckoutBottomBar
                     checkoutViewModel.setPlacingOrder(true)
-
-                    val allMealIds = mutableListOf<String>()
-                    cartState.meals.forEach { pair -> repeat(pair.second) { allMealIds.add(pair.first.id) } }
-                    val planId = cartState.mealPlans.firstOrNull()?.first?.id
 
                     // Get vendorId from first meal
                     val vendorIdFromMeal = cartState.meals.firstOrNull()?.first?.vendorId ?: ""
@@ -194,38 +102,73 @@ fun CheckoutScreen(
                     android.util.Log.d("CHECKOUT", "Cart meals count: ${cartState.meals.size}")
 
                     // Build the base order; CheckoutViewModel enriches type-specific info internally
+                    val selectedPoint = com.example.food.core.DropOffPoints.list.find { it.key == uiState.deliveryInfo.dropOffKey }
+                    if (uiState.orderType == OrderType.DELIVERY && selectedPoint == null) {
+                        checkoutViewModel.setPlacingOrder(false)
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Select a delivery drop-off point.")
+                        }
+                        return@CheckoutBottomBar
+                    }
+                    if (
+                        uiState.orderType == OrderType.DELIVERY &&
+                        uiState.deliveryInfo.contactPhone.orEmpty().isBlank() &&
+                        currentUser.phoneNumber.isBlank()
+                    ) {
+                        checkoutViewModel.setPlacingOrder(false)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.customer_checkout_required_phone)
+                            )
+                        }
+                        return@CheckoutBottomBar
+                    }
+
                     val baseOrder = Order(
                         customerId = currentUser.userId,
                         customerName = currentUser.displayName ?: "Guest",
-                        customerPhone = uiState.deliveryInfo?.contactPhone ?: currentUser.phoneNumber ?: "",
                         vendorId = vendorIdFromMeal,
-                        businessName = "ZapFood Vendor",
+                        businessName = uiState.vendor?.businessName.orEmpty(),
                         items = cartState.meals.map { OrderItem(it.first.id, it.first.name, it.first.price, it.second) },
-                        totalAmount = total,
+                        foodTotal = subtotal,
                         deliveryFee = deliveryFee,
-                        orderType = uiState.orderType,
-                        // Unified info fields
-                        deliveryInfo = if (uiState.orderType == OrderType.DELIVERY) uiState.deliveryInfo else null,
-                        pickupInfo   = if (uiState.orderType == OrderType.TAKEAWAY) uiState.pickupInfo   else null,
-                        dineInInfo   = if (uiState.orderType == OrderType.DINE_IN)  uiState.dineInInfo   else null,
-                        paymentMethod = uiState.paymentMethod
+                        total = total,
+                        type = uiState.orderType,
+                        dropOffKey = selectedPoint?.key.orEmpty(),
+                        dropOffGroup = selectedPoint?.group?.name.orEmpty(),
+                        tableNote = uiState.dineInInfo.tableNumber,
+                        paymentType = uiState.paymentType,
+                        paymentBank = null,
+                        paymentRef = null,
+                        paymentExtra = null,
+                        paymentStatus = if (uiState.paymentType == PaymentType.TRANSFER) {
+                            PaymentStatus.AWAITING_PAYMENT
+                        } else {
+                            PaymentStatus.NOT_REQUIRED
+                        }
                     )
 
                     android.util.Log.d("CHECKOUT", "Order created with vendorId: ${baseOrder.vendorId}")
 
                     // Route through UnifiedOrderManager via CheckoutViewModel
-                    checkoutViewModel.placeOrder(baseOrder) { resource ->
+                    val deliveryContact = if (uiState.orderType == OrderType.DELIVERY) {
+                        DeliveryContact(
+                            phone = uiState.deliveryInfo.contactPhone
+                                ?.takeIf(String::isNotBlank)
+                                ?: currentUser.phoneNumber,
+                            room = uiState.deliveryInfo.room,
+                            note = uiState.deliveryInfo.note
+                        )
+                    } else {
+                        null
+                    }
+
+                    checkoutViewModel.placeOrder(baseOrder, deliveryContact) { resource ->
                         checkoutViewModel.setPlacingOrder(false)
                         if (resource is Resource.Success) {
                             val order = resource.data!!
-                            if (uiState.paymentMethod == PaymentMethod.CASH) {
-                                cartViewModel.clearCart()
-                                onOrderSuccess(order.orderId)
-                            } else {
-                                paymentViewModel.initiatePayment(order.orderId, currentUser.userId, total, uiState.paymentMethod)
-                            }
-                        } else {
-                            scope.launch { snackbarHostState.showSnackbar(resource.message ?: "Failed to place order") }
+                            cartViewModel.clearCart()
+                            onOrderSuccess(order.orderId)
                         }
                     }
                 }
@@ -237,73 +180,81 @@ fun CheckoutScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            item { 
-                val isSessionActive = smartTableState.session != null
-                OrderTypeSelector(
-                    selectedType = uiState.orderType, 
-                    onTypeSelected = checkoutViewModel::setOrderType,
-                    enabled = !isSessionActive
-                )
-                if (isSessionActive) {
-                    Text(
-                        text = "You are currently at Table ${smartTableState.session?.tableNumber}. Order will be served there.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            if (cartState.meals.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            stringResource(R.string.customer_checkout_empty_cart),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                item {
+                    OrderTypeSelector(
+                        selectedType = uiState.orderType,
+                        onTypeSelected = checkoutViewModel::setOrderType,
+                        enabled = true
                     )
                 }
-            }
 
             item {
                 AnimatedContent(targetState = uiState.orderType, transitionSpec = { fadeIn() togetherWith fadeOut() }) { type ->
                     when (type) {
-                        OrderType.DELIVERY -> DeliverySection(uiState.deliveryInfo, locationViewModel, context, locationPermissionLauncher) { checkoutViewModel.updateDeliveryInfo(it) }
-                        OrderType.TAKEAWAY -> TakeawaySection(uiState.pickupInfo)   { checkoutViewModel.updatePickupInfo(it) }
-                        OrderType.DINE_IN  -> DineInSection(uiState.dineInInfo)    { checkoutViewModel.updateDineInInfo(it) }
+                        OrderType.DELIVERY -> DeliverySection(
+                            details = uiState.deliveryInfo.copy(
+                                contactPhone = uiState.deliveryInfo.contactPhone
+                                    ?.takeIf(String::isNotBlank)
+                                    ?: user?.phoneNumber.orEmpty()
+                            ),
+                            onUpdate = checkoutViewModel::updateDeliveryInfo
+                        )
+                        OrderType.TAKEAWAY -> Text(
+                            "Pick up your order from the vendor when it is ready.",
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OrderType.ONSITE -> DineInSection(uiState.dineInInfo)    { checkoutViewModel.updateDineInInfo(it) }
                     }
                 }
             }
 
             item {
-                if (pointsBalance > 0) {
-                    RewardSection(pointsBalance, checkoutViewModel.pointsToRedeem) {
-                        checkoutViewModel.pointsToRedeem = if (checkoutViewModel.pointsToRedeem > 0) 0 else pointsBalance
-                    }
-                }
+                PaymentMethodSection(
+                    selectedPaymentType = uiState.paymentType,
+                    orderType = uiState.orderType,
+                    onPaymentTypeSelected = checkoutViewModel::setPaymentMethod
+                )
             }
 
-            item { PaymentMethodSection(uiState.paymentMethod, checkoutViewModel::setPaymentMethod) }
-
-            item { OrderSummarySection(cartState, deliveryFee, packagingFee, rewardDiscount, total) }
+            item {
+                OrderSummarySection(
+                    cartState = cartState,
+                    deliveryFee = deliveryFee,
+                    packagingFee = packagingFee,
+                    total = total,
+                    orderType = uiState.orderType
+                )
+            }
             
             item { Spacer(modifier = Modifier.height(100.dp)) }
-        }
-    }
-}
-
-@Composable
-fun RewardSection(balance: Int, redeemed: Int, onToggle: () -> Unit) {
-    Surface(
-        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-    ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFD700))
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Rewards", fontWeight = FontWeight.Bold)
-                Text("You have $balance points available", fontSize = 12.sp)
-            }
-            TextButton(onClick = onToggle) {
-                Text(if (redeemed > 0) "Remove" else "Redeem All", color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
 
 @Composable
-fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee: Double, discount: Double, total: Double) {
+fun OrderSummarySection(
+    cartState: CartState,
+    deliveryFee: Double,
+    packagingFee: Double,
+    total: Double,
+    orderType: OrderType = OrderType.TAKEAWAY
+) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Order Summary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(12.dp))
@@ -317,10 +268,22 @@ fun OrderSummarySection(cartState: CartState, deliveryFee: Double, packagingFee:
                     SummaryRow(pair.first.name, "x${pair.second}", "ETB ${pair.first.price * pair.second}")
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                SummaryRow("Subtotal", "", "ETB ${cartState.subtotal}")
-                if (deliveryFee > 0) SummaryRow("Delivery Fee", "", "ETB $deliveryFee")
+                if (orderType == OrderType.DELIVERY) {
+                    SummaryRow(
+                        stringResource(R.string.customer_checkout_food_paid_to_vendor, cartState.subtotal),
+                        "",
+                        ""
+                    )
+                    SummaryRow(
+                        stringResource(R.string.customer_checkout_delivery_paid_to_deliverer, deliveryFee),
+                        "",
+                        ""
+                    )
+                } else {
+                    SummaryRow("Subtotal", "", "ETB ${cartState.subtotal}")
+                    if (deliveryFee > 0) SummaryRow("Delivery Fee", "", "ETB $deliveryFee")
+                }
                 if (packagingFee > 0) SummaryRow("Packaging Fee", "", "ETB $packagingFee")
-                if (discount > 0) SummaryRow("Discount", "", "- ETB $discount", isNegative = true)
                 Spacer(Modifier.height(8.dp))
                 SummaryRow("Total", "", "ETB $total", isBold = true)
             }
@@ -342,135 +305,106 @@ fun SummaryRow(label: String, qty: String, price: String, isBold: Boolean = fals
 @Composable
 fun DeliverySection(
     details: DeliveryDetails,
-    locationViewModel: LocationViewModel,
-    context: Context,
-    locationPermissionLauncher: androidx.activity.compose.ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
     onUpdate: (DeliveryDetails) -> Unit
 ) {
-    val locationState by locationViewModel.locationState.collectAsState()
-
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Delivery Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.customer_checkout_delivery_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val grouped = com.example.food.core.DropOffPoints.list.groupBy { it.group }
+        grouped.forEach { (group, points) ->
+            val groupHeader = points.first().groupLabel
+            val groupColor = when (group) {
+                com.example.food.core.DropOffGroup.FEMALE_DORM -> Color(0xFFAD1457)
+                com.example.food.core.DropOffGroup.MALE_DORM -> Color(0xFF1565C0)
+                com.example.food.core.DropOffGroup.GATE -> Color(0xFF2E7D32)
+                com.example.food.core.DropOffGroup.OTHER -> MaterialTheme.colorScheme.primary
+            }
+            val groupIcon = when (group) {
+                com.example.food.core.DropOffGroup.MALE_DORM,
+                com.example.food.core.DropOffGroup.FEMALE_DORM -> Icons.Default.Home
+                com.example.food.core.DropOffGroup.GATE -> Icons.Default.LocationOn
+                com.example.food.core.DropOffGroup.OTHER -> Icons.Default.Place
+            }
+            Row(
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(groupIcon, contentDescription = null, tint = groupColor)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    groupHeader,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = groupColor
+                )
+            }
+            points.forEach { point ->
+                val selectPoint = {
+                    val isDorm = point.group in listOf(
+                        com.example.food.core.DropOffGroup.MALE_DORM,
+                        com.example.food.core.DropOffGroup.FEMALE_DORM
+                    )
+                    onUpdate(
+                        details.copy(
+                            dropOffKey = point.key,
+                            dropOffGroup = point.group.name,
+                            room = if (isDorm) details.room else ""
+                        )
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { selectPoint() }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = details.dropOffKey == point.key,
+                        onClick = { selectPoint() }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(point.displayName, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
+        if (details.dropOffGroup in listOf("MALE_DORM", "FEMALE_DORM")) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = details.room,
+                onValueChange = { if (it.length <= 10) onUpdate(details.copy(room = it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.customer_checkout_room)) },
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true
+            )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
-            value = details.address,
-            onValueChange = { onUpdate(details.copy(address = it)) },
+            value = details.note,
+            onValueChange = { if (it.length <= 60) onUpdate(details.copy(note = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery Address") },
-            shape = RoundedCornerShape(12.dp)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        OutlinedTextField(
-            value = details.instructions ?: "",
-            onValueChange = { onUpdate(details.copy(instructions = it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Delivery Instructions") },
+            label = { Text(stringResource(R.string.customer_checkout_note)) },
             shape = RoundedCornerShape(12.dp),
-            maxLines = 3
+            singleLine = true
         )
+
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
             value = details.contactPhone ?: "",
             onValueChange = { onUpdate(details.copy(contactPhone = it)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Contact Phone Number") },
+            label = { Text(stringResource(R.string.customer_checkout_phone)) },
             shape = RoundedCornerShape(12.dp),
             leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) }
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Get Current Location Button
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Current Location",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                        if (details.latitude != null && details.longitude != null) {
-                            Text(
-                                text = "Lat: ${String.format("%.6f", details.latitude)}, Lng: ${String.format("%.6f", details.longitude)}",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 12.sp
-                            )
-                        } else {
-                            Text(
-                                text = "Tap to get your current location",
-                                color = Color.Gray,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                    Button(
-                        onClick = {
-                            if (ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.ACCESS_FINE_LOCATION
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                locationViewModel.getCurrentLocation(context)
-                            } else {
-                                locationPermissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(40.dp),
-                        enabled = !locationState.isLoading
-                    ) {
-                        if (locationState.isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Get Location", fontSize = 12.sp)
-                        }
-                    }
-                }
-                if (locationState.error != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = locationState.error!!,
-                        color = Color.Red,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TakeawaySection(details: TakeawayDetails, onUpdate: (TakeawayDetails) -> Unit) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text("Pickup Branch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedTextField(
-            value = details.pickupBranch,
-            onValueChange = { onUpdate(details.copy(pickupBranch = it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Select Branch") },
-            shape = RoundedCornerShape(12.dp)
         )
     }
 }
@@ -478,78 +412,80 @@ fun TakeawaySection(details: TakeawayDetails, onUpdate: (TakeawayDetails) -> Uni
 @Composable
 fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
     Column(modifier = Modifier.padding(16.dp)) {
-        Text("Table Reservation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("On-site", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = details.guestCount.toString(),
-                onValueChange = { onUpdate(details.copy(guestCount = it.toIntOrNull() ?: 1)) },
-                modifier = Modifier.weight(1f),
-                label = { Text("Guests") },
-                shape = RoundedCornerShape(12.dp)
-            )
-            OutlinedTextField(
-                value = details.expectedArrivalTime,
-                onValueChange = { onUpdate(details.copy(expectedArrivalTime = it)) },
-                modifier = Modifier.weight(1f),
-                label = { Text("Arrival Time") },
-                placeholder = { Text("12:30 PM") },
-                shape = RoundedCornerShape(12.dp)
-            )
-        }
+        OutlinedTextField(
+            value = details.tableNumber,
+            onValueChange = { onUpdate(details.copy(tableNumber = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Table or seat") },
+            placeholder = { Text("For example, Table 4 or Library seat 2") },
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true
+        )
     }
 }
 
 @Composable
-fun PaymentMethodSection(selected: PaymentMethod, onSelect: (PaymentMethod) -> Unit) {
+fun PaymentMethodSection(
+    selectedPaymentType: PaymentType,
+    orderType: OrderType,
+    onPaymentTypeSelected: (PaymentType) -> Unit
+) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaymentChip(PaymentMethod.CARD, "Card", selected == PaymentMethod.CARD) { onSelect(PaymentMethod.CARD) }
-            PaymentChip(PaymentMethod.MOBILE_MONEY, "Mobile", selected == PaymentMethod.MOBILE_MONEY) { onSelect(PaymentMethod.MOBILE_MONEY) }
-            PaymentChip(PaymentMethod.CASH, "Cash", selected == PaymentMethod.CASH) { onSelect(PaymentMethod.CASH) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (orderType != OrderType.DELIVERY) {
+                FilterChip(
+                    selected = selectedPaymentType == PaymentType.CASH,
+                    onClick = { onPaymentTypeSelected(PaymentType.CASH) },
+                    label = { Text("Cash") }
+                )
+            }
+            FilterChip(
+                selected = selectedPaymentType == PaymentType.TRANSFER,
+                onClick = { onPaymentTypeSelected(PaymentType.TRANSFER) },
+                label = { Text("Transfer") }
+            )
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = if (orderType == OrderType.DELIVERY) {
+                stringResource(R.string.customer_checkout_delivery_transfer)
+            } else if (selectedPaymentType == PaymentType.TRANSFER)
+                "You will submit your transfer reference after your food is ready."
+            else
+                "You will pay with cash when your food is ready.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
-fun PaymentChip(method: PaymentMethod, label: String, isSelected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = isSelected,
-        onClick = onClick,
-        label = { Text(label) },
-        shape = RoundedCornerShape(12.dp)
-    )
-}
-
-@Composable
-fun CheckoutBottomBar(totalAmount: Double, isLoading: Boolean, isDineIn: Boolean = false, onPlaceOrder: () -> Unit) {
+fun CheckoutBottomBar(
+    totalAmount: Double,
+    isLoading: Boolean,
+    enabled: Boolean,
+    amountLabel: String,
+    onPlaceOrder: () -> Unit
+) {
     Surface(modifier = Modifier.fillMaxWidth(), shadowElevation = 16.dp) {
         Row(modifier = Modifier.padding(16.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("Total Payable", style = MaterialTheme.typography.labelSmall)
+                Text(amountLabel, style = MaterialTheme.typography.labelSmall)
                 Text("ETB $totalAmount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             }
             Button(
                 onClick = onPlaceOrder,
-                enabled = !isLoading,
+                enabled = !isLoading && enabled,
                 modifier = Modifier.height(56.dp).width(160.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
-                else Text(if (isDineIn) "Book Table" else "Place Order", fontWeight = FontWeight.Bold)
+                else Text("Place Order", fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-private fun openCheckoutInBrowser(context: Context, url: String) {
-    try {
-        val intent = CustomTabsIntent.Builder().build()
-        intent.launchUrl(context, Uri.parse(url))
-    } catch (e: Exception) {
-        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))
-        context.startActivity(intent)
     }
 }

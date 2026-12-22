@@ -1,38 +1,45 @@
 package com.example.food.data.model
 
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import java.util.UUID
 
 enum class OrderStatus {
-    // Payment-Gated digital flows states
-    INITIATED,
-    PAYMENT_PENDING,
-    PAYMENT_PROCESSING,
-    PAID,
-    SENT_TO_VENDOR,
-
-    // Standard flow states
-    PENDING,
+    PLACED,
     ACCEPTED,
     PREPARING,
     READY,
-    ON_THE_WAY,
+    PICKED_UP,
     DELIVERED,
-    COMPLETED,  // Terminal: used after QR pickup scan confirms takeaway handoff
+    COMPLETED,
     CANCELLED,
-
-    // Arrive & Eat States
-    BOOKED,
-    ARRIVED
+    REJECTED
 }
 
-// DeliveryStatus is declared in DeliveryStatus.kt
-
-// Enums are now managed in Payment.kt to maintain a single source of truth for the payment domain
-
 enum class OrderType {
-    DELIVERY,
     TAKEAWAY,
-    DINE_IN
+    ONSITE,
+    DELIVERY
+}
+
+enum class PaymentType {
+    CASH,
+    TRANSFER
+}
+
+enum class PaymentStatus {
+    INITIATED,
+    AWAITING_PAYMENT,
+    NOT_REQUIRED,
+    PENDING_CHECK,
+    PAID,
+    FAILED
+}
+
+enum class OrderActor {
+    CUSTOMER,
+    VENDOR,
+    DELIVERER
 }
 
 data class OrderItem(
@@ -45,70 +52,120 @@ data class OrderItem(
 )
 
 data class DeliveryDetails(
-    val address: String = "",
-    val city: String = "Addis Ababa",
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val instructions: String? = null,
-    val estimatedArrival: Long? = null,
+    val dropOffKey: String = "",
+    val dropOffGroup: String = "",
+    val room: String = "",
+    val note: String = "",
     val contactPhone: String? = null
 )
 
-data class TakeawayDetails(
-    val pickupBranch: String = "",
-    val pickupTime: Long? = null,
-    val readyNotificationSent: Boolean = false
-)
-
 data class DineInDetails(
-    val arrivalTime: Long? = null, // Legacy, will use expectedArrivalTime for new flow
-    val expectedArrivalTime: String = "", // e.g. "12:30 PM"
-    val tableNumber: String = "Pending",
-    val guestCount: Int = 1,
-    val preorderReadyTime: Long? = null,
-    val reservationConfirmed: Boolean = false,
-    val isCheckedIn: Boolean = false
+    val tableNumber: String = ""
 )
 
 data class Order(
     val orderId: String = UUID.randomUUID().toString(),
     val customerId: String = "",
     val customerName: String = "",
-    val customerPhone: String = "",
     val vendorId: String = "",
     val businessName: String = "",
-    val mealPlanId: String? = null,
     val items: List<OrderItem> = emptyList(),
-    val totalAmount: Double = 0.0,
+    val foodTotal: Double = 0.0,
     val deliveryFee: Double = 0.0,
-    val orderStatus: OrderStatus = OrderStatus.PENDING,
-    val paymentStatus: PaymentStatus = PaymentStatus.INITIATED,
-    val paymentMethod: PaymentMethod = PaymentMethod.CARD,
-    val orderType: OrderType = OrderType.DELIVERY,
-
-    // Unified Info Fields
-    val deliveryInfo: DeliveryDetails? = null,
-    val pickupInfo: TakeawayDetails? = null,
-    val dineInInfo: DineInDetails? = null,
-
-    val deliveryTrackingId: String = "",
-    val deliveryStatus: DeliveryStatus = DeliveryStatus.IDLE,
-    val statusHistory: List<OrderStatusHistory> = emptyList(),
-
-    // QR Takeaway Pickup Flow Fields
-    val pickupQRCode: String = "",
-    val pickupToken: String = "",
-    val pickupVerified: Boolean = false,
-    val pickupTimestamp: Long = 0L,
-    val qrExpiresAt: Long = 0L,
-    val tableClosed: Boolean = false,
-
-    // Dine-In Session Binding
-    val dineInSessionId: String = "",   // Links order to an active DiningSession document
-
-    // Optional driver delivery assignment map
-    val deliveryAssignment: DeliveryAssignment? = null,
-
-    val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val total: Double = 0.0,
+    val type: OrderType = OrderType.TAKEAWAY,
+    val dropOffKey: String = "",
+    val dropOffGroup: String = "",
+    val tableNote: String = "",
+    val paymentType: PaymentType = PaymentType.CASH,
+    val paymentBank: String? = null,
+    val paymentRef: String? = null,
+    val paymentExtra: String? = null,
+    val paymentStatus: PaymentStatus = PaymentStatus.NOT_REQUIRED,
+    val status: OrderStatus = OrderStatus.PLACED,
+    val delivererId: String = "",
+    val delivererName: String = "",
+    val delivererPhone: String = "",
+    val pickedUpAt: Timestamp? = null,
+    val arrivedAt: Timestamp? = null,
+    val deliveredAt: Timestamp? = null,
+    val problemReported: Boolean? = false,
+    val problemReason: String? = null,
+    val createdAt: Long = System.currentTimeMillis()
 )
+
+data class DeliveryContact(
+    val phone: String = "",
+    val room: String = "",
+    val note: String = ""
+)
+
+fun DocumentSnapshot.toSafeOrder(): Order {
+    val rawPickedUp = get("pickedUpAt")
+    val pickedUpAtTimestamp = when (rawPickedUp) {
+        is Timestamp -> rawPickedUp
+        is Long -> Timestamp(rawPickedUp / 1000, 0)
+        is Number -> Timestamp(rawPickedUp.toLong() / 1000, 0)
+        else -> null
+    }
+
+    val rawArrived = get("arrivedAt")
+    val arrivedAtTimestamp = when (rawArrived) {
+        is Timestamp -> rawArrived
+        is Long -> Timestamp(rawArrived / 1000, 0)
+        is Number -> Timestamp(rawArrived.toLong() / 1000, 0)
+        else -> null
+    }
+
+    val rawDelivered = get("deliveredAt")
+    val deliveredAtTimestamp = when (rawDelivered) {
+        is Timestamp -> rawDelivered
+        is Long -> Timestamp(rawDelivered / 1000, 0)
+        is Number -> Timestamp(rawDelivered.toLong() / 1000, 0)
+        else -> null
+    }
+
+    val itemsList = (get("items") as? List<*>)?.mapNotNull { itemMap ->
+        (itemMap as? Map<*, *>)?.let { map ->
+            OrderItem(
+                mealId = map["mealId"] as? String ?: "",
+                name = map["name"] as? String ?: "",
+                price = (map["price"] as? Number)?.toDouble() ?: 0.0,
+                quantity = (map["quantity"] as? Number)?.toInt() ?: 1,
+                category = map["category"] as? String ?: "GENERAL",
+                fastingFriendly = map["fastingFriendly"] as? Boolean ?: false
+            )
+        }
+    } ?: emptyList()
+
+    return Order(
+        orderId = getString("orderId") ?: id,
+        customerId = getString("customerId") ?: "",
+        customerName = getString("customerName") ?: "",
+        vendorId = getString("vendorId") ?: "",
+        businessName = getString("businessName") ?: "",
+        items = itemsList,
+        foodTotal = getDouble("foodTotal") ?: 0.0,
+        deliveryFee = getDouble("deliveryFee") ?: 0.0,
+        total = getDouble("total") ?: 0.0,
+        type = getString("type")?.let { runCatching { OrderType.valueOf(it) }.getOrNull() } ?: OrderType.TAKEAWAY,
+        dropOffKey = getString("dropOffKey") ?: "",
+        dropOffGroup = getString("dropOffGroup") ?: "",
+        tableNote = getString("tableNote") ?: "",
+        paymentType = getString("paymentType")?.let { runCatching { PaymentType.valueOf(it) }.getOrNull() } ?: PaymentType.CASH,
+        paymentBank = getString("paymentBank"),
+        paymentRef = getString("paymentRef"),
+        paymentExtra = getString("paymentExtra"),
+        paymentStatus = getString("paymentStatus")?.let { runCatching { PaymentStatus.valueOf(it) }.getOrNull() } ?: PaymentStatus.NOT_REQUIRED,
+        status = getString("status")?.let { runCatching { OrderStatus.valueOf(it) }.getOrNull() } ?: OrderStatus.PLACED,
+        delivererId = getString("delivererId") ?: "",
+        delivererName = getString("delivererName") ?: "",
+        delivererPhone = getString("delivererPhone") ?: "",
+        pickedUpAt = pickedUpAtTimestamp,
+        arrivedAt = arrivedAtTimestamp,
+        deliveredAt = deliveredAtTimestamp,
+        problemReported = getBoolean("problemReported") ?: false,
+        problemReason = getString("problemReason"),
+        createdAt = getLong("createdAt") ?: System.currentTimeMillis()
+    )
+}

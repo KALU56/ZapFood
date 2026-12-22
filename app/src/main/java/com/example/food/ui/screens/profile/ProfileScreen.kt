@@ -32,29 +32,24 @@ import com.example.food.data.model.UserRole
 @Composable
 fun ProfileScreen(
     userViewModel: UserViewModel,
-    rewardViewModel: com.example.food.ui.viewmodel.RewardViewModel,
     onLogout: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onNavigateToOrders: () -> Unit,
+    onNavigateToSpending: () -> Unit,
     onNavigateToAddresses: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToAdmin: () -> Unit,
     onNavigateToVendorDashboard: () -> Unit,
     onNavigateToVendorMenu: () -> Unit,
-    onNavigateToSupportTickets: () -> Unit,
-    onNavigateToAdminSupport: () -> Unit,
-    onNavigateToLinkPhone: () -> Unit,
     onNavigateToVendorRegistration: () -> Unit,
+    onNavigateToDelivery: () -> Unit,
     authViewModel: AuthViewModel = viewModel(),
     vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
-    val pointsBalance by rewardViewModel.pointsBalance.collectAsState()
     val colorScheme = MaterialTheme.colorScheme
 
     LaunchedEffect(user) {
         user?.let {
-            rewardViewModel.fetchBalance(it.userId)
             try {
                 vendorStateManager.startObserving(it.userId)
             } catch (e: Exception) {
@@ -117,13 +112,8 @@ fun ProfileScreen(
             ProfileMenuItem(icon = Icons.Default.Edit, title = "Edit Profile", onClick = onNavigateToEdit)
 
             ProfileMenuItem(icon = Icons.Default.Receipt, title = "My Orders", onClick = onNavigateToOrders)
+            ProfileMenuItem(icon = Icons.Default.BarChart, title = "My spending", onClick = onNavigateToSpending)
             ProfileMenuItem(icon = Icons.Default.LocationOn, title = "Delivery Addresses", onClick = onNavigateToAddresses)
-            ProfileMenuItem(icon = Icons.Default.Support, title = "Help & Support", onClick = onNavigateToSupportTickets)
-
-            if (user?.role == UserRole.ADMIN) {
-                ProfileMenuItem(icon = Icons.Default.Security, title = "Admin Panel", onClick = onNavigateToAdmin)
-                ProfileMenuItem(icon = Icons.Default.SupportAgent, title = "Support Dashboard", onClick = onNavigateToAdminSupport)
-            }
 
             if (user?.role == UserRole.VENDOR) {
                 ProfileMenuItem(icon = Icons.Default.Store, title = "Business Dashboard", onClick = onNavigateToVendorDashboard)
@@ -201,16 +191,22 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            ProfileMenuItem(icon = Icons.Default.Settings, title = "Settings", onClick = onNavigateToSettings)
-
-            if (user?.phoneNumber.isNullOrEmpty()) {
+            if (user?.role != UserRole.ADMIN) {
                 ProfileMenuItem(
-                    icon = Icons.Default.Phone,
-                    title = "Link Phone Number",
-                    onClick = onNavigateToLinkPhone
+                    icon = Icons.Default.DeliveryDining,
+                    title = if (user?.deliveryStatus == "approved") {
+                        "Delivery"
+                    } else if (user?.deliveryStatus == "pending") {
+                        "Delivery application"
+                    } else {
+                        "Become a deliverer"
+                    },
+                    onClick = onNavigateToDelivery
                 )
             }
-            
+
+            ProfileMenuItem(icon = Icons.Default.Settings, title = "Settings", onClick = onNavigateToSettings)
+
             Spacer(modifier = Modifier.height(32.dp))
             
             ProfileMenuItem(

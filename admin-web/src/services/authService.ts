@@ -20,11 +20,33 @@ export async function fetchUserProfile(uid: string): Promise<User | null> {
     phoneNumber: data.phoneNumber ?? null,
     photoUrl: data.photoUrl ?? null,
     role: data.role || "CUSTOMER",
-    rewardPoints: data.rewardPoints ?? 0,
     createdAt: data.createdAt ?? 0,
     lastLogin: data.lastLogin ?? 0,
     isActive: data.isActive ?? true,
     businessName: data.businessName ?? null,
+  };
+}
+
+export async function fetchAdminProfile(
+  uid: string,
+  authEmail = "",
+): Promise<User | null> {
+  const db = getFirebaseDb();
+  const adminDocument = await getDoc(doc(db, "admins", uid));
+  if (!adminDocument.exists()) return null;
+
+  const profile = await fetchUserProfile(uid);
+  return {
+    userId: uid,
+    displayName: profile?.displayName ?? null,
+    email: profile?.email || authEmail,
+    phoneNumber: profile?.phoneNumber ?? null,
+    photoUrl: profile?.photoUrl ?? null,
+    role: "ADMIN",
+    createdAt: profile?.createdAt ?? 0,
+    lastLogin: profile?.lastLogin,
+    isActive: true,
+    businessName: profile?.businessName ?? null,
   };
 }
 
@@ -34,16 +56,14 @@ export async function loginAdmin(
 ): Promise<User> {
   const auth = getFirebaseAuth();
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-  const profile = await fetchUserProfile(cred.user.uid);
+  const profile = await fetchAdminProfile(
+    cred.user.uid,
+    cred.user.email || "",
+  );
 
-  if (!profile || profile.role !== "ADMIN") {
+  if (!profile) {
     await signOut(auth);
     throw new Error("Access denied: admin only");
-  }
-
-  if (!profile.isActive) {
-    await signOut(auth);
-    throw new Error("This admin account is deactivated.");
   }
 
   return profile;

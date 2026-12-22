@@ -1,140 +1,166 @@
 package com.example.food.ui.screens.orders
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.DirectionsBike
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.food.R
+import com.example.food.core.DropOffPoints
 import com.example.food.core.util.Resource
+import com.example.food.core.util.TransferPayment
+import com.example.food.data.model.CustomerDeliveryResultState
+import com.example.food.data.model.CustomerOrderAction
+import com.example.food.data.model.CustomerOrderPolicy
+import com.example.food.data.model.CustomerTrackerStep
+import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.OrderStatus
 import com.example.food.data.model.OrderTimeline
+import com.example.food.data.model.OrderType
+import com.example.food.data.model.Vendor
+import com.example.food.domain.manager.DeliveryRating
+import com.example.food.ui.components.PaymentBankSelector
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.OrderTrackingViewModel
-import com.example.food.ui.components.QRCodeDisplay
-import java.text.SimpleDateFormat
-import java.util.*
+import com.example.food.ui.viewmodel.UserViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun OrderTrackingScreen(
     orderId: String,
     onNavigateBack: () -> Unit,
-    onShowQRCode: (String) -> Unit,
-    onNavigateToTableScan: () -> Unit,
     viewModel: OrderTrackingViewModel = viewModel(),
-    userViewModel: com.example.food.ui.viewmodel.UserViewModel = viewModel()
+    userViewModel: UserViewModel = viewModel()
 ) {
     val timelineResource by viewModel.timelineState.collectAsState()
+    val contactResource by viewModel.deliveryContactState.collectAsState()
+    val vendorResource by viewModel.vendorState.collectAsState()
+    val isReportingProblem by viewModel.isReportingProblem.collectAsState()
+    val isSubmittingPayment by viewModel.isSubmittingPayment.collectAsState()
     val user by userViewModel.user.collectAsState()
+    val snackbarHostState = androidx.compose.material3.SnackbarHostState()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
-    LaunchedEffect(orderId) {
+    androidx.compose.runtime.LaunchedEffect(orderId) {
         viewModel.observeOrder(orderId)
     }
 
-    // LEVEL 2 TEST — Real local notification trigger
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(timelineResource) {
-        val resource = timelineResource
-        if (resource is Resource.Success) {
-            val timeline = resource.data
-            if (timeline != null) {
-                when (timeline.currentStatus) {
-                    com.example.food.data.model.OrderStatus.ACCEPTED -> {
-                        user?.userId?.let { uid ->
-                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
-                                context,
-                                uid,
-                                "Order Accepted ✓",
-                                "Your order is being prepared!"
-                            )
-                        }
-                    }
-                    com.example.food.data.model.OrderStatus.PREPARING -> {
-                        user?.userId?.let { uid ->
-                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
-                                context,
-                                uid,
-                                "Preparing Your Meal 🍳",
-                                "The chef has started cooking your order."
-                            )
-                        }
-                    }
-                    else -> {}
-                }
-            }
-        }
-    }
-
     Scaffold(
-        containerColor = Color(0xFF0F0F0F),
         topBar = {
-            TopNavBar(title = "Track Order", onBackClick = onNavigateBack)
-        }
+            TopNavBar(
+                title = stringResource(R.string.customer_track_order_title),
+                onBackClick = onNavigateBack
+            )
+        },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
-            when (val resource = timelineResource) {
-                is Resource.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFFF16B24))
-                    }
-                }
-                is Resource.Error -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = resource.message ?: "Failed to load tracking data", color = Color.Red)
-                    }
-                }
-                is Resource.Success -> {
-                    val timeline = resource.data
-                    if (timeline != null) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            // Contextual Notification Permission Request
-                            var showNotifyTooltip by remember { mutableStateOf(true) }
-                            val hasNotifyPermission = com.example.food.core.util.permissions.PermissionManager.hasNotificationPermission(context)
-                            
-                            if (showNotifyTooltip && !hasNotifyPermission) {
-                                com.example.food.ui.components.onboarding.ContextualTooltip(
-                                    text = "Enable notifications to track your delivery in real-time!",
-                                    isVisible = true,
-                                    onDismiss = { showNotifyTooltip = false },
-                                    modifier = Modifier.padding(16.dp)
-                                )
-                                
-                                // Automatically trigger permission dialog when they see the tooltip
-                                SideEffect {
-                                    val activity = context as? android.app.Activity
-                                    if (activity != null) {
-                                        com.example.food.core.util.permissions.PermissionManager.requestNotificationPermission(activity, 1002)
-                                    }
+        when (val resource = timelineResource) {
+            is Resource.Loading -> CustomerTrackingLoading(Modifier.padding(padding))
+            is Resource.Error -> CustomerTrackingError(
+                modifier = Modifier.padding(padding),
+                onRetry = { viewModel.retryObserveOrder(orderId) }
+            )
+            is Resource.Success -> {
+                val timeline = resource.data
+                if (timeline == null) {
+                    CustomerTrackingError(
+                        modifier = Modifier.padding(padding),
+                        onRetry = { viewModel.retryObserveOrder(orderId) }
+                    )
+                } else {
+                    OrderTrackingContent(
+                        timeline = timeline,
+                        contact = (contactResource as? Resource.Success)?.data,
+                        contactLoading = contactResource is Resource.Loading,
+                        contactError = contactResource is Resource.Error,
+                        vendor = (vendorResource as? Resource.Success)?.data,
+                        isOrderCustomer = timeline.customerId == user?.userId,
+                        paymentSubmitting = isSubmittingPayment,
+                        problemSubmitting = isReportingProblem,
+                        modifier = Modifier.padding(padding),
+                        onResubmitPayment = { bank, reference, extra ->
+                            viewModel.resubmitTransferPayment(
+                                orderId,
+                                bank,
+                                reference,
+                                extra
+                            ) { result ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (result is Resource.Success) {
+                                            context.getString(R.string.customer_payment_submitted)
+                                        } else {
+                                            context.getString(R.string.customer_payment_submit_error)
+                                        }
+                                    )
                                 }
                             }
-                            
-                            OrderTrackingContent(
-                                timeline = timeline, 
-                                onRefresh = { viewModel.observeOrder(orderId) },
-                                onShowQRCode = { onShowQRCode(orderId) },
-                                onNavigateToTableScan = onNavigateToTableScan,
-                                onCheckIn = { tableNum -> viewModel.checkIn(orderId, tableNum) },
-                                onSettleBill = { viewModel.settleBill(orderId) }
-                            )
+                        },
+                        onReportProblem = { reason ->
+                            viewModel.reportProblem(orderId, reason) { result ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (result is Resource.Success) {
+                                            context.getString(R.string.customer_problem_report_success)
+                                        } else {
+                                            context.getString(R.string.customer_problem_report_error)
+                                        }
+                                    )
+                                }
+                            }
                         }
-                    }
+                    )
                 }
             }
         }
@@ -143,361 +169,654 @@ fun OrderTrackingScreen(
 
 @Composable
 fun OrderTrackingContent(
-    timeline: OrderTimeline, 
-    onRefresh: () -> Unit,
-    onShowQRCode: () -> Unit,
-    onNavigateToTableScan: () -> Unit,
-    onCheckIn: (String) -> Unit,
-    onSettleBill: () -> Unit
+    timeline: OrderTimeline,
+    contact: DeliveryContact? = null,
+    contactLoading: Boolean = false,
+    contactError: Boolean = false,
+    vendor: Vendor? = null,
+    isOrderCustomer: Boolean = true,
+    paymentSubmitting: Boolean = false,
+    problemSubmitting: Boolean = false,
+    modifier: Modifier = Modifier,
+    onResubmitPayment: (String, String, String) -> Unit = { _, _, _ -> },
+    onReportProblem: (String?) -> Unit = {}
 ) {
-    val statuses = if (timeline.orderType == com.example.food.data.model.OrderType.DINE_IN) {
-        listOf(OrderStatus.BOOKED, OrderStatus.ARRIVED, OrderStatus.DELIVERED)
-    } else {
-        OrderStatus.values().filter { 
-            it != OrderStatus.CANCELLED && (timeline.orderType == com.example.food.data.model.OrderType.DELIVERY || it != OrderStatus.ON_THE_WAY)
-        }
-    }
-    val currentStatusIndex = statuses.indexOf(timeline.currentStatus)
-
+    var showProblemDialog by remember(timeline.orderId) { mutableStateOf(false) }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header Card
         TrackingHeaderCard(timeline)
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Animated Progress Bar (Horizontal)
-        HorizontalProgressIndicator(currentStatusIndex, statuses.size)
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Vertical Timeline
         Text(
-            text = "Order Journey",
-            fontSize = 18.sp,
+            text = stringResource(R.string.customer_order_status, statusLabel(timeline.currentStatus)),
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = MaterialTheme.colorScheme.primary
         )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Arrive & Eat Specific UI
-        if (timeline.orderType == com.example.food.data.model.OrderType.DINE_IN) {
-            when (timeline.currentStatus) {
-                OrderStatus.BOOKED -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1A1A1A)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Arrived at the Hotel?", color = Color.White, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Button(
-                                onClick = onNavigateToTableScan,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
-                            ) {
-                                Icon(Icons.Default.QrCodeScanner, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Scan Table QR to Start")
-                            }
-                        }
-                    }
-                }
-                OrderStatus.ARRIVED -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1A1A1A)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Enjoy your meal!", color = Color.White, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Button(
-                                onClick = onSettleBill,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
-                            ) {
-                                Text("Settle Bill & Leave")
-                            }
-                        }
-                    }
-                }
-                else -> {}
-            }
+        Text(nextStepExplanation(timeline), style = MaterialTheme.typography.bodyMedium)
+
+        if (timeline.currentStatus == OrderStatus.CANCELLED ||
+            timeline.currentStatus == OrderStatus.REJECTED
+        ) {
+            FinalOrderState(timeline.currentStatus)
+        } else {
+            CustomerStepTracker(timeline)
         }
 
-        // Show QR Code for Takeaway if generated and not delivered
-        if (timeline.orderType == com.example.food.data.model.OrderType.TAKEAWAY && 
-            timeline.pickupQRCode.isNotBlank() && 
-            timeline.currentStatus != OrderStatus.DELIVERED) {
-            
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF1A1A1A)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+        if (timeline.orderType == OrderType.DELIVERY) {
+            DropOffAndDelivererCard(
+                timeline = timeline,
+                contact = contact,
+                contactLoading = contactLoading,
+                contactError = contactError,
+                isOrderCustomer = isOrderCustomer
+            )
+            if (timeline.arrivedAt != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF1E4620)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.VerifiedUser, contentDescription = "Paid", tint = Color(0xFF4CAF50), modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("PAID", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
-                        }
-                        IconButton(onClick = onRefresh) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.Gray)
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Present this secure code at pickup",
-                        color = Color.LightGray,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            QRCodeDisplay(
-                                payload = timeline.pickupQRCode,
-                                size = 160.dp
-                            )
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            
-                            Button(
-                                onClick = onShowQRCode,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("View Full Screen QR")
-                            }
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Text(
-                        text = "Token: ${timeline.pickupToken}",
-                        color = Color(0xFFF16B24),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp,
-                        letterSpacing = 2.sp
+                        stringResource(
+                            R.string.customer_deliverer_arrived,
+                            DropOffPoints.displayNameForKey(timeline.dropOffKey)
+                        ),
+                        modifier = Modifier.padding(16.dp),
+                        color = Color(0xFFB9F6CA),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            itemsIndexed(statuses) { index, status ->
-                TimelineItem(
-                    status = status,
-                    isCompleted = index < currentStatusIndex,
-                    isCurrent = index == currentStatusIndex,
-                    isLast = index == statuses.size - 1,
-                    history = timeline.history.find { it.status == status }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun TrackingHeaderCard(timeline: OrderTimeline) {
-    val headerTitle = when (timeline.orderType) {
-        com.example.food.data.model.OrderType.DELIVERY -> "Estimated Delivery"
-        com.example.food.data.model.OrderType.TAKEAWAY -> "Estimated Pickup"
-        com.example.food.data.model.OrderType.DINE_IN -> "Estimated Service"
-        else -> "Estimated Time"
-    }
-    
-    val headerIcon = when (timeline.orderType) {
-        com.example.food.data.model.OrderType.DELIVERY -> Icons.Default.DirectionsBike
-        com.example.food.data.model.OrderType.TAKEAWAY -> Icons.Default.ShoppingBag
-        com.example.food.data.model.OrderType.DINE_IN -> Icons.Default.Restaurant
-        else -> Icons.Default.Timer
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(text = headerTitle, fontSize = 12.sp, color = Color.Gray)
-                Text(
-                    text = if (timeline.currentStatus == OrderStatus.DELIVERED) "Arrived!" else "25 - 35 mins",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-            }
-            
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFF16B24).copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = headerIcon,
-                    contentDescription = null,
-                    tint = Color(0xFFF16B24),
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun HorizontalProgressIndicator(currentIndex: Int, totalSteps: Int) {
-    val progress = (currentIndex.toFloat() / (totalSteps - 1)).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "progress"
-    )
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xFF2A2A2A))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(animatedProgress)
-                    .fillMaxHeight()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFFF16B24), Color(0xFFFF9800))
-                        )
-                    )
+        if (timeline.paymentType == com.example.food.data.model.PaymentType.TRANSFER) {
+            TransferPaymentCard(
+                timeline = timeline,
+                vendor = vendor,
+                submitting = paymentSubmitting,
+                onResubmitPayment = onResubmitPayment
             )
         }
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = "Order Placed", fontSize = 10.sp, color = Color.Gray)
-            Text(text = "Enjoy!", fontSize = 10.sp, color = Color.Gray)
+
+        if (timeline.orderType == OrderType.DELIVERY &&
+            timeline.currentStatus == OrderStatus.DELIVERED
+        ) {
+            DeliveryResultCard(
+                timeline = timeline,
+                isOrderCustomer = isOrderCustomer,
+                onReportProblem = { showProblemDialog = true }
+            )
+        }
+    }
+
+    if (showProblemDialog) {
+        ProblemReportDialog(
+            isSubmitting = problemSubmitting,
+            onDismiss = { if (!problemSubmitting) showProblemDialog = false },
+            onConfirm = { reason ->
+                onReportProblem(reason)
+                showProblemDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun CustomerStepTracker(timeline: OrderTimeline) {
+    val steps = CustomerOrderPolicy.trackerSteps(timeline.orderType)
+    val current = CustomerOrderPolicy.currentStep(
+        timeline.orderType,
+        timeline.currentStatus,
+        timeline.arrivedAt != null
+    )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            steps.forEachIndexed { index, step ->
+                val activeIndex = steps.indexOf(current)
+                CustomerStepRow(
+                    step = step,
+                    isCompleted = index < activeIndex,
+                    isCurrent = current == step,
+                    isLast = index == steps.lastIndex
+                )
+            }
         }
     }
 }
 
 @Composable
-fun TimelineItem(
-    status: OrderStatus,
+private fun CustomerStepRow(
+    step: CustomerTrackerStep,
     isCompleted: Boolean,
     isCurrent: Boolean,
-    isLast: Boolean,
-    history: com.example.food.data.model.OrderStatusHistory?
+    isLast: Boolean
 ) {
+    val label = when (step) {
+        CustomerTrackerStep.PLACED -> R.string.customer_step_placed
+        CustomerTrackerStep.ACCEPTED -> R.string.customer_step_accepted
+        CustomerTrackerStep.PREPARING -> R.string.customer_step_preparing
+        CustomerTrackerStep.READY -> R.string.customer_step_ready
+        CustomerTrackerStep.PICKED_UP -> R.string.customer_step_picked_up
+        CustomerTrackerStep.ARRIVED -> R.string.customer_step_arrived
+        CustomerTrackerStep.DELIVERED -> R.string.customer_step_delivered
+        CustomerTrackerStep.COMPLETED -> R.string.customer_step_completed
+    }
     val color = when {
-        isCompleted -> Color(0xFFF16B24)
-        isCurrent -> Color(0xFFF16B24)
-        else -> Color(0xFF2A2A2A)
+        isCurrent -> MaterialTheme.colorScheme.primary
+        isCompleted -> Color(0xFF2E7D32)
+        else -> MaterialTheme.colorScheme.outline
     }
-
-    val icon = when (status) {
-        OrderStatus.PENDING, OrderStatus.BOOKED -> Icons.Default.Receipt
-        OrderStatus.ACCEPTED -> Icons.Default.CheckCircle
-        OrderStatus.PREPARING -> Icons.Default.Restaurant
-        OrderStatus.READY -> Icons.Default.Fastfood
-        OrderStatus.ARRIVED -> Icons.Default.TableBar
-        OrderStatus.ON_THE_WAY -> Icons.Default.DirectionsBike
-        OrderStatus.DELIVERED -> Icons.Default.Celebration
-        else -> Icons.Default.Help
-    }
-
-    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        // Timeline Connector
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.width(32.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier.size(24.dp).clip(CircleShape),
+            color = color.copy(alpha = if (isCurrent) 1f else 0.75f)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(if (isCurrent) Color.White else color)
-                    .padding(if (isCurrent) 4.dp else 0.dp)
-                    .background(color, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isCurrent || isCompleted) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isCurrent) color else Color.White,
-                        modifier = Modifier.size(12.dp)
-                    )
-                }
-            }
-            
-            if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .weight(1f)
-                        .background(if (isCompleted) Color(0xFFF16B24) else Color(0xFF2A2A2A))
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        // Content
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
-            Text(
-                text = formatStatusName(status),
-                fontSize = 16.sp,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = if (isCurrent || isCompleted) Color.White else Color.Gray
+            Icon(
+                imageVector = if (isCompleted) Icons.Default.CheckCircle else iconForStep(step),
+                contentDescription = null,
+                modifier = Modifier.padding(4.dp),
+                tint = Color.White
             )
-            
-            if (history != null) {
-                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(history.timestamp))
-                Text(text = time, fontSize = 12.sp, color = Color.Gray)
-            } else if (isCurrent) {
-                Text(text = "In progress...", fontSize = 12.sp, color = Color(0xFFF16B24))
+        }
+        Text(
+            text = stringResource(label),
+            modifier = Modifier.padding(start = 12.dp),
+            color = if (isCurrent) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
+        )
+        if (isCurrent) {
+            Text(
+                stringResource(R.string.customer_current_step),
+                modifier = Modifier.padding(start = 8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
+    if (!isLast) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.padding(start = 11.dp)
+                .width(2.dp)
+                .height(12.dp)
+                .background(if (isCompleted) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline)
+        )
+    }
+}
+
+@Composable
+private fun DropOffAndDelivererCard(
+    timeline: OrderTimeline,
+    contact: DeliveryContact?,
+    contactLoading: Boolean,
+    contactError: Boolean,
+    isOrderCustomer: Boolean
+) {
+    val context = LocalContext.current
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                stringResource(R.string.customer_drop_off_point),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(DropOffPoints.displayNameForKey(timeline.dropOffKey))
+            when {
+                !isOrderCustomer -> Unit
+                contactLoading -> CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                contactError -> Text(
+                    stringResource(R.string.customer_private_contact_error),
+                    color = MaterialTheme.colorScheme.error
+                )
+                contact?.room?.isNotBlank() == true ->
+                    Text(stringResource(R.string.customer_room, contact.room))
+            }
+            if (isOrderCustomer && !contactError && contact?.note?.isNotBlank() == true) {
+                Text(stringResource(R.string.customer_drop_off_note, contact.note))
+            }
+
+            if (timeline.delivererId.isBlank()) {
+                Text(
+                    stringResource(R.string.customer_looking_for_deliverer),
+                    fontWeight = FontWeight.SemiBold
+                )
+            } else {
+                Text(
+                    stringResource(
+                        R.string.customer_deliverer_name,
+                        timeline.delivererName.ifBlank { stringResource(R.string.customer_deliverer) }
+                    ),
+                    fontWeight = FontWeight.Bold
+                )
+                if (timeline.delivererPhone.isNotBlank()) {
+                    Text(timeline.delivererPhone)
+                    Button(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_DIAL,
+                                    Uri.parse("tel:${timeline.delivererPhone}")
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    ) {
+                        androidx.compose.material3.Icon(Icons.Default.Phone, contentDescription = null)
+                        Text(
+                            stringResource(R.string.customer_call_deliverer),
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.customer_pay_deliverer_fee),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
 }
 
-private fun formatStatusName(status: OrderStatus): String {
-    return status.name.replace("_", " ").lowercase()
-        .replaceFirstChar { it.uppercase() }
+@Composable
+private fun TransferPaymentCard(
+    timeline: OrderTimeline,
+    vendor: Vendor?,
+    submitting: Boolean,
+    onResubmitPayment: (String, String, String) -> Unit
+) {
+    var bank by remember(timeline.orderId, timeline.paymentStatus) {
+        mutableStateOf(timeline.paymentBank.orEmpty())
+    }
+    var reference by remember(timeline.orderId, timeline.paymentStatus) {
+        mutableStateOf("")
+    }
+    var extra by remember(timeline.orderId, timeline.paymentStatus) {
+        mutableStateOf("")
+    }
+    var validationError by remember(timeline.orderId) { mutableStateOf<String?>(null) }
+    val action = CustomerOrderPolicy.nextExplanation(
+        timeline.orderType,
+        timeline.currentStatus,
+        timeline.paymentStatus,
+        timeline.delivererId.isNotBlank()
+    )
+    val isPaymentAction = action == CustomerOrderAction.PAY_NOW ||
+        action == CustomerOrderAction.RETRY_PAYMENT
+    val cardColor = if (isPaymentAction) Color(0xFF184D2B)
+    else MaterialTheme.colorScheme.surfaceVariant
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = cardColor)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            when (action) {
+                CustomerOrderAction.PAY_NOW -> Text(
+                    stringResource(R.string.customer_pay_now),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                CustomerOrderAction.RETRY_PAYMENT -> Text(
+                    stringResource(R.string.customer_payment_rejected),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                CustomerOrderAction.WAITING_FOR_PAYMENT_CHECK -> Text(
+                    stringResource(R.string.customer_waiting_payment_check),
+                    fontWeight = FontWeight.Bold
+                )
+                else -> Text(
+                    stringResource(R.string.customer_transfer_payment_info),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                stringResource(R.string.customer_food_payment_amount, timeline.foodTotal),
+                fontWeight = FontWeight.SemiBold
+            )
+            if (vendor != null && vendor.payAccountNumber.isNotBlank()) {
+                Text(
+                    stringResource(
+                        R.string.customer_vendor_receiving_account,
+                        vendor.payAccountType.ifBlank { stringResource(R.string.customer_vendor) },
+                        vendor.payAccountNumber,
+                        vendor.payAccountName.ifBlank { vendor.businessName }
+                    )
+                )
+            } else if (isPaymentAction) {
+                Text(
+                    stringResource(R.string.customer_vendor_account_unavailable),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            if (isPaymentAction) {
+                PaymentBankSelector(
+                    selectedBank = bank,
+                    onBankSelected = { bank = it }
+                )
+                OutlinedTextField(
+                    value = reference,
+                    onValueChange = { reference = it; validationError = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.customer_payment_reference)) },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = extra,
+                    onValueChange = { extra = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.customer_payment_extra)) },
+                    singleLine = true
+                )
+                validationError?.let {
+                    Text(
+                        stringResource(R.string.customer_invalid_payment_reference),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Button(
+                    onClick = {
+                        validationError = TransferPayment.validate(bank, reference)
+                        if (validationError == null) {
+                            onResubmitPayment(bank, reference, extra)
+                        }
+                    },
+                    enabled = !submitting,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    if (submitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            stringResource(R.string.customer_sending_payment),
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    } else {
+                        Text(
+                            stringResource(
+                                if (action == CustomerOrderAction.RETRY_PAYMENT) {
+                                    R.string.customer_resubmit_payment
+                                } else {
+                                    R.string.customer_send_payment_reference
+                                }
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeliveryResultCard(
+    timeline: OrderTimeline,
+    isOrderCustomer: Boolean,
+    onReportProblem: () -> Unit
+) {
+    val pickedUpAt = timeline.pickedUpAt?.toDate()?.time
+    val arrivedAt = timeline.arrivedAt?.toDate()?.time
+    val resultState = CustomerOrderPolicy.deliveryResult(
+        timeline.currentStatus,
+        pickedUpAt,
+        arrivedAt
+    )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when (resultState) {
+                CustomerDeliveryResultState.DELIVERED_WITH_RATING -> {
+                    val rating = DeliveryRating.calculate(
+                        requireNotNull(pickedUpAt),
+                        requireNotNull(arrivedAt)
+                    )
+                    Text(
+                        stringResource(R.string.customer_delivered_in, rating!!.minutes),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        repeat(5) { index ->
+                            androidx.compose.material3.Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = if (index < rating.stars) Color(0xFFFFC107)
+                                else MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+                }
+                CustomerDeliveryResultState.DELIVERED_WITHOUT_RATING ->
+                    Text(
+                        stringResource(R.string.customer_delivered),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                CustomerDeliveryResultState.NOT_DELIVERED -> Unit
+            }
+            if (timeline.problemReported) {
+                Text(
+                    stringResource(R.string.customer_problem_reported),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            } else if (timeline.arrivedAt != null && isOrderCustomer) {
+                Button(
+                    onClick = onReportProblem,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    Text(stringResource(R.string.customer_report_problem))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProblemReportDialog(
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit
+) {
+    var reason by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.customer_report_problem)) },
+        text = {
+            OutlinedTextField(
+                value = reason,
+                onValueChange = { if (it.length <= 100) reason = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.customer_problem_reason_optional)) },
+                supportingText = {
+                    Text(stringResource(R.string.customer_character_count, reason.length))
+                },
+                minLines = 2,
+                maxLines = 4
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(reason.trim().ifBlank { null }) },
+                enabled = !isSubmitting
+            ) {
+                if (isSubmitting) CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                else Text(stringResource(R.string.customer_confirm_report))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+                Text(stringResource(R.string.delivery_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun FinalOrderState(status: OrderStatus) {
+    val isRejected = status == OrderStatus.REJECTED
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = if (isRejected) Color(0xFF4A1D1D) else MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            stringResource(
+                if (isRejected) R.string.customer_order_rejected
+                else R.string.customer_order_cancelled
+            ),
+            modifier = Modifier.padding(16.dp),
+            color = if (isRejected) Color(0xFFFF8A80) else MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun CustomerTrackingLoading(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator()
+        Text(
+            stringResource(R.string.customer_tracking_loading),
+            modifier = Modifier.padding(top = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun CustomerTrackingError(modifier: Modifier = Modifier, onRetry: () -> Unit) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            stringResource(R.string.customer_tracking_error),
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(
+            onClick = onRetry,
+            modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.customer_try_again))
+        }
+    }
+}
+
+@Composable
+private fun TrackingHeaderCard(timeline: OrderTimeline) {
+    val header = when (timeline.orderType) {
+        OrderType.DELIVERY -> R.string.customer_delivery_order
+        OrderType.TAKEAWAY -> R.string.customer_takeaway_order
+        OrderType.ONSITE -> R.string.customer_onsite_order
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(stringResource(header), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(R.string.customer_order_number, timeline.orderId.takeLast(8)),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            androidx.compose.material3.Icon(iconForOrderType(timeline.orderType), contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun FinalOrderStatusLabel(status: OrderStatus): String =
+    when (status) {
+        OrderStatus.PLACED -> stringResource(R.string.customer_status_placed)
+        OrderStatus.ACCEPTED -> stringResource(R.string.customer_status_accepted)
+        OrderStatus.PREPARING -> stringResource(R.string.customer_status_preparing)
+        OrderStatus.READY -> stringResource(R.string.customer_status_ready)
+        OrderStatus.PICKED_UP -> stringResource(R.string.customer_status_picked_up)
+        OrderStatus.DELIVERED -> stringResource(R.string.customer_status_delivered)
+        OrderStatus.COMPLETED -> stringResource(R.string.customer_status_completed)
+        OrderStatus.CANCELLED -> stringResource(R.string.customer_status_cancelled)
+        OrderStatus.REJECTED -> stringResource(R.string.customer_status_rejected)
+    }
+
+@Composable
+private fun statusLabel(status: OrderStatus): String = FinalOrderStatusLabel(status)
+
+@Composable
+private fun nextStepExplanation(timeline: OrderTimeline): String {
+    if (
+        timeline.currentStatus == OrderStatus.PICKED_UP &&
+        timeline.arrivedAt != null
+    ) {
+        return stringResource(R.string.customer_next_deliverer_arrived)
+    }
+    val action = CustomerOrderPolicy.nextExplanation(
+        timeline.orderType,
+        timeline.currentStatus,
+        timeline.paymentStatus,
+        timeline.delivererId.isNotBlank()
+    )
+    val resId = when (action) {
+        CustomerOrderAction.PAY_NOW -> R.string.customer_next_pay
+        CustomerOrderAction.WAITING_FOR_PAYMENT_CHECK -> R.string.customer_next_payment_check
+        CustomerOrderAction.RETRY_PAYMENT -> R.string.customer_next_retry_payment
+        CustomerOrderAction.LOOKING_FOR_DELIVERER -> R.string.customer_next_find_deliverer
+        CustomerOrderAction.CALL_DELIVERER -> R.string.customer_next_deliverer_claimed
+        CustomerOrderAction.NONE -> when (timeline.currentStatus) {
+            OrderStatus.PLACED -> R.string.customer_next_placed
+            OrderStatus.ACCEPTED -> R.string.customer_next_accepted
+            OrderStatus.PREPARING -> R.string.customer_next_preparing
+            OrderStatus.READY -> R.string.customer_next_ready
+            OrderStatus.PICKED_UP -> R.string.customer_next_picked_up
+            OrderStatus.DELIVERED, OrderStatus.COMPLETED -> R.string.customer_next_finished
+            OrderStatus.CANCELLED, OrderStatus.REJECTED -> R.string.customer_next_final
+        }
+    }
+    return stringResource(resId)
+}
+
+private fun iconForStep(step: CustomerTrackerStep): ImageVector = when (step) {
+    CustomerTrackerStep.PLACED -> Icons.Default.Receipt
+    CustomerTrackerStep.ACCEPTED -> Icons.Default.CheckCircle
+    CustomerTrackerStep.PREPARING -> Icons.Default.Restaurant
+    CustomerTrackerStep.READY -> Icons.Default.Fastfood
+    CustomerTrackerStep.PICKED_UP, CustomerTrackerStep.ARRIVED -> Icons.Default.DirectionsBike
+    CustomerTrackerStep.DELIVERED -> Icons.Default.Celebration
+    CustomerTrackerStep.COMPLETED -> Icons.Default.ShoppingBag
+}
+
+private fun iconForOrderType(type: OrderType): ImageVector = when (type) {
+    OrderType.DELIVERY -> Icons.Default.DirectionsBike
+    OrderType.TAKEAWAY -> Icons.Default.ShoppingBag
+    OrderType.ONSITE -> Icons.Default.Restaurant
 }

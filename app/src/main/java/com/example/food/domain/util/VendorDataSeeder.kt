@@ -2,7 +2,6 @@ package com.example.food.domain.util
 
 import com.example.food.data.model.Vendor
 import com.example.food.data.model.VendorType
-import com.example.food.data.model.VerificationStatus
 import com.example.food.data.repository.VendorRepository
 import java.util.UUID
 
@@ -99,7 +98,7 @@ class VendorDataSeeder(
             deliveryTimeMax = time.last,
             coverImageUrl = cover,
             logoUrl = "https://ui-avatars.com/api/?name=${name.replace(" ", "+")}&background=random",
-            verificationStatus = VerificationStatus.APPROVED,
+            status = "approved",
             profileCompleted = true,
             isActive = true
         )

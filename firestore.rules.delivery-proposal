@@ -1,0 +1,229 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+
+    // Returns true if the request is authenticated
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Returns user profile data for the authenticated user
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Checks if the authenticated user has the specified role string ("CUSTOMER", "VENDOR", "ADMIN", "DRIVER")
+    function hasRole(r) {
+      return signedIn() && userDoc().role == r;
+    }
+
+    // Returns order document data for a given orderId
+    function orderDoc(id) {
+      return get(/databases/$(database)/documents/orders/$(id)).data;
+    }
+
+    // Returns delivery request document data for a given orderId
+    function requestDoc(id) {
+      return get(/databases/$(database)/documents/delivery_requests/$(id)).data;
+    }
+
+    // =========================================================================
+    // USERS (/users/{uid})
+    // =========================================================================
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || hasRole('ADMIN'));
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update, delete: if signedIn() && (request.auth.uid == uid || hasRole('ADMIN'));
+    }
+
+    // =========================================================================
+    // DRIVERS (/drivers/{uid})
+    // =========================================================================
+
+    match /drivers/{uid} {
+      // Who: Driver (self) or Admin
+      // Why: Driver reads own profile; Admin manages driver profiles
+      allow read: if signedIn() && (request.auth.uid == uid || hasRole('ADMIN'));
+
+      // Who: Authenticated Driver
+      // Why: Driver creates their driver profile record upon registration
+      allow create: if signedIn() && request.auth.uid == uid && hasRole('DRIVER');
+
+      // Who: Driver (self)
+      // Why: Driver updates vehicle and personal details.
+      // Safeguard: Restricts self-modification of administrative status fields.
+      // GAP RESOLUTION #1 (Choice a): Driver can increment totalDeliveries by exactly 1 when marking delivery complete.
+      allow update: if signedIn() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['verificationStatus', 'rating', 'verifiedAt', 'verifiedBy', 'rejectionReason', 'suspendedReason'])
+        && (
+             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['totalDeliveries'])
+             || request.resource.data.totalDeliveries == resource.data.get('totalDeliveries', 0) + 1
+           );
+
+      // Who: Admin
+      // Why: Admin updates verification, rating, and suspension status
+      allow update: if hasRole('ADMIN');
+    }
+
+    // =========================================================================
+    // DRIVER PRESENCE (/driver_presence/{uid})
+    // =========================================================================
+
+    match /driver_presence/{uid} {
+      // Who: Driver (self), Vendor, or Admin
+      // Why: Driver monitors status; Vendors search available drivers; Admins monitor fleet
+      allow read: if signedIn() && (request.auth.uid == uid || hasRole('VENDOR') || hasRole('ADMIN'));
+
+      // Who: Driver (self)
+      // Why: Driver toggles availability and updates presence
+      allow create, update: if signedIn() && request.auth.uid == uid && hasRole('DRIVER');
+
+      // Who: Vendor
+      // Why: GAP RESOLUTION #2: When a vendor cancels an ACCEPTED delivery request, vendor frees the driver
+      // by setting currentOrderId to null and setting availability. Narrowly restricted to vendor's own request.
+      allow update: if hasRole('VENDOR')
+        && resource.data.currentOrderId != null
+        && requestDoc(resource.data.currentOrderId).vendorId == request.auth.uid
+        && request.resource.data.currentOrderId == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentOrderId', 'isAvailable', 'updatedAt']);
+    }
+
+    // =========================================================================
+    // DRIVER LOCATIONS (/driver_locations/{uid})
+    // =========================================================================
+
+    match /driver_locations/{uid} {
+      // Who: Driver (self)
+      // Why: Only the assigned driver updates their location stream
+      allow write: if signedIn() && request.auth.uid == uid && hasRole('DRIVER');
+
+      // Who: Driver (self), Admin, or Customer/Vendor of active order
+      // Why: Active customer and vendor track driver for current order; denied for unrelated users or completed orders.
+      allow read: if signedIn() && (
+          request.auth.uid == uid
+          || hasRole('ADMIN')
+          || (resource.data.orderId != null &&
+              (orderDoc(resource.data.orderId).customerId == request.auth.uid
+               || orderDoc(resource.data.orderId).vendorId == request.auth.uid)));
+    }
+
+    // =========================================================================
+    // DELIVERY REQUESTS (/delivery_requests/{orderId})
+    // =========================================================================
+
+    match /delivery_requests/{orderId} {
+      // Who: Vendor of order
+      // Why: Vendor creates delivery request for an order they own
+      allow create: if hasRole('VENDOR')
+          && request.resource.data.vendorId == request.auth.uid
+          && orderDoc(orderId).vendorId == request.auth.uid
+          && request.resource.data.status in ['OPEN', 'OFFERED'];
+
+      // Who: Vendor of order, Admin, or Drivers (if OPEN, offered to them, or assigned)
+      // Why: Drivers view available/offered/assigned requests; Vendors and Admins monitor request status
+      allow read: if signedIn() && (
+          resource.data.vendorId == request.auth.uid
+          || hasRole('ADMIN')
+          || (hasRole('DRIVER') && (resource.data.status == 'OPEN'
+              || resource.data.offeredToDriverId == request.auth.uid
+              || resource.data.driverId == request.auth.uid)));
+
+      // Who: Driver accepting request
+      // Why: Driver accepts OPEN or targeted OFFERED request
+      allow update: if hasRole('DRIVER')
+          && resource.data.status in ['OPEN', 'OFFERED']
+          && (resource.data.status == 'OPEN' || resource.data.offeredToDriverId == request.auth.uid)
+          && request.resource.data.status == 'ACCEPTED'
+          && request.resource.data.driverId == request.auth.uid;
+
+      // Who: Assigned Driver
+      // Why: Driver advances delivery progression: ACCEPTED -> PICKED_UP -> DELIVERED
+      allow update: if hasRole('DRIVER')
+          && resource.data.driverId == request.auth.uid
+          && ((resource.data.status == 'ACCEPTED' && request.resource.data.status == 'PICKED_UP')
+           || (resource.data.status == 'PICKED_UP' && request.resource.data.status == 'DELIVERED'));
+
+      // Who: Driver declining offer
+      // Why: Driver declines direct offer, returning request to OPEN pool
+      allow update: if hasRole('DRIVER')
+          && resource.data.status == 'OFFERED'
+          && resource.data.offeredToDriverId == request.auth.uid
+          && request.resource.data.status == 'OPEN';
+
+      // Who: Vendor owning request
+      // Why: Vendor offers, re-opens, or cancels request prior to pickup
+      allow update: if hasRole('VENDOR') && resource.data.vendorId == request.auth.uid
+          && resource.data.status in ['OPEN', 'OFFERED', 'ACCEPTED', 'EXPIRED', 'CANCELLED']
+          && request.resource.data.status in ['OPEN', 'OFFERED', 'CANCELLED', 'EXPIRED'];
+
+      // Deletion is disabled to protect audit history
+      allow delete: if false;
+
+      // ---------- PRIVATE CONTACT DETAILS (/delivery_requests/{orderId}/private/{docId}) ----------
+      match /private/{docId} {
+        // Who: Vendor, Assigned Driver, or Admin
+        // Why: Customer contact info is restricted to assigned driver and vendor
+        allow read: if signedIn() && (
+            requestDoc(orderId).vendorId == request.auth.uid
+            || requestDoc(orderId).driverId == request.auth.uid
+            || hasRole('ADMIN'));
+
+        // Who: Vendor owning parent request
+        // Why: GAP RESOLUTION #3: Uses existsAfter() and getAfter() so single-batch creation of main request + private contact works.
+        allow create, update: if hasRole('VENDOR') && (
+            (exists(/databases/$(database)/documents/delivery_requests/$(orderId))
+              && get(/databases/$(database)/documents/delivery_requests/$(orderId)).data.vendorId == request.auth.uid)
+            ||
+            (existsAfter(/databases/$(database)/documents/delivery_requests/$(orderId))
+              && getAfter(/databases/$(database)/documents/delivery_requests/$(orderId)).data.vendorId == request.auth.uid)
+        );
+      }
+    }
+
+    // =========================================================================
+    // ORDERS (/orders/{orderId})
+    // =========================================================================
+
+    match /orders/{orderId} {
+      allow read: if signedIn() && (
+          resource.data.customerId == request.auth.uid
+          || resource.data.vendorId == request.auth.uid
+          || hasRole('ADMIN'));
+
+      allow create: if signedIn() && request.resource.data.customerId == request.auth.uid;
+
+      allow update: if signedIn() && (
+          resource.data.vendorId == request.auth.uid
+          || resource.data.customerId == request.auth.uid
+          || hasRole('ADMIN'));
+
+      // Who: Assigned Driver or Driver accepting an order
+      // Why: Driver updates deliveryAssignment and orderStatus progression (READY -> ON_THE_WAY -> DELIVERED)
+      // Safeguard: Restricted to specific affected keys only; cannot touch pricing, totals, or customer details.
+      allow update: if hasRole('DRIVER')
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['deliveryAssignment', 'orderStatus', 'status', 'statusHistory', 'updatedAt'])
+          && (
+               // Accepting: order has no driver assigned yet and delivery request is open/offered
+               ((resource.data.get('deliveryAssignment', null) == null || resource.data.deliveryAssignment.driverId == null)
+                 && requestDoc(orderId).status in ['OPEN', 'OFFERED']
+                 && (request.resource.data.get('orderStatus', resource.data.get('orderStatus', null)) == resource.data.get('orderStatus', null)))
+               ||
+               // Assigned driver progressing order status: READY -> ON_THE_WAY -> DELIVERED
+               (resource.data.deliveryAssignment.driverId == request.auth.uid
+                 && (
+                     (request.resource.data.get('orderStatus', resource.data.get('orderStatus', null)) == resource.data.get('orderStatus', null))
+                     || (resource.data.orderStatus == 'READY' && request.resource.data.orderStatus == 'ON_THE_WAY')
+                     || (resource.data.orderStatus == 'ON_THE_WAY' && request.resource.data.orderStatus == 'DELIVERED')
+                     || (resource.data.orderStatus == 'READY' && request.resource.data.orderStatus == 'DELIVERED')
+                 ))
+             );
+    }
+  }
+}

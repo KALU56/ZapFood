@@ -19,8 +19,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.food.ui.components.CustomTextField
+import com.example.food.ui.components.MealImage
 import com.example.food.data.model.Meal
 import java.util.UUID
 
@@ -130,9 +130,10 @@ fun MealSearchItem(meal: Meal, onClick: () -> Unit) {
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = meal.imageUrl,
-                contentDescription = null,
+            MealImage(
+                imageData = meal.imageData,
+                imageUrl = meal.imageUrl,
+                contentDescription = meal.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(70.dp)

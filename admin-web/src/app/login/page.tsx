@@ -12,20 +12,17 @@ const HERO_SLIDES = [
   {
     line1: "Deliver Smarter.",
     line2: "Manage Faster.",
-    subline:
-      "Oversee vendors, live orders, and platform analytics in real time across Ethiopia.",
+    subline: "Manage campus vendors, student deliveries, and food orders.",
   },
   {
     line1: "Approve Vendors.",
     line2: "Ensure Quality.",
-    subline:
-      "Review business licenses, verify payouts, and keep every kitchen running smoothly.",
+    subline: "Review vendor applications and keep campus menus available.",
   },
   {
     line1: "Real-Time Ops.",
     line2: "Total Control.",
-    subline:
-      "Monitor revenue, resolve support tickets, and broadcast updates instantaneously.",
+    subline: "Approve student deliverers and track daily orders.",
   },
 ];
 

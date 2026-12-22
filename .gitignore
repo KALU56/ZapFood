@@ -31,6 +31,7 @@ local.properties
 
 # Secrets and credentials
 app/google-services.json
+admin-web/.env.local
 firebase-service-account.json
 backend/firebase-service-account.json
 backend/.env
@@ -41,11 +42,23 @@ backend/.env
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 venv/
 .venv/
 backend/__pycache__/
 backend/venv/
 backend/.venv/
+
+# Firebase Emulator & Logs
+.firebase/
+firebase-debug.log
+*.log
 
 # OS generated files
 .DS_Store

@@ -10,11 +10,11 @@ import android.os.Build
  */
 object NotificationChannelManager {
     const val CHANNEL_ORDERS_ID = "orders_channel"
-    const val CHANNEL_SUPPORT_ID = "support_channel"
     const val CHANNEL_SYSTEM_ID = "system_channel"
     const val CHANNEL_PROMO_ID = "promo_channel"
     const val CHANNEL_VENDOR_ID = "vendor_channel"
     const val CHANNEL_CHEF_ID = "chef_channel"
+    const val CHANNEL_DELIVERY_ID = "delivery_channel"
 
     /**
      * Initializes all notification channels for the app.
@@ -26,17 +26,10 @@ object NotificationChannelManager {
             val channels = listOf(
                 NotificationChannel(
                     CHANNEL_ORDERS_ID,
-                    "Order Updates",
+                    "Order updates",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Notifications about your order status"
-                },
-                NotificationChannel(
-                    CHANNEL_SUPPORT_ID,
-                    "Support & Feedback",
-                    NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = "Notifications from our support team"
                 },
                 NotificationChannel(
                     CHANNEL_SYSTEM_ID,
@@ -65,6 +58,13 @@ object NotificationChannelManager {
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Notifications for private chef sessions"
+                },
+                NotificationChannel(
+                    CHANNEL_DELIVERY_ID,
+                    "New deliveries",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Notifications for delivery events and tracking"
                 }
             )
 

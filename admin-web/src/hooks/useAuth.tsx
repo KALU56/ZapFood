@@ -10,7 +10,7 @@ import React, {
 import { useRouter } from "next/navigation";
 import { isFirebaseConfigured } from "@/config/firebase";
 import {
-  fetchUserProfile,
+  fetchAdminProfile,
   loginAdmin,
   logoutAdmin,
   subscribeToAuth,
@@ -50,15 +50,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const profile = await fetchUserProfile(fbUser.uid);
-        if (!profile || profile.role !== "ADMIN") {
+        const profile = await fetchAdminProfile(
+          fbUser.uid,
+          fbUser.email || "",
+        );
+        if (!profile) {
           await logoutAdmin();
           setUser(null);
           setError("Access denied: admin only");
-        } else if (!profile.isActive) {
-          await logoutAdmin();
-          setUser(null);
-          setError("This admin account is deactivated.");
         } else {
           setUser(profile);
           setError(null);

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.core.util.Resource
-import com.example.food.data.model.Feedback
+import com.example.food.data.model.Review
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.FeedbackViewModel
 import java.text.SimpleDateFormat
@@ -113,7 +113,7 @@ fun VendorFeedbackScreen(
                                 )
                             }
 
-                            items(feedbacks, key = { it.feedbackId }) { feedback ->
+                            items(feedbacks, key = { it.orderId }) { feedback ->
                                 FeedbackItemRow(feedback = feedback)
                             }
                         }
@@ -128,7 +128,7 @@ fun VendorFeedbackScreen(
 fun RatingSummaryCard(
     averageRating: Double,
     totalReviews: Int,
-    feedbacks: List<Feedback>
+    feedbacks: List<Review>
 ) {
     Surface(
         color = Color(0xFF1A1A1A),
@@ -202,7 +202,7 @@ fun RatingSummaryCard(
 }
 
 @Composable
-fun FeedbackItemRow(feedback: Feedback) {
+fun FeedbackItemRow(feedback: Review) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
         shape = RoundedCornerShape(16.dp),
@@ -215,7 +215,7 @@ fun FeedbackItemRow(feedback: Feedback) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = feedback.userName.ifBlank { "Anonymous Customer" },
+                    text = feedback.customerName.ifBlank { "Anonymous Customer" },
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp

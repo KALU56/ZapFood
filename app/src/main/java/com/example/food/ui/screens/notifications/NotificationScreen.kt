@@ -37,6 +37,7 @@ import com.example.food.ui.viewmodel.UserViewModel
 @Composable
 fun NotificationScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToRoute: ((String) -> Unit)? = null,
     notificationViewModel: NotificationViewModel = viewModel(),
     userViewModel: UserViewModel = viewModel()
 ) {
@@ -98,8 +99,33 @@ fun NotificationScreen(
                             if (!notification.isRead) {
                                 notificationViewModel.markAsRead(notification.id)
                             }
-                            // Navigation logic is handled by MainActivity's intent handling 
-                            // if coming from a click, or can be added here for manual clicks.
+                            val orderId = notification.relatedOrderId
+                            val role = user?.role
+                            val explicitRoute = notification.route?.takeIf { it.isNotBlank() }
+                            val fallbackRoute = when {
+                                role == com.example.food.data.model.UserRole.CUSTOMER && !orderId.isNullOrBlank() ->
+                                    com.example.food.ui.navigation.Screen.OrderTracking.createRoute(orderId)
+                                role == com.example.food.data.model.UserRole.VENDOR && !orderId.isNullOrBlank() ->
+                                    com.example.food.ui.navigation.Screen.VendorOrderDetail.createRoute(orderId)
+                                role == com.example.food.data.model.UserRole.VENDOR ->
+                                    com.example.food.ui.navigation.Screen.VendorOrders.route
+                                else -> null
+                            }
+                            val targetRoute = explicitRoute ?: fallbackRoute
+                            val isAllowed = when {
+                                targetRoute == null -> false
+                                targetRoute == com.example.food.ui.navigation.Screen.DeliveryBoard.route ->
+                                    user?.deliveryStatus == "approved"
+                                targetRoute == com.example.food.ui.navigation.Screen.VendorOrders.route ||
+                                    targetRoute.startsWith("vendor_order_detail/") ->
+                                    role == com.example.food.data.model.UserRole.VENDOR
+                                targetRoute.startsWith("order_tracking_screen/") ->
+                                    role == com.example.food.data.model.UserRole.CUSTOMER
+                                else -> true
+                            }
+                            if (isAllowed && onNavigateToRoute != null) {
+                                onNavigateToRoute(targetRoute!!)
+                            }
                         }
                     )
                 }

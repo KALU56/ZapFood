@@ -19,21 +19,15 @@ export function inferStatusTone(status?: string | null): Tone {
   switch ((status ?? "").toUpperCase()) {
     case "APPROVED":
     case "ACTIVE":
-    case "VERIFIED":
     case "DELIVERED":
     case "COMPLETED":
-    case "SUCCESS":
-    case "RESOLVED":
     case "READY":
-    case "ARRIVED":
+    case "PICKED_UP":
       return "green";
-    case "PENDING_REVIEW":
     case "PENDING":
-    case "VERIFYING":
-    case "BOOKED":
-    case "IN_PROGRESS":
-    case "PROCESSING":
+    case "PENDING_CHECK":
     case "TAKEAWAY":
+    case "PLACED":
       return "amber";
     case "REJECTED":
     case "SUSPENDED":
@@ -42,14 +36,11 @@ export function inferStatusTone(status?: string | null): Tone {
     case "DEACTIVATED":
       return "red";
     case "ACCEPTED":
-    case "ON_THE_WAY":
     case "DELIVERY":
-    case "OPEN":
       return "blue";
     case "PREPARING":
     case "PAID":
-    case "SENT_TO_VENDOR":
-    case "DINE_IN":
+    case "ONSITE":
       return "purple";
     default:
       return "neutral";

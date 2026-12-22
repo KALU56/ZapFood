@@ -1,7 +1,6 @@
 package com.example.food.data.repository
 
 import com.example.food.data.model.Vendor
-import com.example.food.data.model.VerificationStatus
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -35,12 +34,9 @@ class VendorRealtimeRepository @Inject constructor() {
 
     suspend fun completeOnboarding(vendorId: String): Boolean {
         return try {
-            vendorsCollection.document(vendorId).update(
-                mapOf(
-                    "profileCompleted" to true,
-                    "verificationStatus" to VerificationStatus.PENDING_REVIEW.name
-                )
-            ).await()
+            vendorsCollection.document(vendorId)
+                .update("profileCompleted", true)
+                .await()
             true
         } catch (e: Exception) {
             false

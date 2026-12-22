@@ -3,8 +3,8 @@ package com.example.food.data.repository
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Meal
 import com.example.food.data.model.MealFilters
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -40,33 +40,19 @@ class MealRepository {
     fun getFilteredMeals(filters: MealFilters): Flow<Resource<List<Meal>>> = callbackFlow {
         trySend(Resource.Loading())
 
-        var query: Query = mealsCollection
-
-        filters.category?.let { query = query.whereEqualTo("category", it.name) }
-        filters.vendorId?.let { query = query.whereEqualTo("vendorId", it) }
-        
-        // Metadata Filters
-        filters.cuisineType?.let { query = query.whereEqualTo("cuisineType", it.name) }
-        filters.spiceLevel?.let { query = query.whereEqualTo("spiceLevel", it.name) }
-        filters.fastingFriendly?.let { query = query.whereEqualTo("fastingFriendly", it) }
-        filters.veganFriendly?.let { query = query.whereEqualTo("veganFriendly", it) }
-        filters.proteinLevel?.let { query = query.whereEqualTo("proteinLevel", it.name) }
-        filters.carbLevel?.let { query = query.whereEqualTo("carbLevel", it.name) }
-        filters.oilLevel?.let { query = query.whereEqualTo("oilLevel", it.name) }
-        filters.foodType?.let { query = query.whereEqualTo("foodType", it.name) }
-        filters.dietType?.let { query = query.whereEqualTo("dietType", it.name) }
-        
-        // List/Array filters
-        filters.mealTime?.let { query = query.whereArrayContains("mealTime", it.name) }
-        filters.tag?.let { query = query.whereArrayContains("tags", it) }
-
-        
-        // Search
-        filters.query?.let {
-            if (it.isNotEmpty()) {
-                query = query.whereGreaterThanOrEqualTo("name", it)
-                    .whereLessThanOrEqualTo("name", it + "\uf8ff")
-            }
+        val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
+        val isApprovedOwner = try {
+            filters.vendorId != null
+                && filters.vendorId == currentUserId
+                && isApprovedVendor(currentUserId)
+        } catch (e: Exception) {
+            trySend(Resource.Error(e.localizedMessage ?: "Unable to check vendor access"))
+            return@callbackFlow
+        }
+        val query = if (isApprovedOwner) {
+            mealsCollection.whereEqualTo("vendorId", filters.vendorId)
+        } else {
+            mealsCollection.whereEqualTo("available", true)
         }
 
         val listener = query.addSnapshotListener { snapshot, error ->
@@ -83,10 +69,37 @@ class MealRepository {
                     null
                 }
             } ?: emptyList()
-            trySend(Resource.Success(meals))
+            trySend(Resource.Success(meals.filter { it.matches(filters) }))
         }
 
         awaitClose { listener.remove() }
+    }
+
+    private suspend fun isApprovedVendor(userId: String?): Boolean {
+        if (userId == null) return false
+        val user = firestore.collection("users").document(userId).get().await()
+        val vendor = firestore.collection("vendors").document(userId).get().await()
+        return user.getString("role") == "VENDOR" && vendor.getString("status") == "approved"
+    }
+
+    private fun Meal.matches(filters: MealFilters): Boolean {
+        if (filters.vendorId != null && vendorId != filters.vendorId) return false
+        if (filters.category != null && category != filters.category.name) return false
+        if (filters.cuisineType != null && cuisineType != filters.cuisineType) return false
+        if (filters.spiceLevel != null && spiceLevel != filters.spiceLevel) return false
+        if (filters.fastingFriendly != null && fastingFriendly != filters.fastingFriendly) return false
+        if (filters.veganFriendly != null && veganFriendly != filters.veganFriendly) return false
+        if (filters.proteinLevel != null && proteinLevel != filters.proteinLevel) return false
+        if (filters.carbLevel != null && carbLevel != filters.carbLevel) return false
+        if (filters.oilLevel != null && oilLevel != filters.oilLevel) return false
+        if (filters.foodType != null && foodType != filters.foodType) return false
+        if (filters.dietType != null && dietType != filters.dietType) return false
+        if (filters.mealTime != null && filters.mealTime !in mealTime) return false
+        if (filters.tag != null && filters.tag !in tags) return false
+        if (!filters.query.isNullOrBlank() &&
+            !name.contains(filters.query.trim(), ignoreCase = true)
+        ) return false
+        return true
     }
 
     // ── Search Preparation Queries ──────────────────────────

@@ -20,18 +20,6 @@ enum class ServiceTag(val displayName: String, val icon: String) {
     CHEF_AT_HOME("Chef at Home", "👨‍🍳")
 }
 
-enum class VerificationStatus {
-    PENDING_REVIEW,
-    VERIFYING,
-    ACTIVE,
-    APPROVED,
-    SUSPENDED,
-    REJECTED,
-    // Legacy support
-    PENDING,
-    VERIFIED
-}
-
 data class OperatingHours(
     val open: String = "08:00",
     val close: String = "22:00",
@@ -48,6 +36,10 @@ data class Vendor(
     val operatingHours: Map<String, OperatingHours> = emptyMap(),
     val deliveryRadiusKm: Double = 5.0,
     val phoneNumber: String = "",
+    val businessAddress: String = "",
+    val payAccountType: String = "",
+    val payAccountNumber: String = "",
+    val payAccountName: String = "",
     val serviceTags: List<ServiceTag> = emptyList(),
     val logoUrl: String? = null,
     val coverImageUrl: String? = null, // Header image for discovery
@@ -57,23 +49,11 @@ data class Vendor(
     val deliveryTimeMin: Int = 20,
     val deliveryTimeMax: Int = 45,
     val deliveryFee: Double = 0.0,
-    val verified: Boolean = false,
-    val verificationStatus: VerificationStatus = VerificationStatus.PENDING_REVIEW,
     val profileCompleted: Boolean = false,
     @get:com.google.firebase.firestore.PropertyName("isActive")
     val isActive: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val verificationInfo: VendorVerificationInfo? = null,
     val latitude: Double? = null,
-    val longitude: Double? = null
-)
-
-data class VendorVerificationInfo(
-    val businessLicenseUrl: String? = null,
-    val taxId: String? = null,
-    val sanitationCertificateUrl: String? = null,
-    val bankAccountInfo: String? = null,
-    val mobileMoneyNumber: String? = null,
-    val nationalIdUrl: String? = null,
-    val payoutAccountName: String? = null
+    val longitude: Double? = null,
+    val status: String = "pending"
 )

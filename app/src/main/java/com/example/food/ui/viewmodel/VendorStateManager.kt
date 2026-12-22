@@ -3,7 +3,6 @@ package com.example.food.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.data.model.Vendor
-import com.example.food.data.model.VerificationStatus
 import com.example.food.data.repository.VendorRealtimeRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -23,7 +22,8 @@ sealed class VendorUIState {
 
 class VendorStateManager @Inject constructor(
     private val repository: VendorRealtimeRepository = VendorRealtimeRepository(),
-    private val statusListener: com.example.food.data.repository.VendorStatusListener = com.example.food.data.repository.VendorStatusListener()
+    private val statusListener: com.example.food.data.repository.VendorStatusListener = com.example.food.data.repository.VendorStatusListener(),
+    private val vendorRepository: com.example.food.data.repository.VendorRepository = com.example.food.data.repository.VendorRepository()
 ) : ViewModel() {
 
     private val _vendor = MutableStateFlow<Vendor?>(null)
@@ -54,12 +54,12 @@ class VendorStateManager @Inject constructor(
         
         if (!vendor.profileCompleted) return VendorUIState.OnboardingRequired
 
-        return when (vendor.verificationStatus) {
-            VerificationStatus.PENDING_REVIEW, VerificationStatus.PENDING -> VendorUIState.PendingReview
-            VerificationStatus.VERIFYING -> VendorUIState.Verifying
-            VerificationStatus.ACTIVE, VerificationStatus.VERIFIED, VerificationStatus.APPROVED -> VendorUIState.Active
-            VerificationStatus.SUSPENDED -> VendorUIState.Suspended
-            VerificationStatus.REJECTED -> VendorUIState.Rejected
+        return when (vendor.status) {
+            "pending" -> VendorUIState.PendingReview
+            "approved" -> VendorUIState.Active
+            "suspended" -> VendorUIState.Suspended
+            "rejected" -> VendorUIState.Rejected
+            else -> VendorUIState.OnboardingRequired
         }
     }
 
@@ -82,6 +82,16 @@ class VendorStateManager @Inject constructor(
                 android.util.Log.e("VendorStateManager", "Error toggling active status: ${e.message}")
             }
         }
+    }
+
+    suspend fun updatePaymentAccount(
+        accountType: String,
+        accountNumber: String,
+        accountName: String
+    ): com.example.food.core.util.Resource<Unit> {
+        val vendorId = _vendor.value?.id
+            ?: return com.example.food.core.util.Resource.Error("Vendor profile is unavailable.")
+        return vendorRepository.updatePaymentAccount(vendorId, accountType, accountNumber, accountName)
     }
 }
 

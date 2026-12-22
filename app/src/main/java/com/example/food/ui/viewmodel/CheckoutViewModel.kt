@@ -1,14 +1,10 @@
 package com.example.food.ui.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.*
 import com.example.food.data.repository.OrderRepository
-import com.example.food.domain.manager.OrderStateSynchronizer
 import com.example.food.domain.manager.UnifiedOrderManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,24 +12,28 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.example.food.data.repository.VendorRepository
+
 data class CheckoutUiState(
     val orderType: OrderType = OrderType.DELIVERY,
-    // Unified info blocks matching the Order model
     val deliveryInfo: DeliveryDetails = DeliveryDetails(),
-    val pickupInfo: TakeawayDetails = TakeawayDetails(),
     val dineInInfo: DineInDetails = DineInDetails(),
-    val paymentMethod: PaymentMethod = PaymentMethod.CARD,
+    val paymentType: PaymentType = PaymentType.TRANSFER,
+    val paymentBank: String = "",
+    val paymentRef: String = "",
+    val paymentExtra: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
-    val placedOrder: Order? = null
+    val placedOrder: Order? = null,
+    val vendor: Vendor? = null
 )
 
 class CheckoutViewModel @Inject constructor() : ViewModel() {
 
     private val orderRepository = OrderRepository()
+    private val vendorRepository = VendorRepository()
     private val unifiedOrderManager = UnifiedOrderManager(
-        orderRepository = orderRepository,
-        synchronizer = OrderStateSynchronizer(orderRepository)
+        orderRepository = orderRepository
     )
 
     private val _uiState = MutableStateFlow(CheckoutUiState())
@@ -42,36 +42,44 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
     private val _isPlacingOrder = MutableStateFlow(false)
     val isPlacingOrder: StateFlow<Boolean> = _isPlacingOrder.asStateFlow()
 
-    var pointsToRedeem by mutableIntStateOf(0)
-
-    fun initializeWithSession(session: SmartTableSession) {
-        _uiState.value = _uiState.value.copy(
-            orderType = OrderType.DINE_IN,
-            dineInInfo = DineInDetails(
-                tableNumber = session.tableNumber,
-                isCheckedIn = true
-            )
-        )
+    fun loadVendor(vendorId: String) {
+        if (vendorId.isBlank() || _uiState.value.vendor?.id == vendorId) return
+        viewModelScope.launch {
+            val vendor = vendorRepository.getVendorById(vendorId)
+            if (vendor != null) {
+                _uiState.value = _uiState.value.copy(vendor = vendor)
+            }
+        }
     }
 
     fun setOrderType(type: OrderType) {
-        _uiState.value = _uiState.value.copy(orderType = type, error = null)
+        val paymentType = if (type == OrderType.DELIVERY) PaymentType.TRANSFER else _uiState.value.paymentType
+        _uiState.value = _uiState.value.copy(orderType = type, paymentType = paymentType, error = null)
     }
 
     fun updateDeliveryInfo(details: DeliveryDetails) {
         _uiState.value = _uiState.value.copy(deliveryInfo = details)
     }
 
-    fun updatePickupInfo(details: TakeawayDetails) {
-        _uiState.value = _uiState.value.copy(pickupInfo = details)
-    }
-
     fun updateDineInInfo(details: DineInDetails) {
         _uiState.value = _uiState.value.copy(dineInInfo = details)
     }
 
-    fun setPaymentMethod(method: PaymentMethod) {
-        _uiState.value = _uiState.value.copy(paymentMethod = method)
+    fun setPaymentMethod(type: PaymentType) {
+        if (_uiState.value.orderType == OrderType.DELIVERY && type != PaymentType.TRANSFER) return
+        _uiState.value = _uiState.value.copy(paymentType = type, error = null)
+    }
+
+    fun setPaymentRef(reference: String) {
+        _uiState.value = _uiState.value.copy(paymentRef = reference, error = null)
+    }
+
+    fun setPaymentBank(bank: String) {
+        _uiState.value = _uiState.value.copy(paymentBank = bank, error = null)
+    }
+
+    fun setPaymentExtra(extra: String) {
+        _uiState.value = _uiState.value.copy(paymentExtra = extra, error = null)
     }
 
     fun setPlacingOrder(placing: Boolean) {
@@ -83,22 +91,38 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
      * Caller supplies the partially-constructed [Order]; the manager
      * will validate type-specific info and persist it.
      */
-    fun placeOrder(order: Order, onResult: (Resource<Order>) -> Unit) {
+    fun placeOrder(
+        order: Order,
+        deliveryContact: DeliveryContact?,
+        onResult: (Resource<Order>) -> Unit
+    ) {
         viewModelScope.launch {
             _isPlacingOrder.value = true
             _uiState.value = _uiState.value.copy(error = null)
 
-            // Attach the unified info blocks from UI state
             val state = _uiState.value
+            val vendorName = state.vendor?.businessName?.takeIf(String::isNotBlank)
+                ?: vendorRepository.getVendorById(order.vendorId)?.businessName.orEmpty()
             val enrichedOrder = order.copy(
-                orderType = state.orderType,
-                paymentMethod = state.paymentMethod,
-                deliveryInfo = state.deliveryInfo.takeIf { state.orderType == OrderType.DELIVERY },
-                pickupInfo   = state.pickupInfo.takeIf   { state.orderType == OrderType.TAKEAWAY },
-                dineInInfo   = state.dineInInfo.takeIf   { state.orderType == OrderType.DINE_IN }
+                type = state.orderType,
+                businessName = vendorName.ifBlank { order.businessName },
+                dropOffKey = state.deliveryInfo.dropOffKey,
+                dropOffGroup = state.deliveryInfo.dropOffGroup,
+                tableNote = state.dineInInfo.tableNumber,
+                paymentType = state.paymentType,
+                paymentBank = null,
+                paymentRef = null,
+                paymentExtra = null,
+                paymentStatus = if (state.paymentType == PaymentType.TRANSFER) {
+                    PaymentStatus.AWAITING_PAYMENT
+                } else {
+                    PaymentStatus.NOT_REQUIRED
+                },
+                deliveryFee = com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType),
+                total = order.foodTotal + com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType)
             )
 
-            val result = unifiedOrderManager.placeOrder(enrichedOrder)
+            val result = unifiedOrderManager.placeOrder(enrichedOrder, deliveryContact)
             _isPlacingOrder.value = false
 
             if (result is Resource.Error) {

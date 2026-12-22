@@ -1,130 +1,170 @@
 package com.example.food.ui.screens.orders
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.DeliveryDining
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.example.food.R
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
+import com.example.food.data.model.CustomerOrderPolicy
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.OrderStatusTransition
+import com.example.food.data.model.OrderType
+import com.example.food.data.model.PaymentStatus
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
-import java.util.*
-import com.example.food.data.model.PaymentStatus
-import com.example.food.data.model.PaymentMethod
-import com.example.food.ui.viewmodel.PaymentViewModel
-import com.example.food.ui.viewmodel.PaymentState
-
-private val notifiedOrderStates = mutableSetOf<String>()
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun OrderHistoryScreen(
     userViewModel: UserViewModel,
     orderViewModel: OrderViewModel,
-    paymentViewModel: PaymentViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToFeedback: (String) -> Unit,
     onNavigateToTracking: (String) -> Unit
 ) {
     val user by userViewModel.user.collectAsState()
     val ordersState by orderViewModel.userOrders.collectAsState()
-    val colorScheme = MaterialTheme.colorScheme
+    val pendingWrites by orderViewModel.pendingOrderWrites.collectAsState()
+    val snackbarHost = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
-    LaunchedEffect(user) {
-        user?.let { orderViewModel.fetchUserOrders(it.userId) }
+    LaunchedEffect(user?.userId) {
+        user?.userId?.let(orderViewModel::fetchUserOrders)
     }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(ordersState) {
-        val state = ordersState
-        if (state is Resource.Success) {
-            state.data?.firstOrNull()?.let { latestOrder ->
-                val notificationKey = "${latestOrder.orderId}_${latestOrder.orderStatus.name}"
-                if (!notifiedOrderStates.contains(notificationKey)) {
-                    if (latestOrder.orderStatus == com.example.food.data.model.OrderStatus.ACCEPTED || 
-                        latestOrder.orderStatus == com.example.food.data.model.OrderStatus.PREPARING) {
-                        user?.userId?.let { uid ->
-                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
-                                context,
-                                uid,
-                                "Order Update: ${latestOrder.orderStatus.name}",
-                                "Order #${latestOrder.orderId.take(8)} is now ${latestOrder.orderStatus.name}"
-                            )
-                            notifiedOrderStates.add(notificationKey)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colorScheme.background)
-    ) {
-        TopNavBar(title = "Order History", onBackClick = onNavigateBack)
-
+    Scaffold(
+        topBar = {
+            TopNavBar(
+                title = stringResource(R.string.customer_history_title),
+                onBackClick = onNavigateBack
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHost) }
+    ) { padding ->
         when (val state = ordersState) {
             is Resource.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colorScheme.primary)
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Text(
+                            stringResource(R.string.customer_history_loading),
+                            modifier = Modifier.padding(top = 12.dp)
+                        )
+                    }
                 }
             }
             is Resource.Error -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = state.message ?: "An error occurred", color = colorScheme.error)
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        stringResource(R.string.customer_history_error),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    OutlinedButton(
+                        onClick = { user?.userId?.let(orderViewModel::retryFetchUserOrders) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.customer_try_again))
+                    }
                 }
             }
             is Resource.Success -> {
-                val orders = state.data ?: emptyList()
+                val orders = state.data.orEmpty()
                 if (orders.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = "No orders found", color = colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(padding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(stringResource(R.string.customer_history_empty))
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.fillMaxSize().padding(padding),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(orders) { order ->
+                        items(orders, key = { it.orderId }) { order ->
                             OrderHistoryCard(
-                                order = order, 
-                                dateFormat = dateFormat,
+                                order = order,
+                                dateFormat = remember {
+                                    SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+                                },
+                                isCancelling = order.orderId in pendingWrites,
                                 onCancel = {
-                                    user?.let { u ->
-                                        orderViewModel.cancelOrder(u, order.orderId) { /* Handle result */ }
+                                    val activeUser = user
+                                    if (activeUser == null) {
+                                        scope.launch {
+                                            snackbarHost.showSnackbar(
+                                                context.getString(R.string.customer_cancel_order_failed)
+                                            )
+                                        }
+                                    } else {
+                                        orderViewModel.cancelOrder(activeUser, order.orderId) { result ->
+                                            scope.launch {
+                                                snackbarHost.showSnackbar(
+                                                    if (result is Resource.Success) {
+                                                        context.getString(R.string.customer_order_cancel_success)
+                                                    } else {
+                                                        context.getString(R.string.customer_cancel_order_failed)
+                                                    }
+                                                )
+                                            }
+                                        }
                                     }
                                 },
-                                onRetryPayment = {
-                                    user?.let { u ->
-                                        paymentViewModel.retryPayment(
-                                            orderId = order.orderId,
-                                            userId = u.userId,
-                                            amount = order.totalAmount,
-                                            method = order.paymentMethod
-                                        )
-                                    }
-                                },
-                                onLeaveFeedback = {
-                                    onNavigateToFeedback(order.orderId)
-                                },
+                                onLeaveFeedback = { onNavigateToFeedback(order.orderId) },
                                 onNavigateToTracking = onNavigateToTracking
                             )
                         }
@@ -137,118 +177,135 @@ fun OrderHistoryScreen(
 
 @Composable
 fun OrderHistoryCard(
-    order: Order, 
-    dateFormat: SimpleDateFormat, 
+    order: Order,
+    dateFormat: SimpleDateFormat,
+    isCancelling: Boolean,
     onCancel: () -> Unit,
-    onRetryPayment: () -> Unit,
     onLeaveFeedback: () -> Unit,
     onNavigateToTracking: (String) -> Unit
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = colorScheme.surfaceVariant,
+        color = colors.surfaceVariant,
         shape = RoundedCornerShape(16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = "Order #${(order.orderId ?: "id").take(8).uppercase()}",
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSurface,
-                    fontSize = 14.sp
-                )
-                Text(
-                    text = dateFormat.format(Date(order.createdAt)),
-                    fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariant
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            order.items?.filterNotNull()?.forEach { item ->
-                Text(
-                    text = "${item.quantity}x ${item.name ?: "Item"}",
-                    fontSize = 13.sp,
-                    color = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 2.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = colorScheme.outline.copy(alpha = 0.2f), thickness = 1.dp)
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text(text = "Total Amount", fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(
+                        imageVector = orderTypeIcon(order.type),
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
                     Text(
-                        text = "ETB ${order.totalAmount}",
-                        fontSize = 16.sp,
+                        stringResource(
+                            R.string.customer_order_number,
+                            order.orderId.take(8).uppercase()
+                        ),
+                        modifier = Modifier.padding(start = 8.dp),
                         fontWeight = FontWeight.Bold,
-                        color = colorScheme.primary
+                        color = colors.onSurface
                     )
                 }
-                
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PaymentBadge(status = order.paymentStatus)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    StatusBadge(status = order.orderStatus)
+                StatusBadge(order.status)
+            }
+            Text(
+                stringResource(
+                    R.string.customer_order_vendor,
+                    order.businessName.ifBlank { stringResource(R.string.customer_vendor) }
+                ),
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                dateFormat.format(Date(order.createdAt)),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (order.type == OrderType.DELIVERY) {
+                Text(
+                    stringResource(
+                        R.string.customer_history_drop_off,
+                        com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey)
+                    ),
+                    color = colors.onSurfaceVariant
+                )
+            }
+            order.items.forEach { item ->
+                Text(
+                    "${item.quantity}x ${item.name}",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            HorizontalDivider(color = colors.outline.copy(alpha = 0.3f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(stringResource(R.string.customer_order_total), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        "ETB ${"%,.2f".format(order.total)}",
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary
+                    )
                 }
+                PaymentBadge(order.paymentStatus)
             }
 
-            if (order.paymentStatus == PaymentStatus.FAILED && order.orderStatus == OrderStatus.PENDING) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onRetryPayment,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Retry Payment", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            if (order.orderStatus == OrderStatus.PENDING) {
-                Spacer(modifier = Modifier.height(16.dp))
+            if (CustomerOrderPolicy.canCancel(order.status)) {
                 OutlinedButton(
                     onClick = onCancel,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.error),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.error.copy(alpha = 0.5f)),
+                    enabled = !isCancelling,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Cancel Order", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            
-            if (order.orderStatus == OrderStatus.PENDING || order.orderStatus == OrderStatus.ACCEPTED || 
-                order.orderStatus == OrderStatus.PREPARING || order.orderStatus == OrderStatus.READY || 
-                order.orderStatus == OrderStatus.ON_THE_WAY) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = { onNavigateToTracking(order.orderId) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFFF).copy(alpha = 0.1f), contentColor = Color(0xFF00BFFF)),
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF00BFFF).copy(alpha = 0.3f))
-                ) {
-                    Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Track Order", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    if (isCancelling) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            stringResource(R.string.customer_cancelling_order),
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    } else {
+                        Text(stringResource(R.string.customer_cancel_order))
+                    }
                 }
             }
 
-            if (order.orderStatus == OrderStatus.DELIVERED) {
-                Spacer(modifier = Modifier.height(16.dp))
+            if (order.status in setOf(
+                    OrderStatus.PLACED,
+                    OrderStatus.ACCEPTED,
+                    OrderStatus.PREPARING,
+                    OrderStatus.READY,
+                    OrderStatus.PICKED_UP
+                )
+            ) {
+                Button(
+                    onClick = { onNavigateToTracking(order.orderId) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.customer_track_order))
+                }
+            }
+            if (OrderStatusTransition.canReview(order)) {
                 Button(
                     onClick = onLeaveFeedback,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF32CD32)),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("Leave Feedback", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.customer_leave_feedback))
                 }
             }
         }
@@ -256,24 +313,21 @@ fun OrderHistoryCard(
 }
 
 @Composable
-fun PaymentBadge(status: PaymentStatus) {
+private fun PaymentBadge(status: PaymentStatus) {
     val color = when (status) {
-        PaymentStatus.INITIATED, PaymentStatus.PROCESSING -> Color.Gray
-        PaymentStatus.SUCCESS -> Color(0xFF32CD32)
-        PaymentStatus.FAILED -> Color.Red
-        PaymentStatus.REFUNDED -> Color(0xFF00BFFF)
+        PaymentStatus.PAID -> Color(0xFF2E7D32)
+        PaymentStatus.FAILED -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    
     Surface(
-        color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, color)
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(8.dp)
     ) {
         Text(
-            text = "PAY: ${status.name}",
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            paymentStatusLabel(status),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
             color = color,
-            fontSize = 9.sp,
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
     }
@@ -282,27 +336,48 @@ fun PaymentBadge(status: PaymentStatus) {
 @Composable
 fun StatusBadge(status: OrderStatus) {
     val color = when (status) {
-        OrderStatus.INITIATED, OrderStatus.PAYMENT_PENDING, OrderStatus.PAYMENT_PROCESSING -> Color.Gray
-        OrderStatus.PAID, OrderStatus.SENT_TO_VENDOR -> Color(0xFFE91E63)
-        OrderStatus.PENDING, OrderStatus.BOOKED -> Color(0xFFFFA500)
-        OrderStatus.ACCEPTED, OrderStatus.PREPARING -> Color(0xFF00BFFF)
-        OrderStatus.READY, OrderStatus.ON_THE_WAY, OrderStatus.ARRIVED -> Color(0xFF32CD32)
-        OrderStatus.DELIVERED -> Color(0xFF008000)
-        OrderStatus.COMPLETED -> Color(0xFF4CAF50)   // QR-verified takeaway complete
-        OrderStatus.CANCELLED -> Color(0xFFFF0000)
+        OrderStatus.PLACED -> Color(0xFFE68A00)
+        OrderStatus.ACCEPTED, OrderStatus.PREPARING -> Color(0xFF1976D2)
+        OrderStatus.READY, OrderStatus.PICKED_UP -> Color(0xFF2E7D32)
+        OrderStatus.DELIVERED, OrderStatus.COMPLETED -> Color(0xFF00897B)
+        OrderStatus.CANCELLED, OrderStatus.REJECTED -> MaterialTheme.colorScheme.error
     }
-    
-    Surface(
-        color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, color)
-    ) {
+    Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
         Text(
-            text = status.name,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            orderStatusLabel(status),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
             color = color,
-            fontSize = 10.sp,
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )
     }
+}
+
+@Composable
+private fun paymentStatusLabel(status: PaymentStatus): String = when (status) {
+    PaymentStatus.INITIATED -> stringResource(R.string.payment_status_initiated)
+    PaymentStatus.AWAITING_PAYMENT -> stringResource(R.string.payment_status_awaiting)
+    PaymentStatus.NOT_REQUIRED -> stringResource(R.string.payment_status_not_required)
+    PaymentStatus.PENDING_CHECK -> stringResource(R.string.payment_status_pending_check)
+    PaymentStatus.PAID -> stringResource(R.string.payment_status_paid)
+    PaymentStatus.FAILED -> stringResource(R.string.payment_status_failed)
+}
+
+@Composable
+private fun orderStatusLabel(status: OrderStatus): String = when (status) {
+    OrderStatus.PLACED -> stringResource(R.string.customer_status_placed)
+    OrderStatus.ACCEPTED -> stringResource(R.string.customer_status_accepted)
+    OrderStatus.PREPARING -> stringResource(R.string.customer_status_preparing)
+    OrderStatus.READY -> stringResource(R.string.customer_status_ready)
+    OrderStatus.PICKED_UP -> stringResource(R.string.customer_status_picked_up)
+    OrderStatus.DELIVERED -> stringResource(R.string.customer_status_delivered)
+    OrderStatus.COMPLETED -> stringResource(R.string.customer_status_completed)
+    OrderStatus.CANCELLED -> stringResource(R.string.customer_status_cancelled)
+    OrderStatus.REJECTED -> stringResource(R.string.customer_status_rejected)
+}
+
+private fun orderTypeIcon(type: OrderType): ImageVector = when (type) {
+    OrderType.DELIVERY -> Icons.Default.DeliveryDining
+    OrderType.TAKEAWAY -> Icons.Default.ShoppingBag
+    OrderType.ONSITE -> Icons.Default.Restaurant
 }

@@ -12,16 +12,15 @@ import com.example.food.ui.screens.auth.SignUpScreen
 import com.example.food.ui.screens.auth.SplashScreen
 import com.example.food.ui.screens.auth.WelcomeScreen
 import com.example.food.ui.screens.auth.ForgotPasswordScreen
-import com.example.food.ui.screens.auth.ResetPasswordScreen
 import com.example.food.ui.screens.cart.CartScreen
 import com.example.food.ui.screens.details.ProductDetailsScreen
 import com.example.food.ui.screens.home.HomeScreen
 import com.example.food.ui.screens.menu.MenuScreen
-import com.example.food.ui.screens.auth.PhoneLoginScreen
-import com.example.food.ui.screens.auth.OTPVerificationScreen
 import com.example.food.ui.screens.auth.AuthViewModel
 import com.example.food.ui.screens.profile.ProfileScreen
 import com.example.food.ui.screens.profile.ProfileEditScreen
+import com.example.food.ui.screens.delivery.DeliveryApplicationScreen
+import com.example.food.ui.screens.driver.DeliveryDashboardScreen
 import com.example.food.ui.screens.search.SearchScreen
 import com.example.food.ui.screens.notifications.NotificationScreen
 import com.example.food.ui.screens.address.AddressScreen
@@ -29,30 +28,17 @@ import com.example.food.ui.screens.address.AddressFormScreen
 import com.example.food.ui.screens.orders.OrderHistoryScreen
 import com.example.food.ui.screens.orders.OrderTrackingScreen
 import com.example.food.ui.viewmodel.UserViewModel
-import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.SearchViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
 import com.example.food.data.repository.RecentSearchRepository
 import com.example.food.ui.screens.search.GlobalSearchScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.food.ui.screens.auth.PreferencesOnboardingScreen
-import com.example.food.ui.screens.menu.SmartPreferenceScreen
-import com.example.food.ui.screens.menu.CustomPlanCreatorScreen
 import com.example.food.ui.screens.checkout.CheckoutScreen
 import com.example.food.ui.screens.cart.OrderSuccessScreen
-import com.example.food.ui.screens.details.MealPlanDetailsScreen
 import com.example.food.ui.screens.vendor.VendorDashboardScreen
 import com.example.food.ui.screens.vendor.VendorOrdersScreen
 import com.example.food.ui.screens.vendor.VendorMenuManagementScreen
-import com.example.food.ui.screens.vendor.VendorAnalyticsScreen
 import com.example.food.ui.screens.vendor.VendorStoreScreen
-import com.example.food.ui.screens.vendor.VendorPickupScannerScreen
-import com.example.food.ui.screens.vendor.VendorMenuQRScreen
-import com.example.food.ui.screens.menu.VendorMenuQRScannerScreen
-import com.example.food.ui.screens.menu.VendorMenuFromQRScreen
-import com.example.food.ui.screens.support.SupportTicketScreen
-import com.example.food.ui.screens.admin.AdminSupportDashboardScreen
 import com.example.food.ui.screens.feedback.FeedbackScreen
 import com.example.food.ui.screens.onboarding.OnboardingScreen
 import com.example.food.ui.viewmodel.OnboardingViewModel
@@ -64,41 +50,55 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.ge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.food.ui.components.BottomNavBar
 import com.example.food.ui.screens.vendor.VendorDiscoveryScreen
-import com.example.food.ui.components.AdminBottomNavBar
-import com.example.food.ui.screens.admin.AdminAnalyticsScreen
-import com.example.food.ui.screens.admin.AdminControlCenterScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.example.food.MainActivity
+import com.example.food.R
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.ContextCompat
 
 @Composable
 fun AppNavigation(
     navController: NavHostController,
     userViewModel: UserViewModel = viewModel(),
-    mealPlanViewModel: MealPlanViewModel = viewModel(),
     mealViewModel: com.example.food.ui.viewmodel.MealViewModel = viewModel(),
     orderViewModel: com.example.food.ui.viewmodel.OrderViewModel = viewModel(),
     cartViewModel: CartViewModel = viewModel(),
-    paymentViewModel: com.example.food.ui.viewmodel.PaymentViewModel = viewModel(),
-    recommendationViewModel: RecommendationViewModel = viewModel(),
     authViewModel: AuthViewModel = viewModel(),
     addressViewModel: com.example.food.ui.viewmodel.AddressViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel(),
-    vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel(),
-    smartTableViewModel: com.example.food.ui.viewmodel.SmartTableViewModel = viewModel()
+    vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     
     val user by userViewModel.user.collectAsState()
     val userRole = user?.role ?: com.example.food.data.model.UserRole.CUSTOMER
+    NotificationPermissionPrompt(user?.userId)
 
     val customerBottomBarRoutes = listOf(
         Screen.Home.route,
@@ -110,36 +110,93 @@ fun AppNavigation(
         Screen.VendorDashboard.route,
         Screen.VendorOrders.route,
         Screen.VendorMenu.route,
-        Screen.VendorAnalytics.route,
         Screen.VendorStore.route
     )
-    val adminBottomBarRoutes = listOf(
-        Screen.AdminDashboard.route,
-        Screen.AdminVendorManagement.route,
-        Screen.AdminOrderMonitoring.route,
-        Screen.AdminAnalytics.route,
-        Screen.AdminControlCenter.route
-    )
-
-    // Handle Notification Navigation
-    LaunchedEffect(MainActivity.pendingNotificationRoute) {
-        MainActivity.pendingNotificationRoute?.let { route ->
+    // Handle Notification Navigation (role-guarded; ignores mismatched routes safely)
+    LaunchedEffect(MainActivity.pendingNotificationRoute, user) {
+        val route = MainActivity.pendingNotificationRoute ?: return@LaunchedEffect
+        val loadedUser = user ?: return@LaunchedEffect
+        val canOpen = when {
+            route == Screen.DeliveryBoard.route ->
+                loadedUser.deliveryStatus == "approved"
+            route == "support_tickets_screen" || route == "admin_support_dashboard_screen" -> false
+            route == Screen.VendorOrders.route || route.startsWith("vendor_order_detail/") ->
+                loadedUser.role == com.example.food.data.model.UserRole.VENDOR
+            route.startsWith("order_tracking_screen/") ->
+                loadedUser.role == com.example.food.data.model.UserRole.CUSTOMER
+            else -> true
+        }
+        if (canOpen) {
             navController.navigate(route) {
-                // Ensure we don't build up a large stack
-                popUpTo(Screen.Home.route) { saveState = true }
                 launchSingleTop = true
-                restoreState = true
             }
-            MainActivity.clearNotificationRoute()
-            // Note: notificationId clearing is handled within NotificationScreen
+        }
+        MainActivity.clearNotificationRoute()
+    }
+
+    // Listen to the customer's own orders while running and show a local notification on status changes.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val orderStatusDetector = androidx.compose.runtime.remember(user?.userId, user?.role) {
+        com.example.food.domain.manager.OrderStatusChangeDetector(
+            if (user?.role == com.example.food.data.model.UserRole.VENDOR) {
+                com.example.food.domain.manager.NotificationViewerRole.VENDOR
+            } else {
+                com.example.food.domain.manager.NotificationViewerRole.CUSTOMER
+            }
+        )
+    }
+    LaunchedEffect(user?.userId, user?.role) {
+        val loadedUser = user
+        when (loadedUser?.role) {
+            com.example.food.data.model.UserRole.CUSTOMER -> {
+                orderViewModel.clearVendorOrders()
+                orderViewModel.fetchUserOrders(loadedUser.userId)
+                orderViewModel.userOrders.collect { resource ->
+                    if (resource is com.example.food.core.util.Resource.Success) {
+                        orderStatusDetector.onOrdersSnapshot(resource.data.orEmpty()).forEach {
+                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
+                                context = appContext,
+                                userId = loadedUser.userId,
+                                notification = it,
+                                route = Screen.OrderTracking.createRoute(it.orderId)
+                            )
+                        }
+                    }
+                }
+            }
+            com.example.food.data.model.UserRole.VENDOR -> {
+                orderViewModel.clearUserOrders()
+                orderViewModel.fetchVendorOrders(loadedUser.userId)
+                orderViewModel.vendorOrders.collect { resource ->
+                    if (resource is com.example.food.core.util.Resource.Success) {
+                        orderStatusDetector.onOrdersSnapshot(resource.data.orEmpty()).forEach {
+                            com.example.food.core.util.LocalNotificationHelper.showOrderNotification(
+                                context = appContext,
+                                userId = loadedUser.userId,
+                                notification = it,
+                                route = Screen.VendorOrderDetail.createRoute(it.orderId)
+                            )
+                        }
+                    }
+                }
+            }
+            else -> {
+            orderStatusDetector.reset()
+            orderViewModel.clearUserOrders()
+            orderViewModel.clearVendorOrders()
+            }
         }
     }
 
-    // REACTIVE REDIRECT — fixes the Firestore race condition.
-    // The splash navigates before user data loads. Once the user flow emits,
-    // we check the role and redirect vendors/admins to their respective OS immediately.
+    // Redirect signed-in users to their role-specific entry point after profile loading.
     LaunchedEffect(user, currentRoute) {
         val loadedUser = user ?: return@LaunchedEffect
+        if (currentRoute == Screen.DeliveryBoard.route && loadedUser.deliveryStatus != "approved") {
+            navController.navigate(Screen.Profile.route) {
+                popUpTo(Screen.DeliveryBoard.route) { inclusive = true }
+            }
+            return@LaunchedEffect
+        }
         val isOnCustomerScreen = currentRoute in customerBottomBarRoutes
         val isOnSplash = currentRoute == Screen.Splash.route
         
@@ -148,34 +205,23 @@ fun AppNavigation(
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
-        } else if (loadedUser.role == com.example.food.data.model.UserRole.ADMIN && (isOnCustomerScreen || isOnSplash)) {
-            navController.navigate(Screen.AdminDashboard.route) {
+        } else if (
+            loadedUser.role == com.example.food.data.model.UserRole.ADMIN &&
+            (isOnCustomerScreen || isOnSplash) &&
+            currentRoute != Screen.AdminWebsite.route
+        ) {
+            navController.navigate(Screen.AdminWebsite.route) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
         }
+
     }
 
     Scaffold(
         containerColor = if (userRole == com.example.food.data.model.UserRole.VENDOR || userRole == com.example.food.data.model.UserRole.ADMIN) androidx.compose.ui.graphics.Color(0xFF0F0F0F) else androidx.compose.ui.graphics.Color.Unspecified,
         bottomBar = {
-            if (userRole == com.example.food.data.model.UserRole.ADMIN) {
-                // Admin Control Center Navigation
-                if (currentRoute in adminBottomBarRoutes) {
-                    AdminBottomNavBar(
-                        currentRoute = currentRoute,
-                        onNavigate = { route ->
-                            navController.navigate(route) {
-                                popUpTo(Screen.AdminDashboard.route) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                }
-            } else if (userRole == com.example.food.data.model.UserRole.VENDOR) {
+            if (userRole == com.example.food.data.model.UserRole.VENDOR) {
                 // Vendor Merchant OS Navigation
                 if (currentRoute in vendorBottomBarRoutes) {
                     com.example.food.ui.components.VendorBottomNavBar(
@@ -185,13 +231,14 @@ fun AppNavigation(
                                 popUpTo(Screen.VendorDashboard.route) {
                                     saveState = true
                                 }
+
                                 launchSingleTop = true
                                 restoreState = true
                             }
                         }
                     )
                 }
-            } else {
+            } else if (userRole == com.example.food.data.model.UserRole.CUSTOMER) {
                 // Customer Navigation
                 if (currentRoute in customerBottomBarRoutes) {
                     BottomNavBar(
@@ -267,8 +314,7 @@ fun AppNavigation(
             composable(route = Screen.Welcome.route) {
                 WelcomeScreen(
                     onNavigateToLogin = { navController.navigate(Screen.Login.route) },
-                    onNavigateToSignUp = { navController.navigate(Screen.SignUp.route) },
-                    onNavigateToPhone = { navController.navigate(Screen.PhoneLogin.createRoute(false)) }
+                    onNavigateToSignUp = { navController.navigate(Screen.SignUp.route) }
                 )
             }
             
@@ -280,8 +326,7 @@ fun AppNavigation(
                         }
                     },
                     onNavigateToSignUp = { navController.navigate(Screen.SignUp.route) },
-                    onNavigateToForgotPassword = { navController.navigate(Screen.ForgotPassword.route) },
-                    onNavigateToPhone = { navController.navigate(Screen.PhoneLogin.createRoute(false)) }
+                    onNavigateToForgotPassword = { navController.navigate(Screen.ForgotPassword.route) }
                 )
             }
 
@@ -291,18 +336,6 @@ fun AppNavigation(
                 )
             }
 
-            composable(route = Screen.ResetPassword.route) { backStackEntry ->
-                val token = backStackEntry.arguments?.getString("token") ?: ""
-                ResetPasswordScreen(
-                    token = token,
-                    onNavigateToLogin = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.ForgotPassword.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
-            
             composable(route = Screen.SignUp.route) {
                 SignUpScreen(
                     onNavigateToOnboarding = { role ->
@@ -320,68 +353,12 @@ fun AppNavigation(
                 )
             }
             
-            composable(
-                route = Screen.PhoneLogin.route,
-                arguments = listOf(navArgument("isLinking") { type = NavType.BoolType })
-            ) { backStackEntry ->
-                val isLinking = backStackEntry.arguments?.getBoolean("isLinking") ?: false
-                PhoneLoginScreen(
-                    onNavigateToOTP = { phone, linking ->
-                        navController.navigate(Screen.OTPVerification.createRoute(phone, linking))
-                    },
-                    onNavigateBack = { navController.popBackStack() },
-                    isLinking = isLinking,
-                    viewModel = authViewModel
-                )
-            }
-
-            composable(
-                route = Screen.OTPVerification.route,
-                arguments = listOf(
-                    navArgument("phone") { type = NavType.StringType },
-                    navArgument("isLinking") { type = NavType.BoolType }
-                )
-            ) { backStackEntry ->
-                val phone = backStackEntry.arguments?.getString("phone") ?: ""
-                val isLinking = backStackEntry.arguments?.getBoolean("isLinking") ?: false
-                OTPVerificationScreen(
-                    phoneNumber = phone,
-                    isLinking = isLinking,
-                    onNavigateToHome = {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Welcome.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateBack = { navController.popBackStack() },
-                    viewModel = authViewModel
-                )
-            }
-
-            composable(route = Screen.PreferencesOnboarding.route) {
-                PreferencesOnboardingScreen(
-                    onComplete = { goals, diets ->
-                        // Save to ViewModel and navigate home
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.PreferencesOnboarding.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
-            
             composable(route = Screen.Home.route) {
                 HomeScreen(
                     userViewModel = userViewModel,
-                    mealPlanViewModel = mealPlanViewModel,
                     mealViewModel = mealViewModel,
-                    recommendationViewModel = recommendationViewModel,
                     onNavigateToDetails = { productId ->
                         navController.navigate(Screen.ProductDetails.createRoute(productId))
-                    },
-                    onNavigateToMealPlanDetails = { planId ->
-                        navController.navigate(Screen.MealPlanDetails.createRoute(planId))
-                    },
-                    onNavigateToSmartPreference = {
-                        navController.navigate(Screen.SmartPreference.route)
                     },
                     onNavigateToSearch = {
                         navController.navigate(Screen.Search.route)
@@ -392,21 +369,11 @@ fun AppNavigation(
                     onNavigateToVendorDiscovery = {
                         navController.navigate(Screen.VendorDiscovery.route)
                     },
-                    onNavigateToTableScan = {
-                        navController.navigate(Screen.SmartTableScan.route)
-                    },
-                    onNavigateToVendorQRScanner = {
-                        navController.navigate(Screen.VendorMenuQRScanner.route)
-                    },
-                    smartTableViewModel = smartTableViewModel
                 )
             }
             
             composable(route = Screen.Menu.route) {
                 MenuScreen(
-                    onNavigateToAI = { navController.navigate(Screen.SmartPreference.route) },
-                    onNavigateToCustom = { navController.navigate(Screen.CustomPlanCreator.route) },
-                    onNavigateToBrowse = { navController.navigate(Screen.Home.route) },
                     onNavigateToMeal = { mealId -> 
                         navController.navigate(Screen.ProductDetails.createRoute(mealId))
                     },
@@ -416,54 +383,24 @@ fun AppNavigation(
                     onNavigateToCart = {
                         navController.navigate(Screen.Cart.route)
                     },
-                    userViewModel = userViewModel,
-                    recommendationViewModel = recommendationViewModel,
                     mealViewModel = mealViewModel,
                     cartViewModel = cartViewModel
-                )
-            }
-            
-            composable(route = Screen.SmartPreference.route) {
-                com.example.food.ui.screens.menu.SmartPreferenceScreen(
-                    recommendationViewModel = recommendationViewModel,
-                    userViewModel = userViewModel,
-                    onPreferencesSaved = {
-                        navController.popBackStack()
-                    },
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(route = Screen.CustomPlanCreator.route) {
-                CustomPlanCreatorScreen(
-                    mealViewModel = mealViewModel,
-                    mealPlanViewModel = mealPlanViewModel,
-                    onNavigateBack = { navController.popBackStack() },
-                    onPlanCreated = {
-                        navController.navigate(Screen.Cart.route) {
-                            popUpTo(Screen.CustomPlanCreator.route) { inclusive = true }
-                        }
-                    }
                 )
             }
             
             composable(route = Screen.Cart.route) {
                 CartScreen(
                     cartViewModel = cartViewModel,
-                    recommendationViewModel = recommendationViewModel,
                     onNavigateToCheckout = { navController.navigate(Screen.Checkout.route) }
                 )
             }
 
             composable(route = Screen.Checkout.route) {
-                val rewardViewModel: com.example.food.ui.viewmodel.RewardViewModel = viewModel()
                 val checkoutViewModel: com.example.food.ui.viewmodel.CheckoutViewModel = viewModel()
                 CheckoutScreen(
                     userViewModel = userViewModel,
                     orderViewModel = orderViewModel,
                     cartViewModel = cartViewModel,
-                    rewardViewModel = rewardViewModel,
-                    paymentViewModel = paymentViewModel,
                     checkoutViewModel = checkoutViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onOrderSuccess = { orderId ->
@@ -496,10 +433,8 @@ fun AppNavigation(
             }
             
             composable(route = Screen.Profile.route) {
-                val rewardViewModel: com.example.food.ui.viewmodel.RewardViewModel = viewModel()
                 ProfileScreen(
                     userViewModel = userViewModel,
-                    rewardViewModel = rewardViewModel,
                     onLogout = {
                         navController.navigate(Screen.Welcome.route) {
                             popUpTo(0) { inclusive = true }
@@ -507,20 +442,54 @@ fun AppNavigation(
                     },
                     onNavigateToEdit = { navController.navigate(Screen.ProfileEdit.route) },
                     onNavigateToOrders = { navController.navigate(Screen.OrderHistory.route) },
+                    onNavigateToSpending = { navController.navigate(Screen.MonthlySpending.route) },
                     onNavigateToAddresses = { navController.navigate(Screen.Addresses.route) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                    onNavigateToAdmin = { navController.navigate(Screen.AdminDashboard.route) },
                     onNavigateToVendorDashboard = { navController.navigate(Screen.VendorDashboard.route) },
                     onNavigateToVendorMenu = { navController.navigate(Screen.VendorMenu.route) },
-                    onNavigateToSupportTickets = { navController.navigate(Screen.SupportTickets.route) },
-                    onNavigateToAdminSupport = { navController.navigate(Screen.AdminSupportDashboard.route) },
-                    onNavigateToLinkPhone = {
-                        navController.navigate(Screen.PhoneLogin.createRoute(true))
-                    },
                     onNavigateToVendorRegistration = {
                         navController.navigate(Screen.VendorRegistration.route)
+                    },
+                    onNavigateToDelivery = {
+                        navController.navigate(Screen.DeliveryApplication.route)
                     }
                 )
+            }
+
+            composable(route = Screen.DeliveryApplication.route) {
+                DeliveryApplicationScreen(
+                    userViewModel = userViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenDeliveryBoard = {
+                        navController.navigate(Screen.DeliveryBoard.route) {
+                            popUpTo(Screen.DeliveryApplication.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable(route = Screen.DeliveryBoard.route) {
+                when {
+                    user == null -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                    user?.deliveryStatus == "approved" -> DeliveryDashboardScreen(
+                        userViewModel = userViewModel,
+                        onLogout = {
+                            navController.navigate(Screen.Welcome.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
+                    )
+                    else -> LaunchedEffect(Unit) {
+                        navController.navigate(Screen.Profile.route) {
+                            popUpTo(Screen.DeliveryBoard.route) { inclusive = true }
+                        }
+                    }
+                }
             }
 
             composable(route = Screen.ProfileEdit.route) {
@@ -533,7 +502,8 @@ fun AppNavigation(
 
             composable(route = Screen.Notifications.route) {
                 NotificationScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToRoute = { route -> navController.navigate(route) }
                 )
             }
 
@@ -572,7 +542,6 @@ fun AppNavigation(
                 OrderHistoryScreen(
                     userViewModel = userViewModel,
                     orderViewModel = orderViewModel,
-                    paymentViewModel = paymentViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToFeedback = { orderId ->
                         navController.navigate(Screen.Feedback.createRoute(orderId))
@@ -582,29 +551,20 @@ fun AppNavigation(
                     }
                 )
             }
+
+            composable(route = Screen.MonthlySpending.route) {
+                com.example.food.ui.screens.orders.MonthlySpendingScreen(
+                    userViewModel = userViewModel,
+                    orderViewModel = orderViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
             
             composable(route = Screen.ProductDetails.route) { backStackEntry ->
                 val productId = backStackEntry.arguments?.getString("productId") ?: ""
                 ProductDetailsScreen(
                     productId = productId,
                     cartViewModel = cartViewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(
-                route = Screen.MealPlanDetails.route,
-                arguments = listOf(navArgument("planId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val planId = backStackEntry.arguments?.getString("planId") ?: ""
-                val rewardViewModel: com.example.food.ui.viewmodel.RewardViewModel = viewModel()
-                MealPlanDetailsScreen(
-                    planId = planId,
-                    mealPlanViewModel = mealPlanViewModel,
-                    mealViewModel = mealViewModel,
-                    userViewModel = userViewModel,
-                    cartViewModel = cartViewModel,
-                    rewardViewModel = rewardViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -623,18 +583,11 @@ fun AppNavigation(
                             userViewModel = userViewModel,
                             orderViewModel = orderViewModel,
                             vendorStateManager = vendorStateManager,
-                            onNavigateToScan = { navController.navigate(Screen.VendorPickupScan.route) },
                             onNavigateToAddMeal = { navController.navigate(Screen.VendorMenu.route) },
                             onNavigateToFeedback = {
                                 val currentVendorId = vendorStateManager.vendor.value?.id
                                 if (currentVendorId != null) {
                                     navController.navigate(Screen.VendorFeedback.createRoute(currentVendorId))
-                                }
-                            },
-                            onNavigateToMenuQR = {
-                                val currentVendorId = vendorStateManager.vendor.value?.id
-                                if (currentVendorId != null) {
-                                    navController.navigate(Screen.VendorMenuQR.createRoute(currentVendorId))
                                 }
                             }
                         )
@@ -642,8 +595,7 @@ fun AppNavigation(
                     onPending = {
                         com.example.food.ui.screens.vendor.VendorVerificationStateScreen(
                             state = vendorUIState,
-                            onNavigateBack = { navController.popBackStack() },
-                            onContactSupport = { navController.navigate(Screen.SupportTickets.route) }
+                            onNavigateBack = { navController.popBackStack() }
                         )
                     },
                     onOnboarding = {
@@ -656,8 +608,7 @@ fun AppNavigation(
                     onRestricted = { restrictedState ->
                         com.example.food.ui.screens.vendor.VendorVerificationStateScreen(
                             state = restrictedState,
-                            onNavigateBack = { navController.popBackStack() },
-                            onContactSupport = { navController.navigate(Screen.SupportTickets.route) }
+                            onNavigateBack = { navController.popBackStack() }
                         )
                     }
                 )
@@ -678,10 +629,6 @@ fun AppNavigation(
                 )
             }
 
-            composable(route = Screen.VendorAnalytics.route) {
-                VendorAnalyticsScreen(orderViewModel = orderViewModel)
-            }
-
             composable(route = Screen.VendorStore.route) {
                 VendorStoreScreen(
                     userViewModel = userViewModel,
@@ -695,80 +642,26 @@ fun AppNavigation(
                 )
             }
 
-            composable(route = Screen.VendorPickupScan.route) {
-                VendorPickupScannerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    userViewModel = userViewModel,
-                    orderViewModel = orderViewModel
-                )
-            }
-
-            composable(route = Screen.AdminDashboard.route) {
-                val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
-                com.example.food.ui.screens.admin.AdminDashboardScreen(
-                    onNavigateToUsers = { navController.navigate(Screen.AdminUserManagement.route) },
-                    onNavigateToVendors = { navController.navigate(Screen.AdminVendorManagement.route) },
-                    onNavigateToOrders = { navController.navigate(Screen.AdminOrderMonitoring.route) },
-                    onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) },
-                    viewModel = adminViewModel,
-                    mealViewModel = mealViewModel,
-                    mealPlanViewModel = mealPlanViewModel
-                )
-            }
-
-            composable(route = Screen.AdminUserManagement.route) {
-                val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
-                com.example.food.ui.screens.admin.UserManagementScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    viewModel = adminViewModel
-                )
-            }
-
-            composable(route = Screen.AdminVendorManagement.route) {
-                val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
-                com.example.food.ui.screens.admin.VendorManagementScreen(
-                    viewModel = adminViewModel
-                )
-            }
-
-            composable(route = Screen.AdminOrderMonitoring.route) {
-                val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
-                com.example.food.ui.screens.admin.AdminOrderMonitoringScreen(
-                    viewModel = adminViewModel
-                )
-            }
-
-            composable(route = Screen.AdminAnalytics.route) {
-                AdminAnalyticsScreen()
-            }
-
-            composable(route = Screen.AdminControlCenter.route) {
-                val adminViewModel: com.example.food.ui.viewmodel.AdminViewModel = viewModel()
-                AdminControlCenterScreen(
-                    adminViewModel = adminViewModel,
-                    userViewModel = userViewModel,
-                    onLogout = {
-                        authViewModel.logout()
-                        navController.navigate(Screen.Welcome.route) {
-                            popUpTo(0) { inclusive = true }
+            composable(route = Screen.AdminWebsite.route) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("Admin works on the website")
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = {
+                            authViewModel.logout {
+                                navController.navigate(Screen.Welcome.route) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
                         }
-                    },
-                    onNavigateToSupport = { navController.navigate(Screen.AdminSupportDashboard.route) }
-                )
-            }
-
-            composable(route = Screen.SupportTickets.route) {
-                SupportTicketScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    userViewModel = userViewModel
-                )
-            }
-
-            composable(route = Screen.AdminSupportDashboard.route) {
-                AdminSupportDashboardScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    userViewModel = userViewModel
-                )
+                    ) {
+                        Text("Sign out")
+                    }
+                }
             }
 
             composable(
@@ -789,32 +682,7 @@ fun AppNavigation(
                 val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
                 OrderTrackingScreen(
                     orderId = orderId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onShowQRCode = { id -> navController.navigate(Screen.PickupQRCode.createRoute(id)) },
-                    onNavigateToTableScan = { navController.navigate(Screen.SmartTableScan.route) }
-                )
-            }
-            composable(
-                route = Screen.PickupQRCode.route,
-                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
-                com.example.food.ui.screens.orders.PickupQRCodeScreen(
-                    orderId = orderId,
                     onNavigateBack = { navController.popBackStack() }
-                )
-            }
-            composable(
-                route = Screen.QRPayment.route,
-                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
-                com.example.food.ui.screens.payment.QRPaymentScreen(
-                    orderId = orderId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onPaymentSuccess = {
-                        navController.popBackStack()
-                    }
                 )
             }
             composable(route = Screen.Settings.route) {
@@ -906,82 +774,75 @@ fun AppNavigation(
                 )
             }
 
-            composable(route = Screen.SmartTableScan.route) {
-                com.example.food.ui.screens.orders.SmartTableScannerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onSessionStarted = {
-                        navController.navigate(Screen.SmartTableSession.route) {
-                            popUpTo(Screen.SmartTableScan.route) { inclusive = true }
-                        }
-                    },
-                    viewModel = smartTableViewModel,
-                    userViewModel = userViewModel
-                )
-            }
-
-            composable(route = Screen.SmartTableSession.route) {
-                com.example.food.ui.screens.orders.SmartTableSessionScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToMenu = { vendorId ->
-                        navController.navigate(Screen.VendorStorefront.createRoute(vendorId))
-                    },
-                    viewModel = smartTableViewModel
-                )
-            }
-
-            // Vendor Menu QR Features
             composable(
-                route = Screen.VendorMenuQR.route,
-                arguments = listOf(navArgument("vendorId") { type = NavType.StringType })
+                route = Screen.VendorOrderDetail.route,
+                arguments = listOf(navArgument("orderId") { type = NavType.StringType })
             ) { backStackEntry ->
-                val vendorId = backStackEntry.arguments?.getString("vendorId") ?: ""
-                VendorMenuQRScreen(
-                    vendorId = vendorId,
+                val orderId = backStackEntry.arguments?.getString("orderId") ?: ""
+                VendorOrdersScreen(
+                    userViewModel = userViewModel,
+                    orderViewModel = orderViewModel,
+                    highlightOrderId = orderId,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
-
-            composable(route = Screen.VendorMenuQRScanner.route) {
-                VendorMenuQRScannerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onVendorFound = { vendorId ->
-                        val vendor = vendorStateManager.vendor.value
-                        val vendorName = vendor?.businessName ?: "Vendor"
-                        navController.navigate(Screen.VendorMenuFromQR.createRoute(vendorId, vendorName))
-                    }
-                )
-            }
-
-            composable(
-                route = Screen.VendorMenuFromQR.route,
-                arguments = listOf(
-                    navArgument("vendorId") { type = NavType.StringType },
-                    navArgument("vendorName") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                val vendorId = backStackEntry.arguments?.getString("vendorId") ?: ""
-                val vendorName = backStackEntry.arguments?.getString("vendorName")?.replace("_", " ") ?: "Vendor"
-                
-                // Fetch meals for this vendor
-                LaunchedEffect(vendorId) {
-                    mealViewModel.fetchMealsByVendor(vendorId)
-                }
-                
-                val meals by mealViewModel.mealsState.collectAsState()
-                val isLoading = meals is com.example.food.core.util.Resource.Loading
-                val mealList = (meals as? com.example.food.core.util.Resource.Success)?.data ?: emptyList()
-                
-                VendorMenuFromQRScreen(
-                    vendorId = vendorId,
-                    vendorName = vendorName,
-                    onNavigateBack = { navController.popBackStack() },
-                    onMealClick = { meal ->
-                        navController.navigate(Screen.ProductDetails.createRoute(meal.id))
-                    },
-                    meals = mealList,
-                    isLoading = isLoading
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun NotificationPermissionPrompt(userId: String?) {
+    val context = LocalContext.current
+    val preferences = androidx.compose.runtime.remember(context) {
+        context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
+    }
+    var showExplanation by rememberSaveable { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        preferences.edit().putBoolean("asked_after_login", true).apply()
+    }
+
+    LaunchedEffect(userId) {
+        if (
+            userId != null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED &&
+            !preferences.getBoolean("asked_after_login", false)
+        ) {
+            showExplanation = true
+        }
+    }
+
+    if (showExplanation) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                showExplanation = false
+                preferences.edit().putBoolean("asked_after_login", true).apply()
+            },
+            title = { Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_title)) },
+            text = { Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_explanation)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showExplanation = false
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                ) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_enable))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showExplanation = false
+                        preferences.edit().putBoolean("asked_after_login", true).apply()
+                    }
+                ) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.notifications_permission_not_now))
+                }
+            }
+        )
     }
 }

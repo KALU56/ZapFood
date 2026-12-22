@@ -3,11 +3,11 @@ package com.example.food.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
-import com.example.food.data.model.Feedback
 import com.example.food.data.model.Meal
+import com.example.food.data.model.Review
 import com.example.food.data.model.Vendor
 import com.example.food.data.repository.MealRepository
-import com.example.food.data.repository.SupportRepository
+import com.example.food.data.repository.ReviewRepository
 import com.example.food.data.repository.VendorRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +19,7 @@ data class StorefrontUiState(
     val vendor: Vendor? = null,
     val meals: List<Meal> = emptyList(),
     val filteredMeals: List<Meal> = emptyList(),
-    val reviews: List<Feedback> = emptyList(),
+    val reviews: List<Review> = emptyList(),
     val categories: List<String> = listOf("All", "Breakfast", "Lunch", "Dinner", "Drinks", "Desserts", "Traditional", "Vegan/Fasting"),
     val selectedCategory: String = "All",
     val searchQuery: String = "",
@@ -30,7 +30,7 @@ data class StorefrontUiState(
 class VendorStorefrontViewModel(
     private val vendorRepository: VendorRepository = VendorRepository(),
     private val mealRepository: MealRepository = MealRepository(),
-    private val supportRepository: SupportRepository = SupportRepository()
+    private val reviewRepository: ReviewRepository = ReviewRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StorefrontUiState())
@@ -69,9 +69,9 @@ class VendorStorefrontViewModel(
                 }
             }
 
-            // Load Reviews/Feedback
+            // Load customer reviews
             launch {
-                supportRepository.getVendorFeedback(vendorId).collectLatest { resource ->
+                reviewRepository.getVendorReviews(vendorId).collectLatest { resource ->
                     if (resource is Resource.Success) {
                         _uiState.value = _uiState.value.copy(reviews = resource.data ?: emptyList())
                     }

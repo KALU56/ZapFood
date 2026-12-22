@@ -2,6 +2,7 @@ package com.example.food.data.repository
 
 import com.example.food.data.model.User
 import com.example.food.data.model.UserRole
+import com.example.food.data.model.DeliveryApplicationForm
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -63,6 +64,9 @@ open class UserRepository {
     
     suspend fun updateFcmToken(userId: String, token: String?): Boolean {
         return try {
+            require(auth.currentUser?.uid == userId) {
+                "You can update only your own profile."
+            }
             firestore.collection("users").document(userId)
                 .update("fcmToken", token)
                 .await()
@@ -70,6 +74,26 @@ open class UserRepository {
         } catch (e: Exception) {
             false
         }
+    }
+
+    suspend fun submitDeliveryApplication(
+        userId: String,
+        form: DeliveryApplicationForm
+    ) {
+        require(auth.currentUser?.uid == userId) {
+            "You can update only your own delivery application."
+        }
+        require(form.isValid()) { "Complete all delivery application fields." }
+        firestore.collection("users").document(userId).update(
+            mapOf(
+                "studentId" to form.studentId.trim(),
+                "nationalId" to form.nationalId.trim(),
+                "department" to form.department.trim(),
+                "phoneNumber" to form.phoneNumber.trim(),
+                "deliveryGender" to form.deliveryGender,
+                "deliveryStatus" to "pending"
+            )
+        ).await()
     }
 
     suspend fun deleteAccount(): Result<Unit> {

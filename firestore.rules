@@ -1,0 +1,653 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Vendor and order documents use UID vendor IDs and the field names checked below.
+    // Client-computed prices and third-party verify.et responses are not trusted evidence.
+    // Admin identity is seeded out-of-band in admins/{uid}; clients cannot edit it.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function userData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function userDataAfter(uid) {
+      return getAfter(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function vendorData(uid) {
+      return get(/databases/$(database)/documents/vendors/$(uid)).data;
+    }
+
+    function approvedVendorStatus(data) {
+      return data.get('status', null) == 'approved';
+    }
+
+    function isApprovedVendor(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && userData(uid).role == 'VENDOR'
+        && exists(/databases/$(database)/documents/vendors/$(uid))
+        && approvedVendorStatus(vendorData(uid));
+    }
+
+    function hasApprovedDeliveryStatus(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && userData(uid).deliveryStatus == 'approved';
+    }
+
+    function onlyChanged(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function hasNoAdminFlags() {
+      return !request.resource.data.keys().hasAny([
+        'admin',
+        'isAdmin',
+        'isAdminUser',
+        'adminRole',
+        'adminLevel',
+        'adminPermissions',
+        'permissions'
+      ]);
+    }
+
+    function validDeliveryApplicationUpdate() {
+      let deliveryGenderUnchanged = request.resource.data.get('deliveryGender', '') == resource.data.get('deliveryGender', '');
+      let isApplying = resource.data.get('deliveryStatus', 'none') in ['none', 'rejected', 'pending']
+        && request.resource.data.get('deliveryStatus', 'none') == 'pending';
+
+      return (!isApplying || (
+          request.resource.data.studentId is string
+          && request.resource.data.studentId.size() > 0
+          && request.resource.data.nationalId is string
+          && request.resource.data.nationalId.size() > 0
+          && request.resource.data.department is string
+          && request.resource.data.department.size() > 0
+          && request.resource.data.phoneNumber is string
+          && request.resource.data.phoneNumber.size() > 0
+          && request.resource.data.get('deliveryGender', '') in ['MALE', 'FEMALE']
+        ))
+        && (resource.data.get('deliveryStatus', 'none') != 'approved' || deliveryGenderUnchanged)
+        && (resource.data.get('deliveryStatus', 'none') != 'pending' || deliveryGenderUnchanged);
+    }
+
+    function validUserOwnedDataUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let settings = request.resource.data.get('notificationSettings', {});
+      return (!changed.hasAny(['savedAddresses'])
+          || (request.resource.data.savedAddresses is list
+            && request.resource.data.savedAddresses.size() <= 20))
+        && (!changed.hasAny(['notifications'])
+          || (request.resource.data.notifications is list
+            && request.resource.data.notifications.size() <= 100))
+        && (!changed.hasAny(['notificationSettings'])
+          || (settings is map
+            && settings.keys().hasOnly([
+              'orderUpdates',
+              'promotions',
+              'systemUpdates',
+              'vendorUpdates',
+              'chefBookings'
+            ])
+            && (!settings.keys().hasAny(['orderUpdates']) || settings.orderUpdates is bool)
+            && (!settings.keys().hasAny(['promotions']) || settings.promotions is bool)
+            && (!settings.keys().hasAny(['systemUpdates']) || settings.systemUpdates is bool)
+            && (!settings.keys().hasAny(['vendorUpdates']) || settings.vendorUpdates is bool)
+            && (!settings.keys().hasAny(['chefBookings']) || settings.chefBookings is bool)));
+    }
+
+    function validStatusTransition(oldStatus, newStatus, actor, orderType, paymentType, paymentStatus) {
+      return oldStatus == newStatus
+        || (actor == 'VENDOR'
+          && oldStatus == 'PLACED'
+          && newStatus in ['ACCEPTED', 'REJECTED'])
+        || (actor == 'CUSTOMER'
+          && oldStatus == 'PLACED'
+          && newStatus == 'CANCELLED')
+        || (actor == 'VENDOR' && oldStatus == 'ACCEPTED' && newStatus == 'PREPARING')
+        || (actor == 'VENDOR' && oldStatus == 'PREPARING' && newStatus == 'READY')
+        || (actor == 'VENDOR'
+          && oldStatus == 'READY'
+          && newStatus == 'COMPLETED'
+          && orderType in ['TAKEAWAY', 'ONSITE']
+          && (paymentType != 'TRANSFER' || paymentStatus == 'PAID'));
+    }
+
+    function validDropOff(data) {
+      let type = data.get('type', 'TAKEAWAY');
+      return type != 'DELIVERY' || (
+        (data.get('dropOffKey', '') == 'male_block_1' && data.get('dropOffGroup', '') == 'MALE_DORM')
+        || (data.get('dropOffKey', '') == 'male_block_2' && data.get('dropOffGroup', '') == 'MALE_DORM')
+        || (data.get('dropOffKey', '') == 'female_block_1' && data.get('dropOffGroup', '') == 'FEMALE_DORM')
+        || (data.get('dropOffKey', '') == 'female_block_2' && data.get('dropOffGroup', '') == 'FEMALE_DORM')
+        || (data.get('dropOffKey', '') == 'main_gate' && data.get('dropOffGroup', '') == 'GATE')
+        || (data.get('dropOffKey', '') == 'library' && data.get('dropOffGroup', '') == 'OTHER')
+        || (data.get('dropOffKey', '') == 'cafeteria' && data.get('dropOffGroup', '') == 'OTHER')
+      );
+    }
+
+    function validCustomerOrderCreate() {
+      let data = request.resource.data;
+      return data.customerId == request.auth.uid
+        && data.vendorId is string
+        && isApprovedVendor(data.vendorId)
+        && data.status == 'PLACED'
+        && data.type in ['TAKEAWAY', 'ONSITE', 'DELIVERY']
+        && data.paymentType in ['CASH', 'TRANSFER']
+        && (data.type != 'DELIVERY' || data.paymentType == 'TRANSFER')
+        && data.foodTotal is number
+        && data.foodTotal >= 0
+        && data.deliveryFee == (data.type == 'DELIVERY' ? 20 : 0)
+        && data.total == data.foodTotal + data.deliveryFee
+        && data.get('deliveryArea', null) == null
+        && validDropOff(data)
+        && (data.paymentType == 'TRANSFER'
+          ? data.paymentStatus == 'AWAITING_PAYMENT'
+          : data.paymentStatus == 'NOT_REQUIRED')
+        && data.get('paymentBank', null) == null
+        && data.get('paymentRef', null) == null
+        && data.get('paymentExtra', null) == null
+        && data.get('delivererId', '') == '';
+    }
+
+    function validCustomerPaymentResubmission() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return resource.data.customerId == request.auth.uid
+        && resource.data.status == 'READY'
+        && resource.data.paymentType == 'TRANSFER'
+        && resource.data.paymentStatus in ['AWAITING_PAYMENT', 'FAILED']
+        && request.resource.data.paymentStatus == 'PENDING_CHECK'
+        && changed.hasOnly([
+          'paymentBank',
+          'paymentRef',
+          'paymentExtra',
+          'paymentStatus'
+        ])
+        && request.resource.data.paymentBank in [
+          'Telebirr',
+          'CBE',
+          'CBE Birr',
+          'Bank of Abyssinia',
+          'Awash',
+          'Dashen',
+          'M-Pesa'
+        ]
+        && request.resource.data.paymentRef is string
+        && request.resource.data.paymentRef.size() > 0
+        && request.resource.data.paymentRef.matches('^[a-zA-Z0-9_]+$')
+        && (request.resource.data.get('paymentExtra', null) == null
+          || request.resource.data.paymentExtra is string);
+    }
+
+    function validVendorPaymentStatus(orderId) {
+      let oldPaymentStatus = resource.data.get('paymentStatus', 'NOT_REQUIRED');
+      let newPaymentStatus = request.resource.data.get('paymentStatus', oldPaymentStatus);
+      return newPaymentStatus == oldPaymentStatus
+        || (resource.data.paymentType == 'TRANSFER'
+          && resource.data.status == 'READY'
+          && oldPaymentStatus == 'PENDING_CHECK'
+          && newPaymentStatus in ['PAID', 'FAILED']
+          && (newPaymentStatus != 'PAID' || validPaymentReferenceAfter(orderId)))
+        || (resource.data.paymentType == 'CASH'
+          && oldPaymentStatus == 'NOT_REQUIRED'
+          && newPaymentStatus == 'NOT_REQUIRED');
+    }
+
+    // A transfer is recorded as paid only with its unique paymentRefs document.
+    function validPaymentReferenceAfter(orderId) {
+      let reference = request.resource.data.get('paymentRef', '');
+      let refPath = /databases/$(database)/documents/paymentRefs/$(reference);
+      let refData = getAfter(refPath).data;
+      return reference is string
+        && reference.size() > 0
+        && !exists(refPath)
+        && existsAfter(refPath)
+        && refData.get('method', '') is string
+        && refData.get('orderId', '') == orderId
+        && refData.get('vendorId', '') == resource.data.vendorId
+        && resource.data.status == 'READY'
+        && request.auth.uid == resource.data.vendorId
+        && refData.get('method', '') in ['manual', 'verify.et']
+        && refData.get('amount', 0) is number
+        && (refData.get('method', '') == 'manual'
+          ? refData.get('amount', 0) == resource.data.foodTotal
+          : refData.get('amount', 0) >= resource.data.foodTotal)
+        && refData.get('verifiedAt', null) is timestamp;
+    }
+
+    function validVendorOrderUpdate(orderId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let isVendorHandover = changed.hasOnly(['status', 'pickedUpAt'])
+        && request.resource.data.status == 'PICKED_UP'
+        && resource.data.status == 'READY'
+        && resource.data.get('delivererId', '') != ''
+        && resource.data.paymentStatus == 'PAID'
+        && resource.data.get('pickedUpAt', null) == null
+        && request.resource.data.pickedUpAt == request.time;
+
+      return resource.data.vendorId == request.auth.uid
+        && isApprovedVendor(request.auth.uid)
+        && (isVendorHandover
+          || (changed.hasOnly(['status', 'paymentStatus'])
+            && (!changed.hasAny(['status'])
+              || validStatusTransition(
+                resource.data.status,
+                request.resource.data.status,
+                'VENDOR',
+                resource.data.type,
+                resource.data.paymentType,
+                request.resource.data.paymentStatus
+              ))
+            && (!changed.hasAny(['paymentStatus']) || validVendorPaymentStatus(orderId))));
+    }
+
+    function validCustomerCancel() {
+      return resource.data.customerId == request.auth.uid
+        && resource.data.status == 'PLACED'
+        && validStatusTransition(
+          resource.data.status,
+          request.resource.data.status,
+          'CUSTOMER',
+          resource.data.type,
+          resource.data.paymentType,
+          resource.data.paymentStatus
+        )
+        && onlyChanged(['status']);
+    }
+
+    function validDelivererClaim() {
+      let order = resource.data;
+      return order.type == 'DELIVERY'
+        && order.status == 'READY'
+        && order.paymentStatus == 'PAID'
+        && order.customerId != request.auth.uid
+        && order.get('delivererId', '') == ''
+        && request.resource.data.delivererId == request.auth.uid
+        && request.resource.data.delivererName is string
+        && request.resource.data.delivererPhone is string
+        && onlyChanged(['delivererId', 'delivererName', 'delivererPhone'])
+        && validDelivererIdentity(
+          request.auth.uid,
+          order.get('dropOffGroup', '')
+        );
+    }
+
+    function validDelivererIdentity(uid, dropOffGroup) {
+      let deliverer = get(/databases/$(database)/documents/users/$(uid)).data;
+      return deliverer.deliveryStatus == 'approved'
+        && (dropOffGroup != 'FEMALE_DORM' || deliverer.get('deliveryGender', '') == 'FEMALE');
+    }
+
+    function validDelivererRelease() {
+      return hasApprovedDeliveryStatus(request.auth.uid)
+        && resource.data.delivererId == request.auth.uid
+        && resource.data.status in ['ACCEPTED', 'PREPARING', 'READY']
+        && request.resource.data.delivererId == ''
+        && request.resource.data.delivererName == ''
+        && request.resource.data.delivererPhone == ''
+        && onlyChanged(['delivererId', 'delivererName', 'delivererPhone']);
+    }
+
+    function validDelivererStatusUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let isDelivererDelivered = request.resource.data.status == 'DELIVERED'
+        && resource.data.status == 'PICKED_UP'
+        && resource.data.get('arrivedAt', null) != null
+        && request.resource.data.deliveredAt == request.time
+        && changed.hasOnly(['status', 'deliveredAt']);
+
+      return hasApprovedDeliveryStatus(request.auth.uid)
+        && resource.data.delivererId == request.auth.uid
+        && resource.data.type == 'DELIVERY'
+        && isDelivererDelivered;
+    }
+
+    function validDelivererArrival() {
+      return hasApprovedDeliveryStatus(request.auth.uid)
+        && resource.data.delivererId == request.auth.uid
+        && resource.data.status == 'PICKED_UP'
+        && resource.data.get('arrivedAt', null) == null
+        && request.resource.data.arrivedAt == request.time
+        && onlyChanged(['arrivedAt']);
+    }
+
+    function validCustomerProblemReport() {
+      return resource.data.customerId == request.auth.uid
+        && resource.data.get('arrivedAt', null) != null
+        && resource.data.get('problemReported', false) == false
+        && request.resource.data.problemReported == true
+        && (request.resource.data.get('problemReason', null) == null
+          || (request.resource.data.problemReason is string
+            && request.resource.data.problemReason.size() <= 100))
+        && onlyChanged(['problemReported', 'problemReason']);
+    }
+
+    function validOrderUpdate(orderId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (changed.hasAll(['status', 'pickedUpAt'])
+          && changed.hasOnly(['status', 'pickedUpAt'])
+          && resource.data.vendorId == request.auth.uid
+          && validVendorOrderUpdate(orderId))
+        || (changed.hasOnly(['status', 'paymentStatus'])
+          && resource.data.vendorId == request.auth.uid
+          && validVendorOrderUpdate(orderId))
+        || (changed.hasOnly(['status'])
+          && resource.data.customerId == request.auth.uid
+          && validCustomerCancel())
+        || (changed.hasOnly([
+            'paymentBank',
+            'paymentRef',
+            'paymentExtra',
+            'paymentStatus'
+          ])
+          && resource.data.customerId == request.auth.uid
+          && validCustomerPaymentResubmission())
+        || (changed.hasOnly(['delivererId', 'delivererName', 'delivererPhone'])
+          && resource.data.get('delivererId', '') == ''
+          && validDelivererClaim())
+        || (changed.hasOnly(['delivererId', 'delivererName', 'delivererPhone'])
+          && resource.data.get('delivererId', '') == request.auth.uid
+          && validDelivererRelease())
+        || (changed.hasAll(['status', 'deliveredAt'])
+          && changed.hasOnly(['status', 'deliveredAt'])
+          && resource.data.get('delivererId', '') == request.auth.uid
+          && validDelivererStatusUpdate())
+        || (changed.hasOnly(['arrivedAt'])
+          && resource.data.get('delivererId', '') == request.auth.uid
+          && validDelivererArrival())
+        || (changed.hasOnly(['problemReported', 'problemReason'])
+          && resource.data.customerId == request.auth.uid
+          && validCustomerProblemReport());
+    }
+
+    // Users manage only their profile. Admins may review applications and
+    // promote an approved vendor, but ordinary clients cannot grant themselves roles.
+    match /users/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.userId == uid
+        && request.resource.data.role in ['CUSTOMER', 'VENDOR']
+        && request.resource.data.deliveryStatus == 'none'
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'email',
+          'phoneNumber',
+          'photoUrl',
+          'role',
+          'deliveryStatus',
+          'createdAt',
+          'lastLogin',
+          'isActive',
+          'fcmToken',
+          'bio',
+          'gender',
+          'deliveryGender',
+          'businessName',
+          'preferences',
+          'dietaryNeeds',
+          'studentId',
+          'nationalId',
+          'department'
+        ])
+        && hasNoAdminFlags();
+
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && onlyChanged([
+          'displayName',
+          'email',
+          'phoneNumber',
+          'photoUrl',
+          'deliveryStatus',
+          'lastLogin',
+          'fcmToken',
+          'bio',
+          'gender',
+          'deliveryGender',
+          'businessName',
+          'preferences',
+          'dietaryNeeds',
+          'studentId',
+          'nationalId',
+          'department',
+          'savedAddresses',
+          'notifications',
+          'notificationSettings'
+        ])
+        && request.resource.data.role == resource.data.role
+        && hasNoAdminFlags()
+        && validDeliveryApplicationUpdate()
+        && validUserOwnedDataUpdate()
+        && (request.resource.data.get('deliveryStatus', 'none')
+          == resource.data.get('deliveryStatus', 'none')
+          || (resource.data.get('deliveryStatus', 'none') in ['none', 'rejected']
+            && request.resource.data.get('deliveryStatus', 'none') == 'pending'));
+
+      allow update: if isAdmin()
+        && onlyChanged(['role', 'deliveryStatus', 'deliveryGender', 'isActive'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isActive'])
+          || request.resource.data.isActive is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+          || (request.resource.data.role == 'VENDOR'
+            && existsAfter(/databases/$(database)/documents/vendors/$(uid))
+            && approvedVendorStatus(getAfter(/databases/$(database)/documents/vendors/$(uid)).data)))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryStatus'])
+          || request.resource.data.deliveryStatus in ['approved', 'rejected'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryGender'])
+          || request.resource.data.deliveryGender in ['MALE', 'FEMALE']);
+
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Vendor profiles may be submitted by their owner but only admins approve them.
+    match /vendors/{vendorId} {
+      allow read: if signedIn()
+        && (approvedVendorStatus(resource.data)
+          || request.auth.uid == vendorId
+          || isAdmin());
+
+      allow create: if signedIn()
+        && request.auth.uid == vendorId
+        && userData(vendorId).role in ['CUSTOMER', 'VENDOR']
+        && request.resource.data.status == 'pending'
+        && !request.resource.data.keys().hasAny([
+          'verificationStatus',
+          'verified',
+          'isApproved',
+          'active',
+          'ownerId'
+        ])
+        && request.resource.data.get('isActive', false) == false;
+
+      allow update: if signedIn()
+        && request.auth.uid == vendorId
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny([
+            'status',
+            'verificationStatus',
+            'verified',
+            'isApproved',
+            'active',
+            'ownerId'
+          ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isActive'])
+          || request.resource.data.isActive is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['payAccountType', 'payAccountNumber', 'payAccountName'])
+          || (request.resource.data.get('payAccountType', '') is string
+            && request.resource.data.get('payAccountNumber', '') is string
+            && request.resource.data.get('payAccountName', '') is string));
+
+      allow update: if isAdmin()
+        && onlyChanged([
+          'status',
+          'isActive',
+          'updatedAt'
+        ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+          || request.resource.data.status in ['pending', 'approved', 'suspended', 'rejected'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isActive'])
+          || request.resource.data.isActive is bool)
+        && (request.resource.data.get('status', null) != 'approved'
+          || (existsAfter(/databases/$(database)/documents/users/$(vendorId))
+            && userDataAfter(vendorId).role == 'VENDOR'));
+
+      allow delete: if isAdmin();
+
+      // The vendor's verify.et key is private to that vendor account.
+      match /private/keys {
+        allow read: if signedIn() && request.auth.uid == vendorId;
+        allow create, update: if signedIn()
+          && request.auth.uid == vendorId
+          && request.resource.data.keys().hasOnly(['verifyKey'])
+          && request.resource.data.verifyKey is string
+          && request.resource.data.verifyKey.size() > 0;
+        allow delete: if signedIn() && request.auth.uid == vendorId;
+      }
+    }
+
+    function validMealImageData() {
+      return !request.resource.data.keys().hasAny(['imageData'])
+        || (request.resource.data.imageData is string
+          && request.resource.data.imageData.size() < 200000);
+    }
+
+    // Customers see available meals; vendors can manage only their own meals.
+    match /meals/{mealId} {
+      allow read: if signedIn()
+        && (resource.data.available == true
+          || (resource.data.vendorId == request.auth.uid
+            && isApprovedVendor(request.auth.uid))
+          || isAdmin());
+
+      allow create: if signedIn()
+        && isApprovedVendor(request.auth.uid)
+        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.available is bool
+        && validMealImageData();
+
+      allow update: if signedIn()
+        && isApprovedVendor(request.auth.uid)
+        && resource.data.vendorId == request.auth.uid
+        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.available is bool
+        && validMealImageData();
+
+      allow delete: if signedIn()
+        && isApprovedVendor(request.auth.uid)
+        && resource.data.vendorId == request.auth.uid;
+    }
+
+    // Customers create their own placed orders; vendors and assigned deliverers
+    // can perform only their allowed lifecycle updates.
+    match /orders/{orderId} {
+      allow create: if signedIn() && validCustomerOrderCreate();
+
+      allow read: if signedIn()
+        && (resource.data.customerId == request.auth.uid
+          || resource.data.vendorId == request.auth.uid
+          || isAdmin()
+          || (hasApprovedDeliveryStatus(request.auth.uid)
+            && resource.data.type == 'DELIVERY'
+            && (resource.data.get('delivererId', '') == ''
+              && resource.data.status == 'READY'
+              && resource.data.paymentStatus == 'PAID'
+              || resource.data.get('delivererId', '') == request.auth.uid)));
+
+      allow update: if signedIn() && validOrderUpdate(orderId);
+
+      // Private delivery contact is visible only to the order parties and claimed deliverer.
+      match /private/contact {
+        allow read: if signedIn()
+          && (get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId == request.auth.uid
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.get('delivererId', '') == request.auth.uid);
+        allow update, create: if signedIn()
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'
+          && request.resource.data.keys().hasOnly(['phone', 'room', 'note'])
+          && request.resource.data.phone is string
+          && request.resource.data.phone.size() > 0
+          && (!request.resource.data.keys().hasAny(['note'])
+            || (request.resource.data.note is string && request.resource.data.note.size() <= 60))
+          && (!request.resource.data.keys().hasAny(['room'])
+            || (getAfter(/databases/$(database)/documents/orders/$(orderId)).data.get('dropOffGroup', '') in ['MALE_DORM', 'FEMALE_DORM']
+              && request.resource.data.room is string
+              && request.resource.data.room.size() <= 10));
+        allow delete: if false;
+      }
+
+      allow delete: if isAdmin();
+    }
+
+    // A reference is unique by document ID and is written only by its order's vendor.
+    match /paymentRefs/{referenceId} {
+      allow get: if signedIn();
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.vendorId == request.auth.uid);
+
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/paymentRefs/$(referenceId))
+        && referenceId.matches('^[a-zA-Z0-9_]+$')
+        && request.resource.data.keys().hasOnly([
+          'orderId',
+          'vendorId',
+          'amount',
+          'method',
+          'verifiedAt'
+        ])
+        && request.resource.data.orderId is string
+        && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && request.resource.data.vendorId is string
+        && request.resource.data.amount is number
+        && request.auth.uid == request.resource.data.vendorId
+        && request.resource.data.method in ['manual', 'verify.et']
+        && request.resource.data.verifiedAt is timestamp;
+
+      allow update, delete: if false;
+    }
+
+    // A customer may review a successfully finished order once, keyed by order ID.
+    match /reviews/{orderId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/reviews/$(orderId))
+        && request.resource.data.orderId == orderId
+        && request.resource.data.customerId == request.auth.uid
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.customerId
+          == request.auth.uid
+        && request.resource.data.vendorId
+          == get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId
+        && ((get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'COMPLETED'
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.type
+              in ['TAKEAWAY', 'ONSITE'])
+          || (get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'DELIVERED'
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.type == 'DELIVERY'))
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+
+      allow update, delete: if false;
+    }
+
+    // Admin identities are provisioned outside the client app and are immutable here.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
+  }
+}

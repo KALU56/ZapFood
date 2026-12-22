@@ -33,7 +33,6 @@ class SettingsRepository(private val context: Context) {
         private val KEY_NOTIFICATIONS_SYSTEM = booleanPreferencesKey("notif_system")
         private val KEY_NOTIFICATIONS_VENDOR = booleanPreferencesKey("notif_vendor")
         private val KEY_NOTIFICATIONS_CHEF = booleanPreferencesKey("notif_chef")
-        private val KEY_NOTIFICATIONS_SUPPORT = booleanPreferencesKey("notif_support")
         private val KEY_LANGUAGE = stringPreferencesKey("app_language")
     }
 
@@ -63,10 +62,6 @@ class SettingsRepository(private val context: Context) {
 
     val notificationsChef: Flow<Boolean> = context.settingsDataStore.data.map { prefs ->
         prefs[KEY_NOTIFICATIONS_CHEF] ?: true
-    }
-
-    val notificationsSupport: Flow<Boolean> = context.settingsDataStore.data.map { prefs ->
-        prefs[KEY_NOTIFICATIONS_SUPPORT] ?: true
     }
 
     val language: Flow<AppLanguage> = context.settingsDataStore.data.map { prefs ->
@@ -106,11 +101,6 @@ class SettingsRepository(private val context: Context) {
         syncToFirestore()
     }
 
-    suspend fun setNotificationsSupport(enabled: Boolean) {
-        context.settingsDataStore.edit { it[KEY_NOTIFICATIONS_SUPPORT] = enabled }
-        syncToFirestore()
-    }
-
     suspend fun setLanguage(language: AppLanguage) {
         context.settingsDataStore.edit { it[KEY_LANGUAGE] = language.code }
     }
@@ -124,8 +114,7 @@ class SettingsRepository(private val context: Context) {
             "promotions" to (prefs[KEY_NOTIFICATIONS_PROMO] ?: true),
             "systemUpdates" to (prefs[KEY_NOTIFICATIONS_SYSTEM] ?: true),
             "vendorUpdates" to (prefs[KEY_NOTIFICATIONS_VENDOR] ?: true),
-            "chefBookings" to (prefs[KEY_NOTIFICATIONS_CHEF] ?: true),
-            "supportTickets" to (prefs[KEY_NOTIFICATIONS_SUPPORT] ?: true)
+            "chefBookings" to (prefs[KEY_NOTIFICATIONS_CHEF] ?: true)
         )
 
         try {

@@ -32,7 +32,6 @@ fun NotificationSettingsScreen(
     val notifSystem by settingsViewModel.notificationsSystem.collectAsState()
     val notifVendor by settingsViewModel.notificationsVendor.collectAsState()
     val notifChef by settingsViewModel.notificationsChef.collectAsState()
-    val notifSupport by settingsViewModel.notificationsSupport.collectAsState()
 
     val colorScheme = MaterialTheme.colorScheme
 
@@ -96,15 +95,7 @@ fun NotificationSettingsScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            NotificationSection("Support & System") {
-                NotificationToggle(
-                    icon = Icons.Default.ConfirmationNumber,
-                    title = "Support Tickets",
-                    subtitle = "Replies and status updates for your support requests",
-                    checked = notifSupport,
-                    onCheckedChange = { settingsViewModel.setNotificationsSupport(it) }
-                )
-                NotificationDivider()
+            NotificationSection("System") {
                 NotificationToggle(
                     icon = Icons.Default.Campaign,
                     title = "System Updates",

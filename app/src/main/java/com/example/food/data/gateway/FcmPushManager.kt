@@ -50,7 +50,6 @@ class FcmPushManager(
     override suspend fun showLocalNotification(notification: Notification) {
         val type = when {
             notification.isOrderNotification -> "ORDER"
-            notification.type.name.contains("SUPPORT") -> "SUPPORT"
             else -> "SYSTEM"
         }
         

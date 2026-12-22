@@ -1,7 +1,6 @@
 package com.example.food.ui.screens.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,48 +24,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.food.ui.components.MealImage
+import com.example.food.ui.components.ProfileImage
 import com.example.food.ui.viewmodel.UserViewModel
-import com.example.food.ui.viewmodel.MealPlanViewModel
 import com.example.food.ui.viewmodel.MealViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
-import com.example.food.ui.viewmodel.RecommendationState
-import com.example.food.domain.model.ScoredMealResponse
 import com.example.food.R
 import androidx.compose.ui.text.style.TextOverflow
-import com.example.food.data.model.MealPlan
 import com.example.food.data.model.Meal
-import com.example.food.ui.components.MPCodeDialog
 import com.example.food.core.util.Resource
-import com.example.food.domain.usecase.EthiopianBehaviorIntelligence
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.food.ui.viewmodel.SmartTableViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
     userViewModel: UserViewModel,
-    mealPlanViewModel: MealPlanViewModel,
     mealViewModel: MealViewModel,
-    recommendationViewModel: RecommendationViewModel,
     onNavigateToDetails: (String) -> Unit,
-    onNavigateToMealPlanDetails: (String) -> Unit,
-    onNavigateToSmartPreference: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToVendorDiscovery: () -> Unit,
-    onNavigateToTableScan: () -> Unit,
-    onNavigateToVendorQRScanner: () -> Unit = {},
-    smartTableViewModel: com.example.food.ui.viewmodel.SmartTableViewModel = viewModel(),
     notificationViewModel: com.example.food.ui.viewmodel.NotificationViewModel = viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
-    val discoverPlansState by mealPlanViewModel.discoverPlansState.collectAsState()
     val mealsState by mealViewModel.mealsState.collectAsState()
-    val recommendationState by recommendationViewModel.uiState.collectAsState()
-    val smartTableState by smartTableViewModel.uiState.collectAsState()
     
-    val mealPlans = (discoverPlansState as? Resource.Success)?.data ?: emptyList()
-    val meals = (mealsState as? Resource.Success)?.data ?: emptyList()
+    val meals = (mealsState as? Resource.Success)?.data.orEmpty().filter { it.isAvailable }
     
     val colorScheme = MaterialTheme.colorScheme
 
@@ -77,20 +59,13 @@ fun HomeScreen(
     )
 
     var selectedFilter by remember { mutableStateOf<FoodFilter?>(null) }
-    var showFastingPrompt by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        if (EthiopianBehaviorIntelligence.isFastingDay()) {
-            showFastingPrompt = true
-        }
-        mealPlanViewModel.fetchDiscoverPlans()
         mealViewModel.fetchMeals()
     }
 
     LaunchedEffect(user) {
         user?.let {
-            recommendationViewModel.loadHomeRecommendations(it.userId)
-            smartTableViewModel.checkForActiveBooking(it.userId)
             notificationViewModel.startObserving(it.userId)
         }
     }
@@ -139,53 +114,6 @@ fun HomeScreen(
             }
         }
 
-        // Smart Hybrid Fasting Prompt
-        if (showFastingPrompt) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isSystemInDarkTheme()) Color(0xFF1E3A2F) else Color(0xFFE8F5E9))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🌱", fontSize = 24.sp)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                "Today is a fasting day",
-                                color = if (isSystemInDarkTheme()) Color.White else Color(0xFF2E7D32),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Looking for the best fasting stews in the city?",
-                            color = if (isSystemInDarkTheme()) Color.LightGray else Color(0xFF555555),
-                            fontSize = 14.sp
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(
-                                onClick = { 
-                                    showFastingPrompt = false 
-                                    mealViewModel.applyCategory(com.example.food.data.model.EthiopianFoodCategory.FASTING_FOODS)
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
-                            ) {
-                                Text("Show Me")
-                            }
-                            TextButton(onClick = { showFastingPrompt = false }) {
-                                Text("Maybe later", color = if (isSystemInDarkTheme()) Color.LightGray else Color.Gray)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         // Featured Promo Banner
         item {
             FeaturedPromoBanner()
@@ -215,149 +143,19 @@ fun HomeScreen(
             }
         }
 
-        // Smart Picks Logic (Simplified)
-        if (recommendationState is RecommendationState.Loading) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colorScheme.primary)
-                }
-            }
-        } else if (recommendationState is RecommendationState.Success) {
-            val recData = recommendationState as RecommendationState.Success
-            
-            // Top Restaurants Section
-            item {
-                SectionHeader(
-                    title = "Top Restaurants 🏆", 
-                    onActionClick = onNavigateToVendorDiscovery 
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(recData.popularInAddis.take(5)) { scoredMeal ->
-                        Surface(
-                            modifier = Modifier
-                                .width(280.dp)
-                                .height(100.dp)
-                                .clickable { onNavigateToVendorDiscovery() },
-                            shape = RoundedCornerShape(16.dp),
-                            color = colorScheme.primary.copy(alpha = 0.1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = colorScheme.primary)
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text("Explore Local Favorites", fontWeight = FontWeight.Bold)
-                                    Text("Find the best stews & combos", fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (recData.fastingMeals.isNotEmpty()) {
-                item {
-                    SectionHeader(title = "Today's Fasting Specials 🌱", onActionClick = {})
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(recData.fastingMeals) { scoredMeal ->
-                            PopularMealCard(scoredMeal = scoredMeal, onClick = { onNavigateToDetails(scoredMeal.mealId) })
-                        }
-                    }
-                }
-            }
-        } else {
-            item {
-                SectionHeader(title = "Recommended Ethiopian Meals", onActionClick = {})
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(meals) { meal ->
-                        PopularMealCard(meal = meal, onClick = { onNavigateToDetails(meal.id) })
-                    }
+        item {
+            SectionHeader(title = "Available Meals", onActionClick = {})
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(meals) { meal ->
+                    PopularMealCard(meal = meal, onClick = { onNavigateToDetails(meal.id) })
                 }
             }
         }
     }
 
-    // QR Scanner FAB
-    FloatingActionButton(
-        onClick = onNavigateToVendorQRScanner,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(16.dp),
-        containerColor = Color(0xFFF16B24),
-        contentColor = Color.White
-    ) {
-        Icon(
-            imageVector = Icons.Default.QrCode,
-            contentDescription = "Scan Vendor QR"
-        )
-    }
-    }
-}
-
-@Composable
-fun PopularMealCard(scoredMeal: ScoredMealResponse, onClick: () -> Unit) {
-    val colorScheme = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier
-            .width(200.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceVariant)
-    ) {
-        Column {
-            Box(modifier = Modifier.fillMaxWidth().height(120.dp).background(colorScheme.surface.copy(alpha = 0.5f))) {
-                Icon(
-                    imageVector = Icons.Default.Restaurant,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp).align(Alignment.Center),
-                    tint = colorScheme.primary.copy(alpha = 0.5f)
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(Color(0xFF4CAF50).copy(alpha = 0.9f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "${scoredMeal.score.toInt()}% Match",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = scoredMeal.mealName,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = scoredMeal.reason,
-                    fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 16.sp
-                )
-            }
-        }
     }
 }
 
@@ -372,9 +170,10 @@ fun PopularMealCard(meal: Meal, onClick: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceVariant)
     ) {
         Column {
-            AsyncImage(
-                model = meal.imageUrl,
-                contentDescription = null,
+            MealImage(
+                imageData = meal.imageData,
+                imageUrl = meal.imageUrl,
+                contentDescription = meal.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -465,13 +264,10 @@ fun HomeHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = userPhotoUrl ?: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&auto=format&fit=crop",
-                contentDescription = "Profile",
-                modifier = Modifier
-                    .size(50.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
+            ProfileImage(
+                photoUrl = userPhotoUrl,
+                displayName = userName,
+                modifier = Modifier.size(50.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column {
@@ -603,51 +399,6 @@ fun SectionHeader(title: String, onActionClick: () -> Unit) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onActionClick() }
         )
-    }
-}
-
-@Composable
-fun HotelCheckInCard(
-    booking: com.example.food.data.model.Order,
-    onCheckInClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .clickable { onCheckInClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF16B24))
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = Color.White.copy(alpha = 0.2f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = Icons.Default.QrCodeScanner, contentDescription = null, tint = Color.White)
-                }
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "I'm at ${booking.businessName}", 
-                    fontSize = 16.sp, 
-                    fontWeight = FontWeight.Bold, 
-                    color = Color.White
-                )
-                Text(
-                    text = "Scan Table QR to start your meal session", 
-                    fontSize = 12.sp, 
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-            }
-            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = Color.White)
-        }
     }
 }
 

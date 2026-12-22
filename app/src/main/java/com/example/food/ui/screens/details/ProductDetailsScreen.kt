@@ -20,14 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
 import com.example.food.data.model.Meal
 import com.example.food.ui.viewmodel.CartViewModel
 import com.example.food.ui.viewmodel.MealViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
-import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.core.util.Resource
 
 @Composable
@@ -35,11 +33,8 @@ fun ProductDetailsScreen(
     productId: String,
     cartViewModel: CartViewModel,
     onNavigateBack: () -> Unit,
-    mealViewModel: MealViewModel = viewModel(),
-    recommendationViewModel: RecommendationViewModel = viewModel(),
-    userViewModel: UserViewModel = viewModel()
+    mealViewModel: MealViewModel = viewModel()
 ) {
-    val user by userViewModel.user.collectAsState()
     val mealsState by mealViewModel.mealsState.collectAsState()
     var quantity by remember { mutableIntStateOf(1) }
     
@@ -54,10 +49,6 @@ fun ProductDetailsScreen(
         vendorId = "mock-vendor",
         businessName = "Burger King"
     )
-
-    LaunchedEffect(productId) {
-        user?.let { recommendationViewModel.trackAnalyticsEvent(it.userId, "view_meal", productId, context = "product_details") }
-    }
 
     Column(
         modifier = Modifier
@@ -74,8 +65,9 @@ fun ProductDetailsScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
-            AsyncImage(
-                model = product.imageUrl,
+            MealImage(
+                imageData = product.imageData,
+                imageUrl = product.imageUrl,
                 contentDescription = product.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -168,7 +160,6 @@ fun ProductDetailsScreen(
                     repeat(quantity) {
                         cartViewModel.addMeal(product) 
                     }
-                    user?.let { recommendationViewModel.trackAnalyticsEvent(it.userId, "add_to_cart", productId, context = "product_details") }
                     onNavigateBack()
                 },
                 modifier = Modifier.weight(1f),

@@ -7,7 +7,7 @@ import java.util.UUID
  */
 data class OrderStatusHistory(
     val id: String = UUID.randomUUID().toString(),
-    val status: OrderStatus = OrderStatus.PENDING,
+    val status: OrderStatus = OrderStatus.PLACED,
     val timestamp: Long = System.currentTimeMillis(),
     val actor: String = "SYSTEM", // "USER", "VENDOR", "ADMIN", "SYSTEM"
     val actorName: String = "",

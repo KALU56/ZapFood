@@ -22,33 +22,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.example.food.ui.components.MealImage
 import com.example.food.ui.components.PrimaryButton
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.CartViewModel
-import com.example.food.ui.viewmodel.RecommendationViewModel
-import com.example.food.ui.viewmodel.RecommendationState
-import com.example.food.domain.model.ScoredMealResponse
 
 @Composable
 fun CartScreen(
     cartViewModel: CartViewModel,
-    recommendationViewModel: RecommendationViewModel,
     onNavigateToCheckout: () -> Unit
 ) {
     val cartState by cartViewModel.cartState.collectAsState()
-    val suggestionsState by recommendationViewModel.cartSuggestionsState.collectAsState()
-    val userViewModel: com.example.food.ui.viewmodel.UserViewModel =
-        androidx.lifecycle.viewmodel.compose.viewModel()
-    val user by userViewModel.user.collectAsState()
     val colorScheme = MaterialTheme.colorScheme
-
-    LaunchedEffect(cartState.meals) {
-        val cartMeals = cartState.meals.map { it.first }
-        if (cartMeals.isNotEmpty()) {
-            recommendationViewModel.loadCartSuggestions(user?.userId ?: "guest", cartMeals)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -57,7 +42,7 @@ fun CartScreen(
     ) {
         TopNavBar(title = "My Cart")
 
-        if (cartState.meals.isEmpty() && cartState.mealPlans.isEmpty()) {
+        if (cartState.meals.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
@@ -88,22 +73,11 @@ fun CartScreen(
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                items(cartState.mealPlans, key = { it.first.id }) { (plan, quantity) ->
-                    CartItemCard(
-                        name = plan.name,
-                        price = plan.price,
-                        imageUrl = plan.imageUrl,
-                        quantity = quantity,
-                        onIncrease = { cartViewModel.addMealPlan(plan) },
-                        onDecrease = { cartViewModel.decreaseMealPlan(plan.id) },
-                        onRemove = { cartViewModel.removeMealPlan(plan.id) }
-                    )
-                }
-
                 items(cartState.meals, key = { it.first.id }) { (meal, quantity) ->
                     CartItemCard(
                         name = meal.name,
                         price = meal.price,
+                        imageData = meal.imageData,
                         imageUrl = meal.imageUrl,
                         quantity = quantity,
                         onIncrease = { cartViewModel.addMeal(meal) },
@@ -127,45 +101,6 @@ fun CartScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                // Combo suggestions
-                if (suggestionsState is RecommendationState.CartSuggestionsLoaded) {
-                    val suggestions =
-                        (suggestionsState as RecommendationState.CartSuggestionsLoaded).suggestions
-                    if (suggestions.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = "Frequently Ordered Together ✨",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colorScheme.onBackground,
-                                modifier = Modifier.padding(bottom = 12.dp)
-                            )
-                        }
-                        items(suggestions) { combo ->
-                            ComboRecommendationCard(
-                                recommendation = combo,
-                                onAddClick = {
-                                    val dummyMeal = com.example.food.data.model.Meal(
-                                        id = combo.mealId,
-                                        name = combo.mealName,
-                                        price = 0.0,
-                                        imageUrl = "",
-                                        vendorId = "vendor_id",
-                                        category = "traditional",
-                                        tags = emptyList(),
-                                        ingredients = emptyList(),
-                                        spiceLevel = com.example.food.data.model.SpiceLevel.MEDIUM,
-                                        fastingFriendly = false,
-                                        veganFriendly = false,
-                                        popularityScore = 50.0
-                                    )
-                                    cartViewModel.addMeal(dummyMeal)
-                                }
-                            )
-                        }
-                        item { Spacer(modifier = Modifier.height(16.dp)) }
-                    }
-                }
             }
 
             Box(modifier = Modifier.padding(16.dp)) {
@@ -183,6 +118,7 @@ fun CartScreen(
 fun CartItemCard(
     name: String,
     price: Double,
+    imageData: String,
     imageUrl: String,
     quantity: Int,
     onIncrease: () -> Unit,
@@ -204,32 +140,15 @@ fun CartItemCard(
                 modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 12.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Meal image
-                if (imageUrl.isNotEmpty()) {
-                    AsyncImage(
-                        model = imageUrl,
-                        contentDescription = name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(68.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(68.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colorScheme.surface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Restaurant,
-                            contentDescription = null,
-                            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
+                MealImage(
+                    imageData = imageData,
+                    imageUrl = imageUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
 
                 Spacer(modifier = Modifier.width(12.dp))
 
@@ -332,61 +251,5 @@ fun ReceiptRow(label: String, amount: String, isTotal: Boolean = false) {
             fontWeight = if (isTotal) FontWeight.Bold else FontWeight.Medium,
             color = if (isTotal) colorScheme.primary else colorScheme.onBackground
         )
-    }
-}
-
-@Composable
-fun ComboRecommendationCard(
-    recommendation: ScoredMealResponse,
-    onAddClick: () -> Unit
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        color = colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colorScheme.surface),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Restaurant,
-                    contentDescription = null,
-                    tint = colorScheme.primary.copy(alpha = 0.5f)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = recommendation.mealName,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onSurface
-                )
-                Text(
-                    text = recommendation.reason,
-                    fontSize = 11.sp,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Button(
-                onClick = onAddClick,
-                colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                modifier = Modifier.height(32.dp)
-            ) {
-                Text(text = "+ Add", color = colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
     }
 }

@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { Menu } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface LayoutProps {
@@ -46,7 +45,6 @@ export function Layout({ title, subtitle, actions, children }: LayoutProps) {
             <div className="flex items-center gap-2 shrink-0">
               {actions}
               <ThemeToggle />
-              <NotificationBell />
             </div>
           </header>
 

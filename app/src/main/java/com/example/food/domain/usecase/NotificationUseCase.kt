@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
  * Encapsulates validation, notification construction, and delegates
  * persistence to [INotificationRepository].
  *
- * Follows the same constructor-injection pattern used by [SupportUseCase].
+ * Uses constructor injection for the notification persistence layer.
  */
 class NotificationUseCase(
     private val notificationRepository: INotificationRepository = NotificationRepository()
@@ -160,9 +160,6 @@ class NotificationUseCase(
             NotificationType.ORDER_CANCELLED ->
                 "Order Cancelled" to "Your order #$shortId has been cancelled."
 
-            NotificationType.SUPPORT_UPDATE ->
-                "Support Update" to "There's an update on your support ticket for order #$shortId."
-
             NotificationType.ADMIN_ANNOUNCEMENT ->
                 "Announcement" to "New announcement regarding order #$shortId."
 
@@ -171,13 +168,10 @@ class NotificationUseCase(
 
             NotificationType.ORDER_STATUS_UPDATE ->
                 "Order Update" to "The status of your order #$shortId has changed."
+
+            else ->
+                "Notification Update" to "You have a new notification."
         }
     }
 
-    /**
-     * Observe the latest active system broadcast in realtime.
-     */
-    fun observeLatestBroadcast(): Flow<com.example.food.data.model.SystemBroadcast?> {
-        return notificationRepository.observeLatestBroadcast()
-    }
 }
