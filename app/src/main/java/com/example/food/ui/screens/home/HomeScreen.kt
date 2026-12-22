@@ -34,6 +34,7 @@ import com.example.food.data.model.Meal
 import com.example.food.core.util.Resource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import com.example.food.ui.components.ModeSwitchAction
 
 @Composable
 fun HomeScreen(
@@ -281,31 +282,37 @@ fun HomeHeader(
             }
         }
         
-        Box {
-            IconButton(onClick = onNotificationClick) {
-                Icon(
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = "Notifications",
-                    tint = colorScheme.onBackground,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            if (notificationCount > 0) {
-                Surface(
-                    color = colorScheme.primary,
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .align(Alignment.TopEnd)
-                        .offset(x = (-4).dp, y = 4.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = notificationCount.toString(),
-                            fontSize = 9.sp,
-                            color = colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ModeSwitchAction()
+            Box {
+                IconButton(onClick = onNotificationClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Notifications",
+                        tint = colorScheme.onBackground,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                if (notificationCount > 0) {
+                    Surface(
+                        color = colorScheme.primary,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-4).dp, y = 4.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = notificationCount.toString(),
+                                fontSize = 9.sp,
+                                color = colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

@@ -1,4 +1,21 @@
 <resources>
+    <string name="mode_customer">Customer</string>
+    <string name="mode_delivery">Delivery</string>
+    <string name="mode_customer_on">Customer mode on</string>
+    <string name="mode_delivery_on">Delivery mode on</string>
+    <string name="mode_delivery_access_removed">Delivery access was removed</string>
+    <string name="mode_active_delivery_banner">Active delivery in progress</string>
+    <string name="mode_active_delivery_open">Open</string>
+    <string name="mode_guide_title">You can deliver now</string>
+    <string name="mode_guide_line_one">Use this switch to move between ordering and delivery.</string>
+    <string name="mode_guide_line_two">Your delivery tools will appear in Delivery mode.</string>
+    <string name="mode_guide_got_it">Got it</string>
+    <string name="mode_available">Available</string>
+    <string name="mode_not_available">Not available</string>
+    <string name="mode_delivery_banner">Delivery mode</string>
+    <string name="mode_today_deliveries">Today</string>
+    <string name="mode_month_average">This month average</string>
+    <string name="mode_back_to_customer">Back to Customer mode</string>
     <string name="app_name">FOOD</string>
     <string name="vendor_section_new">New</string>
     <string name="vendor_section_preparing">Preparing</string>

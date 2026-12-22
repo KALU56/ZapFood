@@ -48,8 +48,11 @@ import com.example.food.core.DropOffGroup
 import com.example.food.core.DropOffPoints
 import com.example.food.data.model.DeliveryAreaFilterPolicy
 import com.example.food.data.model.Order
+import com.example.food.data.model.DeliveryHistoryCalculator
 import com.example.food.ui.viewmodel.DeliveryViewModel
 import kotlinx.coroutines.delay
+import java.util.Calendar
+import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun DeliveryBoardScreen(
@@ -94,23 +97,58 @@ fun DeliveryBoardScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                stringResource(R.string.delivery_tabs_available),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+        val stats = DeliveryHistoryCalculator.calculate(state.historyDeliveries)
+        val todayDeliveries = remember(state.historyDeliveries) {
+            val today = Calendar.getInstance()
+            state.historyDeliveries.count { order ->
+                val delivered = order.deliveredAt?.toDate()?.let {
+                    Calendar.getInstance().apply { time = it }
+                } ?: return@count false
+                delivered.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+                    delivered.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
+            }
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.delivery_availability), fontWeight = FontWeight.SemiBold)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        stringResource(R.string.delivery_availability),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        stringResource(if (isAvailable) R.string.mode_available else R.string.mode_not_available),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
                 Switch(
                     checked = isAvailable,
-                    onCheckedChange = onAvailableChange,
-                    modifier = Modifier.padding(start = 8.dp)
+                    onCheckedChange = onAvailableChange
                 )
+                if (stats.deliveries > 0 || stats.averageStars != null) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "${stringResource(R.string.mode_today_deliveries)}: $todayDeliveries",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        stats.averageStars?.let { average ->
+                            Text(
+                                "${stringResource(R.string.mode_month_average)}: %.1f".format(average),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -337,4 +375,31 @@ private fun colorFor(group: DropOffGroup?): Color = when (group) {
     DropOffGroup.FEMALE_DORM -> Color(0xFFAD1457)
     DropOffGroup.GATE -> Color(0xFF2E7D32)
     DropOffGroup.OTHER, null -> Color(0xFF616161)
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun DeliveryHeaderCardPreview() {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(stringResource(R.string.delivery_availability), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.mode_available), style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = true, onCheckedChange = {})
+            Column(horizontalAlignment = Alignment.End) {
+                Text("${stringResource(R.string.mode_today_deliveries)}: 3", style = MaterialTheme.typography.bodySmall)
+                Text("${stringResource(R.string.mode_month_average)}: 4.8", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }

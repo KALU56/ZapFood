@@ -11,13 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.RowScope
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopNavBar(
     title: String,
     onBackClick: (() -> Unit)? = null,
-    actions: @Composable () -> Unit = {}
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}
 ) {
     CenterAlignedTopAppBar(
         title = {
@@ -38,7 +39,10 @@ fun TopNavBar(
                 }
             }
         },
-        actions = { actions() },
+        actions = {
+            ModeSwitchAction()
+            actions()
+        },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
             containerColor = MaterialTheme.colorScheme.background
         )

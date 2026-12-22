@@ -29,6 +29,8 @@ import com.example.food.ui.screens.driver.requests.DeliveryBoardScreen
 import com.example.food.ui.viewmodel.DeliveryViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.animation.AnimatedContent
+import com.example.food.ui.components.ModeSwitchAction
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +134,11 @@ fun DeliveryDashboardScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.delivery_section_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                ),
                 actions = {
+                    ModeSwitchAction()
                     IconButton(
                         onClick = onLogout
                     ) {
@@ -153,63 +159,79 @@ fun DeliveryDashboardScreen(
                     icon = { Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = null) },
                     label = { Text(stringResource(R.string.delivery_tabs_available)) },
                     selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 }
+                    onClick = { selectedTab = 0 },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.tertiary,
+                        selectedTextColor = MaterialTheme.colorScheme.tertiary,
+                        indicatorColor = MaterialTheme.colorScheme.tertiaryContainer
+                    )
                 )
                 NavigationBarItem(
                     icon = { Icon(Icons.Default.DeliveryDining, contentDescription = null) },
                     label = { Text(stringResource(R.string.delivery_tabs_my_delivery)) },
                     selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 }
+                    onClick = { selectedTab = 1 },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.tertiary,
+                        selectedTextColor = MaterialTheme.colorScheme.tertiary,
+                        indicatorColor = MaterialTheme.colorScheme.tertiaryContainer
+                    )
                 )
                 NavigationBarItem(
                     icon = { Icon(Icons.Default.History, contentDescription = null) },
                     label = { Text(stringResource(R.string.delivery_tabs_history)) },
                     selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 }
+                    onClick = { selectedTab = 2 },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.tertiary,
+                        selectedTextColor = MaterialTheme.colorScheme.tertiary,
+                        indicatorColor = MaterialTheme.colorScheme.tertiaryContainer
+                    )
                 )
             }
 
         }
     ) { paddingVals ->
         Box(modifier = Modifier.padding(paddingVals)) {
-            when {
-                selectedTab == 1 -> {
-                    ActiveDeliveryScreen(viewModel = deliveryViewModel)
-                }
-                selectedTab == 2 -> {
-                    HistoryScreen(viewModel = deliveryViewModel)
-                }
-                else -> {
-                    DeliveryBoardScreen(
-                        viewModel = deliveryViewModel,
-                        onNavigateToActive = { selectedTab = 1 },
-                        isAvailable = preferences.isAvailable,
-                        areaFilters = preferences.areaFilters,
-                        deliveryGender = user?.deliveryGender.orEmpty(),
-                        onAvailableChange = { available ->
-                            scope.launch {
-                                try {
-                                    deliveryPreferences.setAvailable(available)
-                                } catch (_: Exception) {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.delivery_preferences_error)
-                                    )
+            AnimatedContent(
+                targetState = selectedTab,
+                label = "delivery_tab_transition"
+            ) { tab ->
+                when (tab) {
+                    1 -> ActiveDeliveryScreen(viewModel = deliveryViewModel)
+                    2 -> HistoryScreen(viewModel = deliveryViewModel)
+                    else -> {
+                        DeliveryBoardScreen(
+                            viewModel = deliveryViewModel,
+                            onNavigateToActive = { selectedTab = 1 },
+                            isAvailable = preferences.isAvailable,
+                            areaFilters = preferences.areaFilters,
+                            deliveryGender = user?.deliveryGender.orEmpty(),
+                            onAvailableChange = { available ->
+                                scope.launch {
+                                    try {
+                                        deliveryPreferences.setAvailable(available)
+                                    } catch (_: Exception) {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.delivery_preferences_error)
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        onAreaFiltersChange = { filters ->
-                            scope.launch {
-                                try {
-                                    deliveryPreferences.setAreaFilters(filters)
-                                } catch (_: Exception) {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.delivery_preferences_error)
-                                    )
+                            },
+                            onAreaFiltersChange = { filters ->
+                                scope.launch {
+                                    try {
+                                        deliveryPreferences.setAreaFilters(filters)
+                                    } catch (_: Exception) {
+                                        snackbarHostState.showSnackbar(
+                                            context.getString(R.string.delivery_preferences_error)
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        onRetry = deliveryViewModel::retryObserving
-                    )
+                            },
+                            onRetry = deliveryViewModel::retryObserving
+                        )
+                    }
                 }
             }
         }
