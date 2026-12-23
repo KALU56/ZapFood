@@ -2,6 +2,8 @@
 
 Standalone Next.js (App Router + TypeScript) administration console for ZapFood, connected directly to Firebase Auth and Cloud Firestore on the free Spark plan (no Cloud Storage).
 
+Local notifications need the app to be running and online to see new orders.
+
 - **Setup & Deployment**: See [docs/DEPLOY.md](docs/DEPLOY.md) and [admin-web/README.md](admin-web/README.md)
  
  

@@ -123,6 +123,19 @@ import com.example.food.ui.components.AppBottomBar
 import com.example.food.ui.components.BottomNavItem
 import com.example.food.ui.components.systemAnimationsEnabled
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.statusBarsPadding
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
+import com.example.food.core.connectivity.AppConnectivity
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.ConnectionBannerController
+import com.example.food.core.connectivity.ConnectionBannerState
+import com.example.food.core.connectivity.NetworkGuardEvent
+import com.example.food.core.connectivity.NetworkGuardResult
+import com.example.food.ui.components.InfoBanner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,6 +150,38 @@ fun AppNavigation(
     settingsViewModel: SettingsViewModel = viewModel(),
     vendorStateManager: com.example.food.ui.viewmodel.VendorStateManager = viewModel()
 ) {
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        AppConnectivity.start(context.applicationContext)
+    }
+    val offlineBannerController = remember { ConnectionBannerController() }
+    var offlineBannerState by remember { mutableStateOf<ConnectionBannerState>(ConnectionBannerState.Hidden) }
+    val isOnline by (AppConnectivity.isOnline ?: MutableStateFlow(true)).collectAsState(initial = true)
+
+    LaunchedEffect(isOnline) {
+        offlineBannerState = offlineBannerController.onConnectivityChanged(isOnline)
+        if (offlineBannerState == ConnectionBannerState.BackOnline) {
+            delay(2_000)
+            offlineBannerState = offlineBannerController.hideBackOnline()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        AppNetworkGuard.guard.events.collect { event ->
+            val message = if (event.offline) {
+                context.getString(R.string.network_action_offline)
+            } else {
+                context.getString(R.string.network_action_server_failed)
+            }
+            snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = if (event.retryLabel != null) context.getString(R.string.network_retry) else null,
+                withDismissAction = true
+            )
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     
@@ -144,7 +189,6 @@ fun AppNavigation(
     val userRole = user?.role ?: com.example.food.data.model.UserRole.CUSTOMER
     NotificationPermissionPrompt(user?.userId)
 
-    val context = LocalContext.current
     val deliveryPreferences = remember(context) {
         DeliveryPreferences(context.applicationContext)
     }
@@ -154,8 +198,6 @@ fun AppNavigation(
         .collectAsState(initial = AppModePreferenceState())
     var appMode by rememberSaveable { mutableStateOf(AppMode.CUSTOMER) }
     var selectedDeliveryTab by rememberSaveable { mutableIntStateOf(0) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var lastSignedInUserId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -472,6 +514,24 @@ fun AppNavigation(
         }
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            AnimatedVisibility(
+                visible = offlineBannerState != ConnectionBannerState.Hidden,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                val bannerText = if (offlineBannerState == ConnectionBannerState.Offline) {
+                    context.getString(R.string.connectivity_offline)
+                } else {
+                    context.getString(R.string.connectivity_back_online)
+                }
+                InfoBanner(
+                    text = bannerText,
+                    modifier = Modifier.padding(
+                        horizontal = AppSpacing.mediumSmall,
+                        vertical = AppSpacing.small
+                    )
+                )
+            }
             if (appMode == AppMode.CUSTOMER && activeDeliveryExists && approvedAndActive) {
                 Card(
                     modifier = Modifier

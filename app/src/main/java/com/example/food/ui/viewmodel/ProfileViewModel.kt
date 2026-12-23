@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 sealed class ProfileState {
     object Idle : ProfileState()
@@ -26,25 +28,58 @@ class ProfileViewModel(
 
     fun updateGeneralProfile(user: User) {
         viewModelScope.launch {
-            profileUseCase.updateProfile(user).collect { resource ->
-                handleResource(resource)
+            val guarded = AppNetworkGuard.guard.run("profile_save:${user.userId}") {
+                var result: Resource<Unit> = Resource.Loading()
+                profileUseCase.updateProfile(user).collect { resource -> result = resource }
+                result
+            }
+            when (guarded) {
+                is NetworkGuardResult.Success -> handleResource(guarded.value)
+                is NetworkGuardResult.Offline ->
+                    handleResource(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+                is NetworkGuardResult.Timeout ->
+                    handleResource(Resource.Error("Could not reach the server. Check your connection and try again."))
+                is NetworkGuardResult.Failure ->
+                    handleResource(Resource.Error("Could not reach the server. Check your connection and try again."))
+                is NetworkGuardResult.Duplicate -> Unit
             }
         }
     }
 
     fun updateCustomerPreferences(userId: String, preferences: List<String>, dietaryNeeds: List<String>) {
         viewModelScope.launch {
-            profileUseCase.updateCustomerPreferences(userId, preferences, dietaryNeeds).collect { resource ->
-                handleResource(resource)
+            runGuardedProfile("profile_preferences:$userId") {
+                profileUseCase.updateCustomerPreferences(userId, preferences, dietaryNeeds)
             }
         }
     }
 
     fun updateVendorInfo(userId: String, cuisineType: String, address: String) {
         viewModelScope.launch {
-            profileUseCase.updateVendorBusinessInfo(userId, cuisineType, address).collect { resource ->
-                handleResource(resource)
+            runGuardedProfile("profile_vendor:$userId") {
+                profileUseCase.updateVendorBusinessInfo(userId, cuisineType, address)
             }
+        }
+    }
+
+    private suspend fun runGuardedProfile(
+        key: String,
+        action: suspend () -> kotlinx.coroutines.flow.Flow<Resource<Unit>>
+    ) {
+        val guarded = AppNetworkGuard.guard.run(key) {
+            var result: Resource<Unit> = Resource.Loading()
+            action().collect { resource -> result = resource }
+            result
+        }
+        when (guarded) {
+            is NetworkGuardResult.Success -> handleResource(guarded.value)
+            is NetworkGuardResult.Offline ->
+                handleResource(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+            is NetworkGuardResult.Timeout ->
+                handleResource(Resource.Error("Could not reach the server. Check your connection and try again."))
+            is NetworkGuardResult.Failure ->
+                handleResource(Resource.Error("Could not reach the server. Check your connection and try again."))
+            is NetworkGuardResult.Duplicate -> Unit
         }
     }
 

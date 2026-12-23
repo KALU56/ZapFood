@@ -101,19 +101,13 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
                 CircularProgressIndicator()
             }
         } else if (state.errorMessage != null && stats.entries.isEmpty()) {
-            Column(
+            EmptyState(
+                title = stringResource(R.string.no_connection_title),
+                message = stringResource(R.string.no_connection_description),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(stringResource(R.string.delivery_action_failed), color = MaterialTheme.colorScheme.error)
-                OutlinedButton(
-                    onClick = viewModel::retryObserving,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(R.string.delivery_reload))
-                }
-            }
+                actionLabel = stringResource(R.string.delivery_reload),
+                onAction = viewModel::retryObserving
+            )
         } else if (stats.entries.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.delivery_history_empty),

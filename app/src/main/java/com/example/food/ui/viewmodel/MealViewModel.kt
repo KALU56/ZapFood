@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 class MealViewModel(
     private val mealUseCase: MealUseCase = MealUseCase()
@@ -36,6 +39,12 @@ class MealViewModel(
                 _mealsState.value = it
             }
         }
+        viewModelScope.launch {
+            delay(10_000)
+            if (_mealsState.value is Resource.Loading) {
+                _mealsState.value = Resource.Error("No connection")
+            }
+        }
     }
 
     fun updateFilters(newFilters: MealFilters) {
@@ -56,8 +65,7 @@ class MealViewModel(
 
     fun createMeal(user: User, meal: Meal, onResult: (Resource<Unit>) -> Unit) {
         viewModelScope.launch {
-            val result = mealUseCase.createMeal(user, meal)
-            onResult(result)
+            runGuardedMealWrite("meal_save:${meal.id}") { mealUseCase.createMeal(user, meal) }.let(onResult)
         }
     }
 
@@ -77,16 +85,29 @@ class MealViewModel(
 
     fun deleteMeal(id: String, onResult: (Resource<Unit>) -> Unit) {
         viewModelScope.launch {
-            val result = mealUseCase.deleteMeal(id)
-            onResult(result)
+            runGuardedMealWrite("meal_delete:$id") { mealUseCase.deleteMeal(id) }.let(onResult)
         }
     }
 
     fun updateMeal(meal: Meal, onResult: (Resource<Unit>) -> Unit) {
         viewModelScope.launch {
-            val result = mealUseCase.updateMeal(meal)
-            onResult(result)
+            runGuardedMealWrite("meal_save:${meal.id}") { mealUseCase.updateMeal(meal) }.let(onResult)
         }
+    }
+
+    private suspend fun runGuardedMealWrite(
+        key: String,
+        action: suspend () -> Resource<Unit>
+    ): Resource<Unit> = when (val guarded = AppNetworkGuard.guard.run(key, action)) {
+        is NetworkGuardResult.Success -> guarded.value
+        is NetworkGuardResult.Offline ->
+            Resource.Error("No internet. This action needs a connection. Try again when you are online.")
+        is NetworkGuardResult.Timeout ->
+            Resource.Error("Could not reach the server. Check your connection and try again.")
+        is NetworkGuardResult.Failure ->
+            Resource.Error("Could not reach the server. Check your connection and try again.")
+        is NetworkGuardResult.Duplicate ->
+            Resource.Error("This action is already in progress.")
     }
 
     fun fetchMealsByVendor(vendorId: String) {

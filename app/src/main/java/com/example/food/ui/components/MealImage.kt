@@ -20,6 +20,28 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.food.core.util.MealImageEncoder
+import android.graphics.Bitmap
+import android.util.LruCache
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private object MealImageBitmapCache {
+    private val maxBytes = (Runtime.getRuntime().maxMemory() / 8).toInt()
+    private val cache = object : LruCache<String, Bitmap>(maxBytes) {
+        override fun sizeOf(key: String, bitmap: Bitmap): Int =
+            bitmap.byteCount
+    }
+
+    fun get(key: String): Bitmap? = cache.get(key)
+
+    fun put(key: String, bitmap: Bitmap) {
+        if (key.isNotBlank() && !cache.snapshot().containsKey(key)) {
+            cache.put(key, bitmap)
+        }
+    }
+}
 
 /**
  * Renders a meal photo from Firestore base64 [imageData], optional [imageUrl],
@@ -33,13 +55,21 @@ fun MealImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop
 ) {
-    val decodedBitmap = remember(imageData) {
-        MealImageEncoder.decodeBase64Bitmap(imageData)
+    val decodedBitmap by produceState<Bitmap?>(initialValue = null, imageData) {
+        value = null
+        value = imageData?.let { data ->
+            MealImageBitmapCache.get(data) ?: withContext(Dispatchers.IO) {
+                MealImageEncoder.decodeBase64Bitmap(data)?.also {
+                    MealImageBitmapCache.put(data, it)
+                }
+            }
+        }
     }
 
-    if (decodedBitmap != null) {
+    val bitmap = decodedBitmap
+    if (bitmap != null) {
         Image(
-            bitmap = decodedBitmap.asImageBitmap(),
+            bitmap = bitmap.asImageBitmap(),
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = modifier

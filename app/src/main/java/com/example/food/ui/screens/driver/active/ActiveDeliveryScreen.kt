@@ -84,6 +84,13 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
             if (state.isActiveLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            } else if (state.errorMessage != null) {
+                EmptyState(
+                    title = stringResource(R.string.no_connection_title),
+                    message = stringResource(R.string.no_connection_description),
+                    actionLabel = stringResource(R.string.delivery_reload),
+                    onAction = viewModel::retryObserving
+                )
             } else {
                 EmptyState(
                     title = stringResource(R.string.delivery_no_active),

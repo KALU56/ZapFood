@@ -61,7 +61,7 @@ class MealImageEncoderTest {
             MealImageEncoder.encodeBitmap(bitmap, maxEncodedCharacters = 1)
             throw AssertionError("Expected image encoding to fail for an impossible size limit.")
         } catch (expected: IllegalStateException) {
-            assertTrue(expected.message.orEmpty().contains("Unable to compress meal image"))
+            assertTrue(expected.message.orEmpty().contains("This photo is too large"))
         }
     }
 }

@@ -71,6 +71,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.collectAsState
+import com.example.food.core.connectivity.AppConnectivity
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 fun DeliveryBoardScreen(
@@ -84,6 +87,7 @@ fun DeliveryBoardScreen(
     onRetry: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
+    val isOnline by (AppConnectivity.isOnline ?: MutableStateFlow(true)).collectAsState(initial = true)
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val openOrders = remember(state.openDeliveries, deliveryGender, areaFilters, isAvailable) {
         if (!isAvailable) emptyList() else state.openDeliveries
@@ -101,6 +105,12 @@ fun DeliveryBoardScreen(
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall)
     ) {
+        if (!isOnline) {
+            InfoBanner(
+                text = stringResource(R.string.delivery_offline_alert),
+                modifier = Modifier.padding(bottom = AppSpacing.mediumSmall)
+            )
+        }
         InfoBanner(
             text = stringResource(R.string.delivery_local_alert_disclaimer),
             modifier = Modifier.padding(bottom = AppSpacing.mediumSmall)

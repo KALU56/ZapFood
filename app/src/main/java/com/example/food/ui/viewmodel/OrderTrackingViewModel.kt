@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 /**
  * OrderTrackingViewModel — Manages the realtime state for order tracking.
@@ -106,7 +108,19 @@ class OrderTrackingViewModel(
         _isSubmittingPayment.value = true
         viewModelScope.launch {
             try {
-                onResult(orderRepository.resubmitTransferPayment(orderId, bank, reference, extra))
+                val guarded = AppNetworkGuard.guard.run("payment_reference:$orderId") {
+                    orderRepository.resubmitTransferPayment(orderId, bank, reference, extra)
+                }
+                when (guarded) {
+                    is NetworkGuardResult.Success -> onResult(guarded.value)
+                    is NetworkGuardResult.Offline ->
+                        onResult(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+                    is NetworkGuardResult.Timeout ->
+                        onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                    is NetworkGuardResult.Failure ->
+                        onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                    is NetworkGuardResult.Duplicate -> Unit
+                }
             } finally {
                 _isSubmittingPayment.value = false
             }
@@ -118,8 +132,19 @@ class OrderTrackingViewModel(
         _isReportingProblem.value = true
         viewModelScope.launch {
             try {
-                val result = orderRepository.reportDeliveryProblem(orderId, reason)
-                onResult(result)
+                val guarded = AppNetworkGuard.guard.run("report_problem:$orderId") {
+                    orderRepository.reportDeliveryProblem(orderId, reason)
+                }
+                when (guarded) {
+                    is NetworkGuardResult.Success -> onResult(guarded.value)
+                    is NetworkGuardResult.Offline ->
+                        onResult(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+                    is NetworkGuardResult.Timeout ->
+                        onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                    is NetworkGuardResult.Failure ->
+                        onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                    is NetworkGuardResult.Duplicate -> Unit
+                }
             } finally {
                 _isReportingProblem.value = false
             }

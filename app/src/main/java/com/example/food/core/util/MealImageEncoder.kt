@@ -13,10 +13,10 @@ import kotlin.math.roundToInt
  * Resizes, JPEG-compresses, and base64-encodes meal photos for storage in Firestore.
  */
 object MealImageEncoder {
-    const val MAX_LONG_SIDE_PX = 480
-    const val INITIAL_JPEG_QUALITY = 70
-    const val MIN_JPEG_QUALITY = 30
-    const val MAX_ENCODED_CHARACTERS = 150_000
+    const val MAX_LONG_SIDE_PX = MealImageCompressionHelper.TARGET_LONG_SIDE
+    const val INITIAL_JPEG_QUALITY = MealImageCompressionHelper.INITIAL_QUALITY
+    const val MIN_JPEG_QUALITY = MealImageCompressionHelper.MIN_QUALITY
+    const val MAX_ENCODED_CHARACTERS = MealImageCompressionHelper.MAX_CHARACTERS
     private const val MIN_LONG_SIDE_PX = 64
 
     fun encodeFromUri(contentResolver: ContentResolver, uri: Uri): String {
@@ -50,39 +50,19 @@ object MealImageEncoder {
         initialQuality: Int = INITIAL_JPEG_QUALITY,
         maxEncodedCharacters: Int = MAX_ENCODED_CHARACTERS
     ): String {
-        var working = scaleDownToLongSide(source, maxLongSide)
-        var ownsWorking = working !== source
-        var quality = initialQuality.coerceIn(MIN_JPEG_QUALITY, 100)
-
+        val working = scaleDownToLongSide(source, maxLongSide)
+        val ownsWorking = working !== source
         try {
-            while (true) {
-                val encoded = compressToBase64(working, quality)
-                if (encoded.length <= maxEncodedCharacters) {
-                    return encoded
-                }
-
-                if (quality > MIN_JPEG_QUALITY) {
-                    quality = (quality - 10).coerceAtLeast(MIN_JPEG_QUALITY)
-                    continue
-                }
-
-                val currentLongSide = max(working.width, working.height)
-                if (currentLongSide <= MIN_LONG_SIDE_PX) {
-                    error("Unable to compress meal image below $maxEncodedCharacters characters.")
-                }
-
-                val nextLongSide = (currentLongSide * 0.8f).roundToInt().coerceAtLeast(MIN_LONG_SIDE_PX)
-                val resized = scaleDownToLongSide(working, nextLongSide)
-                if (ownsWorking && resized !== working) {
-                    working.recycle()
-                }
-                working = resized
-                ownsWorking = working !== source
-            }
+            val result = MealImageCompressionHelper.compressLoop(
+                initialQuality = initialQuality,
+                minimumQuality = MIN_JPEG_QUALITY,
+                qualityStep = MealImageCompressionHelper.QUALITY_STEP,
+                maxCharacters = maxEncodedCharacters
+            ) { quality -> compressToBase64(working, quality) }
+            if (result.tooLarge) error("This photo is too large. Choose another photo.")
+            return requireNotNull(result.base64)
         } finally {
-            if (ownsWorking && !working.isRecycled) {
-                working.recycle()
-            }
+            if (ownsWorking && !working.isRecycled) working.recycle()
         }
     }
 

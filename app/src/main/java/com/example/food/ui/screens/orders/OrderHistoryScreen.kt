@@ -106,22 +106,13 @@ fun OrderHistoryScreen(
                 }
             }
             is Resource.Error -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(AppSpacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        stringResource(R.string.customer_history_error),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    OutlinedButton(
-                        onClick = { user?.userId?.let(orderViewModel::retryFetchUserOrders) },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.customer_try_again))
-                    }
-                }
+                com.example.food.ui.components.EmptyState(
+                    title = stringResource(R.string.no_connection_title),
+                    message = stringResource(R.string.no_connection_description),
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    actionLabel = stringResource(R.string.customer_try_again),
+                    onAction = { user?.userId?.let(orderViewModel::retryFetchUserOrders) }
+                )
             }
             is Resource.Success -> {
                 val orders = state.data.orEmpty()

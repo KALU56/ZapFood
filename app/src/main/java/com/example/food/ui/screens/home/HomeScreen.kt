@@ -44,6 +44,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.example.food.ui.components.LocalModeSwitchState
 import com.example.food.ui.components.ModeSwitchState
 import com.example.food.data.model.AppMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
@@ -88,6 +89,16 @@ fun HomeScreen(
                 .background(colorScheme.background),
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
+        if (mealsState is Resource.Error) {
+            item {
+                com.example.food.ui.components.EmptyState(
+                    title = stringResource(R.string.no_connection_title),
+                    message = stringResource(R.string.no_connection_description),
+                    actionLabel = stringResource(R.string.network_retry),
+                    onAction = { mealViewModel.fetchMeals() }
+                )
+            }
+        }
         // Top Header
         item {
             HomeHeader(

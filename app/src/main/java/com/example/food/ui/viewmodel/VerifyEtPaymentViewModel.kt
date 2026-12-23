@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 sealed interface VerifyEtOrderState {
     data object Checking : VerifyEtOrderState
@@ -161,34 +163,44 @@ class VerifyEtPaymentViewModel(
             )
         ) {
             is VerifyEtDecision.Accepted -> {
-                when (
-                    val result = orderRepository.markTransferPaymentVerified(
+                val guarded = AppNetworkGuard.guard.run("verify_payment:${order.orderId}") {
+                    orderRepository.markTransferPaymentVerified(
                         orderId = order.orderId,
                         expectedReference = reference,
                         verifiedAmount = decision.amount
                     )
-                ) {
-                    is Resource.Success<*> -> setState(order.orderId, VerifyEtOrderState.PaidVerified)
-                    is Resource.Error<*> -> {
-                        val failure = if (
-                            result.message?.contains("already used", ignoreCase = true) == true
-                        ) {
-                            VerifyEtFailure.REFERENCE_ALREADY_USED
-                        } else {
-                            null
-                        }
-                        if (failure != null) {
-                            setState(order.orderId, VerifyEtOrderState.Failed(failure))
-                        } else {
-                            setState(
-                                order.orderId,
-                                VerifyEtOrderState.ServiceError(
-                                    result.message ?: "Could not save the verified payment."
+                }
+                when (guarded) {
+                    is NetworkGuardResult.Success -> when (
+                        val result = guarded.value
+                    ) {
+                        is Resource.Success<*> -> setState(order.orderId, VerifyEtOrderState.PaidVerified)
+                        is Resource.Error<*> -> {
+                            val failure = if (
+                                result.message?.contains("already used", ignoreCase = true) == true
+                            ) VerifyEtFailure.REFERENCE_ALREADY_USED else null
+                            if (failure != null) {
+                                setState(order.orderId, VerifyEtOrderState.Failed(failure))
+                            } else {
+                                setState(
+                                    order.orderId,
+                                    VerifyEtOrderState.ServiceError(
+                                        result.message ?: "Could not save the verified payment."
+                                    )
                                 )
-                            )
+                            }
                         }
+                        is Resource.Loading<*> -> Unit
                     }
-                    is Resource.Loading<*> -> Unit
+                    is NetworkGuardResult.Offline -> setState(
+                        order.orderId,
+                        VerifyEtOrderState.ServiceError("No internet. This action needs a connection. Try again when you are online.")
+                    )
+                    is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure -> setState(
+                        order.orderId,
+                        VerifyEtOrderState.ServiceError("Could not reach the server. Check your connection and try again.")
+                    )
+                    is NetworkGuardResult.Duplicate -> Unit
                 }
             }
             is VerifyEtDecision.Rejected ->

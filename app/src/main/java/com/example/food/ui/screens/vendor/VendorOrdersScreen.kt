@@ -156,11 +156,12 @@ fun VendorOrdersScreen(
             if (ordersState is Resource.Loading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = AppColors.Primary)
             } else if (ordersState is Resource.Error) {
-                Text(
-                    text = (ordersState as Resource.Error).message
-                        ?: "Could not load vendor orders.",
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center)
+                com.example.food.ui.components.EmptyState(
+                    title = stringResource(R.string.no_connection_title),
+                    message = stringResource(R.string.no_connection_description),
+                    modifier = Modifier.align(Alignment.Center),
+                    actionLabel = stringResource(R.string.network_retry),
+                    onAction = { user?.userId?.let(orderViewModel::retryFetchVendorOrders) }
                 )
             } else if (filteredOrders.isEmpty()) {
                 Text(
