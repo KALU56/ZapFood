@@ -29,7 +29,7 @@ fun PrimaryButton(
         onClick = { if (!isLoading) onClick() },
         modifier = modifier
             .fillMaxWidth()
-            .height(responsive.touchTarget),
+            .heightIn(min = responsive.touchTarget),
         enabled = enabled && !isLoading,
         shape = AppShapes.medium,
         colors = ButtonDefaults.buttonColors(

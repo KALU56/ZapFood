@@ -4,6 +4,7 @@ import com.example.food.ui.theme.AppSpacing
 import com.example.food.ui.theme.AppTextSizes
 import com.example.food.ui.theme.AppColors
 import com.example.food.ui.theme.AppShapes
+import com.example.food.ui.theme.AppResponsiveDimensions
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.core.util.MealImageEncoder
@@ -88,7 +90,13 @@ fun VendorMenuManagementScreen(
             }
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val horizontalPadding = if (maxWidth < 360.dp) 12.dp else 16.dp
             when (val state = mealsState) {
                 is Resource.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -108,8 +116,16 @@ fun VendorMenuManagementScreen(
                         }
                     } else {
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(AppSpacing.medium),
+                            modifier = Modifier
+                                .widthIn(max = 720.dp)
+                                .fillMaxWidth()
+                                .fillMaxHeight(),
+                            contentPadding = PaddingValues(
+                                start = horizontalPadding,
+                                top = AppSpacing.medium,
+                                end = horizontalPadding,
+                                bottom = 96.dp
+                            ),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                         ) {
                             items(meals) { meal ->
@@ -564,96 +580,216 @@ fun VendorMealItem(
         shape = AppShapes.large,
         border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.06f))
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AppSpacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth()
         ) {
-            MealImage(
-                imageData = meal.imageData,
-                imageUrl = meal.imageUrl,
-                contentDescription = meal.name,
-                modifier = Modifier
-                    .size(responsive.mealImageSize)
-                    .clip(AppShapes.medium)
-            )
-            Spacer(Modifier.width(AppSpacing.mediumSmall))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(
-                    text = meal.name,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary,
-                    fontSize = AppTextSizes.body
-                )
-                Text(
-                    text = meal.category,
-                    fontSize = AppTextSizes.caption,
-                    color = AppColors.Primary,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(AppSpacing.xxSmall))
-                Text(
-                    text = if (availability) "IN STOCK" else "OUT OF STOCK",
-                    color = if (availability) AppColors.Success else AppColors.Error,
-                    fontSize = AppTextSizes.micro,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.5.sp
-                )
-            }
-            
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
-            ) {
-                Text(
-                    text = "ETB ${"%,.0f".format(meal.price)}",
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary,
-                    fontSize = AppTextSizes.small
-                )
-                
-                Switch(
-                    checked = availability,
-                    enabled = !availabilitySaving,
-                    onCheckedChange = { isAvailable ->
-                        availability = isAvailable
-                        availabilitySaving = true
-                        onToggleAvailability(isAvailable) { confirmed ->
-                            availabilitySaving = false
-                            if (!confirmed) availability = meal.isAvailable
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = AppColors.Success,
-                        checkedTrackColor = AppColors.Success.copy(alpha = 0.5f),
-                        uncheckedThumbColor = AppColors.TextMuted,
-                        uncheckedTrackColor = AppColors.ElevatedSurface
-                    )
-                )
-                
-                IconButton(onClick = onEdit, modifier = Modifier.size(responsive.touchTarget.coerceAtMost(48.dp))) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit Meal",
-                        tint = AppColors.Secondary.copy(alpha = 0.8f),
-                        modifier = Modifier.size(responsive.smallIcon)
-                    )
-                }
+            val cardPadding = if (maxWidth < 360.dp) 8.dp else 12.dp
+            val compact = maxWidth - cardPadding * 2 < 340.dp
+            val imageSize = if (compact) 48.dp else responsive.mealImageSize.coerceAtMost(64.dp)
+            val priceText = "ETB ${"%,.0f".format(meal.price)}"
+            val availabilityLabel = if (availability) "IN STOCK" else "OUT OF STOCK"
 
-                IconButton(onClick = onDelete, modifier = Modifier.size(responsive.touchTarget.coerceAtMost(48.dp))) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete Meal",
-                        tint = AppColors.Error.copy(alpha = 0.8f),
-                        modifier = Modifier.size(responsive.smallIcon)
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(cardPadding)
+            ) {
+                if (compact) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MealImage(
+                                imageData = meal.imageData,
+                                imageUrl = meal.imageUrl,
+                                contentDescription = meal.name,
+                                modifier = Modifier
+                                    .size(imageSize)
+                                    .clip(AppShapes.medium)
+                            )
+                            Spacer(Modifier.width(AppSpacing.xSmall))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = meal.name,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.TextPrimary,
+                                    fontSize = AppTextSizes.small,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = meal.category,
+                                    fontSize = AppTextSizes.caption,
+                                    color = AppColors.Primary,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = priceText,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.TextPrimary,
+                                    fontSize = AppTextSizes.small,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AvailabilityLabel(
+                                label = availabilityLabel,
+                                available = availability,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MealAvailabilityActions(
+                                availability = availability,
+                                saving = availabilitySaving,
+                                responsive = responsive,
+                                onToggleAvailability = onToggleAvailability,
+                                onAvailabilityChanged = { availability = it },
+                                onSavingChanged = { availabilitySaving = it },
+                                currentAvailability = meal.isAvailable,
+                                onEdit = onEdit,
+                                onDelete = onDelete
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MealImage(
+                            imageData = meal.imageData,
+                            imageUrl = meal.imageUrl,
+                            contentDescription = meal.name,
+                            modifier = Modifier
+                                .size(imageSize)
+                                .clip(AppShapes.medium)
+                        )
+                        Spacer(Modifier.width(AppSpacing.xSmall))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = meal.name,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.TextPrimary,
+                                fontSize = AppTextSizes.body,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = meal.category,
+                                fontSize = AppTextSizes.caption,
+                                color = AppColors.Primary,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = priceText,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AppColors.TextPrimary,
+                                    fontSize = AppTextSizes.small,
+                                    maxLines = 1
+                                )
+                                AvailabilityLabel(
+                                    label = availabilityLabel,
+                                    available = availability
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(AppSpacing.xSmall))
+                        MealAvailabilityActions(
+                            availability = availability,
+                            saving = availabilitySaving,
+                            responsive = responsive,
+                            onToggleAvailability = onToggleAvailability,
+                            onAvailabilityChanged = { availability = it },
+                            onSavingChanged = { availabilitySaving = it },
+                            currentAvailability = meal.isAvailable,
+                            onEdit = onEdit,
+                            onDelete = onDelete
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AvailabilityLabel(label: String, available: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        text = label,
+        modifier = modifier,
+        color = if (available) AppColors.Success else AppColors.Error,
+        fontSize = AppTextSizes.micro,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 0.5.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun MealAvailabilityActions(
+    availability: Boolean,
+    saving: Boolean,
+    responsive: AppResponsiveDimensions,
+    onToggleAvailability: (Boolean, (Boolean) -> Unit) -> Unit,
+    onAvailabilityChanged: (Boolean) -> Unit,
+    onSavingChanged: (Boolean) -> Unit,
+    currentAvailability: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Switch(
+            checked = availability,
+            enabled = !saving,
+            onCheckedChange = { isAvailable ->
+                onAvailabilityChanged(isAvailable)
+                onSavingChanged(true)
+                onToggleAvailability(isAvailable) { confirmed ->
+                    onSavingChanged(false)
+                    if (!confirmed) onAvailabilityChanged(currentAvailability)
+                }
+            },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = AppColors.Success,
+                checkedTrackColor = AppColors.Success.copy(alpha = 0.5f),
+                uncheckedThumbColor = AppColors.TextMuted,
+                uncheckedTrackColor = AppColors.ElevatedSurface
+            )
+        )
+        IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = "Edit Meal",
+                tint = AppColors.Secondary.copy(alpha = 0.8f),
+                modifier = Modifier.size(responsive.smallIcon)
+            )
+        }
+        IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+            Icon(
+                imageVector = Icons.Default.Delete,
+                contentDescription = "Delete Meal",
+                tint = AppColors.Error.copy(alpha = 0.8f),
+                modifier = Modifier.size(responsive.smallIcon)
+            )
         }
     }
 }

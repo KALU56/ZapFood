@@ -498,15 +498,24 @@ fun CheckoutBottomBar(
     onPlaceOrder: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxWidth(), shadowElevation = 16.dp) {
-        Row(modifier = Modifier.padding(AppSpacing.medium).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.medium)
+                .navigationBarsPadding(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(amountLabel, style = MaterialTheme.typography.labelSmall)
                 Text("ETB $totalAmount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             }
             Button(
                 onClick = onPlaceOrder,
                 enabled = !isLoading && enabled,
-                modifier = Modifier.height(56.dp).width(160.dp),
+                modifier = Modifier
+                    .widthIn(min = 120.dp, max = 160.dp)
+                    .heightIn(min = 56.dp),
                 shape = AppShapes.medium
             ) {
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AppColors.TextPrimary)

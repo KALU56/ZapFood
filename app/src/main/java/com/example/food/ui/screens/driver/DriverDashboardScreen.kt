@@ -166,7 +166,7 @@ fun DeliveryDashboardScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.navigationBarsPadding().padding(bottom = 72.dp)
+                modifier = Modifier.navigationBarsPadding()
             )
         }
     ) { paddingVals ->
