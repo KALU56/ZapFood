@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.zIndex
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.food.ui.theme.FoodTheme
+import com.example.food.ui.theme.AppResponsive
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -150,27 +152,32 @@ fun DynamicBottomNavigationBar(
         label = "bottom_nav_position"
     )
     val colorScheme = MaterialTheme.colorScheme
+    val responsive = AppResponsive.dimensions()
     val barTop = 24.dp
-    val barHeight = 72.dp
-    val indicatorSize = 56.dp
+    val barHeight = responsive.bottomBarHeight - barTop
+    val indicatorSize = responsive.activeIconSize
 
-    BoxWithConstraints(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(96.dp)
             .navigationBarsPadding()
     ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(responsive.bottomBarHeight)
+        ) {
         val barWidth = maxWidth
         val indicatorCenterX = barWidth * selectedFraction
         val indicatorOffsetX = indicatorCenterX - indicatorSize / 2
 
-        Canvas(modifier = Modifier.fillMaxWidth().height(96.dp)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(responsive.bottomBarHeight)) {
             val top = barTop.toPx()
             val bottom = barHeight.toPx() + barTop.toPx()
             val center = size.width * selectedFraction
             val notchRadius = indicatorSize.toPx() * 0.62f
-            val notchDepth = 24.dp.toPx()
-            val edgeControl = 10.dp.toPx()
+            val notchDepth = 18.dp.toPx()
+            val edgeControl = 8.dp.toPx()
 
             val path = Path().apply {
                 moveTo(0f, top)
@@ -216,6 +223,7 @@ fun DynamicBottomNavigationBar(
                     y = 0.dp
                 )
                 .size(indicatorSize)
+                .zIndex(1f)
                 .clickable(
                     interactionSource = MutableInteractionSource(),
                     indication = null,
@@ -238,14 +246,14 @@ fun DynamicBottomNavigationBar(
                 imageVector = items[selectedIndex].selectedIcon,
                 contentDescription = items[selectedIndex].title,
                 tint = colorScheme.onPrimary,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(responsive.icon)
             )
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp)
+                .height(responsive.bottomBarHeight)
                 .padding(top = barTop),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -265,13 +273,18 @@ fun DynamicBottomNavigationBar(
                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Top
                 ) {
-                    Spacer(modifier = Modifier.height(if (selected) 34.dp else 18.dp))
+                    Spacer(
+                        modifier = Modifier.height(
+                            if (selected) indicatorSize - barTop + 8.dp
+                            else barTop - 6.dp
+                        )
+                    )
                     if (!selected) {
                         Icon(
                             imageVector = item.inactiveIcon,
                             contentDescription = item.title,
                             tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(responsive.icon)
                         )
                         Text(
                             text = item.title,
@@ -283,7 +296,6 @@ fun DynamicBottomNavigationBar(
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     } else {
-                        Spacer(modifier = Modifier.height(30.dp))
                         Text(
                             text = item.title,
                             maxLines = 1,
@@ -298,6 +310,7 @@ fun DynamicBottomNavigationBar(
             }
         }
     }
+}
 }
 
 fun systemAnimationsEnabled(context: Context): Boolean =

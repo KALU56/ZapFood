@@ -45,6 +45,7 @@ import com.example.food.data.model.ProteinLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.food.ui.theme.AppResponsive
 
 @Composable
 fun VendorMenuManagementScreen(
@@ -114,12 +115,15 @@ fun VendorMenuManagementScreen(
                             items(meals) { meal ->
                                 VendorMealItem(
                                     meal = meal,
-                                    onToggleAvailability = { isAvailable ->
+                                    onToggleAvailability = { isAvailable, onComplete ->
                                         mealViewModel.updateMeal(meal.copy(isAvailable = isAvailable)) { result ->
                                             if (result is Resource.Error) {
                                                 scope.launch {
                                                     snackbarHostState.showSnackbar(result.message ?: "Failed to update availability")
                                                 }
+                                                onComplete(false)
+                                            } else if (result is Resource.Success) {
+                                                onComplete(true)
                                             }
                                         }
                                     },
@@ -543,10 +547,17 @@ fun MealFormDialog(
 @Composable
 fun VendorMealItem(
     meal: Meal,
-    onToggleAvailability: (Boolean) -> Unit,
+    onToggleAvailability: (Boolean, (Boolean) -> Unit) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val responsive = AppResponsive.dimensions()
+    var availability by remember(meal.id) { mutableStateOf(meal.isAvailable) }
+    var availabilitySaving by remember(meal.id) { mutableStateOf(false) }
+    LaunchedEffect(meal.isAvailable) {
+        if (!availabilitySaving) availability = meal.isAvailable
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = AppColors.BackgroundSecondary,
@@ -565,7 +576,7 @@ fun VendorMealItem(
                 imageUrl = meal.imageUrl,
                 contentDescription = meal.name,
                 modifier = Modifier
-                    .size(60.dp)
+                    .size(responsive.mealImageSize)
                     .clip(AppShapes.medium)
             )
             Spacer(Modifier.width(AppSpacing.mediumSmall))
@@ -587,8 +598,8 @@ fun VendorMealItem(
                 )
                 Spacer(Modifier.height(AppSpacing.xxSmall))
                 Text(
-                    text = if (meal.isAvailable) "IN STOCK" else "OUT OF STOCK",
-                    color = if (meal.isAvailable) AppColors.Success else AppColors.Error,
+                    text = if (availability) "IN STOCK" else "OUT OF STOCK",
+                    color = if (availability) AppColors.Success else AppColors.Error,
                     fontSize = AppTextSizes.micro,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.5.sp
@@ -607,8 +618,16 @@ fun VendorMealItem(
                 )
                 
                 Switch(
-                    checked = meal.isAvailable,
-                    onCheckedChange = onToggleAvailability,
+                    checked = availability,
+                    enabled = !availabilitySaving,
+                    onCheckedChange = { isAvailable ->
+                        availability = isAvailable
+                        availabilitySaving = true
+                        onToggleAvailability(isAvailable) { confirmed ->
+                            availabilitySaving = false
+                            if (!confirmed) availability = meal.isAvailable
+                        }
+                    },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = AppColors.Success,
                         checkedTrackColor = AppColors.Success.copy(alpha = 0.5f),
@@ -617,21 +636,21 @@ fun VendorMealItem(
                     )
                 )
                 
-                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(responsive.touchTarget.coerceAtMost(48.dp))) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit Meal",
                         tint = AppColors.Secondary.copy(alpha = 0.8f),
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(responsive.smallIcon)
                     )
                 }
 
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(responsive.touchTarget.coerceAtMost(48.dp))) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Delete Meal",
                         tint = AppColors.Error.copy(alpha = 0.8f),
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(responsive.smallIcon)
                     )
                 }
             }
