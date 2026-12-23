@@ -20,8 +20,11 @@ data class AppResponsiveDimensions(
 object AppResponsive {
     @Composable
     fun dimensions(): AppResponsiveDimensions {
-        val width = LocalConfiguration.current.screenWidthDp
-        return remember(width) {
+        val configuration = LocalConfiguration.current
+        val width = configuration.screenWidthDp
+        val fontScale = configuration.fontScale
+        val navigationLabelSpace = ((fontScale - 1f).coerceAtLeast(0f) * 24f).dp
+        return remember(width, fontScale) {
             when {
                 width < 360 -> AppResponsiveDimensions(
                     touchTarget = 48.dp,
@@ -29,7 +32,7 @@ object AppResponsive {
                     smallIcon = 16.dp,
                     screenPadding = 12.dp,
                     cardPadding = 12.dp,
-                    bottomBarHeight = 84.dp,
+                    bottomBarHeight = 80.dp + navigationLabelSpace,
                     activeIconSize = 48.dp,
                     mealImageSize = 52.dp
                 )
@@ -39,7 +42,7 @@ object AppResponsive {
                     smallIcon = 18.dp,
                     screenPadding = 16.dp,
                     cardPadding = 16.dp,
-                    bottomBarHeight = 88.dp,
+                    bottomBarHeight = 84.dp + navigationLabelSpace,
                     activeIconSize = 52.dp,
                     mealImageSize = 56.dp
                 )
@@ -49,7 +52,7 @@ object AppResponsive {
                     smallIcon = 20.dp,
                     screenPadding = 20.dp,
                     cardPadding = 16.dp,
-                    bottomBarHeight = 92.dp,
+                    bottomBarHeight = 88.dp + navigationLabelSpace,
                     activeIconSize = 56.dp,
                     mealImageSize = 60.dp
                 )

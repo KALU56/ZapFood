@@ -90,6 +90,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeliveryDining
@@ -447,7 +448,7 @@ fun AppNavigation(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.navigationBarsPadding().padding(bottom = 72.dp)
+                modifier = Modifier.navigationBarsPadding()
             )
         },
         bottomBar = {
@@ -513,7 +514,10 @@ fun AppNavigation(
             }
         }
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             AnimatedVisibility(
                 visible = offlineBannerState != ConnectionBannerState.Hidden,
                 enter = expandVertically(),
@@ -557,24 +561,27 @@ fun AppNavigation(
                 }
             }
             NavHost(
-            navController = navController,
-            startDestination = Screen.Splash.route,
-            modifier = Modifier.weight(1f),
-            enterTransition = {
-                if (systemAnimationsEnabled(context)) {
-                    fadeIn(tween(300, easing = FastOutSlowInEasing))
-                } else {
-                    EnterTransition.None
+                navController = navController,
+                startDestination = Screen.Splash.route,
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 840.dp)
+                    .fillMaxWidth(),
+                enterTransition = {
+                    if (systemAnimationsEnabled(context)) {
+                        fadeIn(tween(300, easing = FastOutSlowInEasing))
+                    } else {
+                        EnterTransition.None
+                    }
+                },
+                exitTransition = {
+                    if (systemAnimationsEnabled(context)) {
+                        fadeOut(tween(300, easing = FastOutSlowInEasing))
+                    } else {
+                        ExitTransition.None
+                    }
                 }
-            },
-            exitTransition = {
-                if (systemAnimationsEnabled(context)) {
-                    fadeOut(tween(300, easing = FastOutSlowInEasing))
-                } else {
-                    ExitTransition.None
-                }
-            }
-        ) {
+            ) {
         
             composable(route = Screen.Splash.route) {
                 SplashScreen(
