@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 sealed class VendorUIState {
     object Loading : VendorUIState()
@@ -72,15 +74,15 @@ class VendorStateManager @Inject constructor(
     fun toggleActiveStatus(isActive: Boolean) {
         val currentVendor = _vendor.value ?: return
         viewModelScope.launch {
-            try {
+            val guarded = AppNetworkGuard.guard.run("vendor_available:${currentVendor.id}") {
                 com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     .collection("vendors")
                     .document(currentVendor.id)
                     .update("isActive", isActive)
                     .await()
-            } catch (e: Exception) {
-                android.util.Log.e("VendorStateManager", "Error toggling active status: ${e.message}")
             }
+            if (guarded is NetworkGuardResult.Success) return@launch
+            android.util.Log.e("VendorStateManager", "Could not update store availability")
         }
     }
 
@@ -91,7 +93,20 @@ class VendorStateManager @Inject constructor(
     ): com.example.food.core.util.Resource<Unit> {
         val vendorId = _vendor.value?.id
             ?: return com.example.food.core.util.Resource.Error("Vendor profile is unavailable.")
-        return vendorRepository.updatePaymentAccount(vendorId, accountType, accountNumber, accountName)
+        val guarded = AppNetworkGuard.guard.run("vendor_payment_account:$vendorId") {
+            vendorRepository.updatePaymentAccount(vendorId, accountType, accountNumber, accountName)
+        }
+        return when (guarded) {
+            is NetworkGuardResult.Success -> guarded.value
+            is NetworkGuardResult.Offline ->
+                com.example.food.core.util.Resource.Error("No internet. This action needs a connection. Try again when you are online.")
+            is NetworkGuardResult.Timeout ->
+                com.example.food.core.util.Resource.Error("Could not reach the server. Check your connection and try again.")
+            is NetworkGuardResult.Failure ->
+                com.example.food.core.util.Resource.Error("Could not reach the server. Check your connection and try again.")
+            is NetworkGuardResult.Duplicate ->
+                com.example.food.core.util.Resource.Error("This action is already in progress.")
+        }
     }
 }
 

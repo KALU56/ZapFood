@@ -14,7 +14,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val repo = SettingsRepository(application)
 
-    val theme = repo.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppTheme.DARK)
+    val theme = repo.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppTheme.LIGHT)
     val notificationsOrder = repo.notificationsOrder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val notificationsPromo = repo.notificationsPromo.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
     val notificationsSystem = repo.notificationsSystem.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)

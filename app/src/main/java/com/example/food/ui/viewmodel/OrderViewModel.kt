@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 class OrderViewModel(
     private val orderUseCase: OrderUseCase = OrderUseCase()
@@ -42,6 +45,12 @@ class OrderViewModel(
                 _userOrders.value = it
             }
         }
+        viewModelScope.launch {
+            delay(10_000)
+            if (_userOrders.value is Resource.Loading) {
+                _userOrders.value = Resource.Error("No connection")
+            }
+        }
     }
 
     fun clearUserOrders() {
@@ -58,6 +67,13 @@ class OrderViewModel(
         fetchUserOrders(userId)
     }
 
+    fun retryFetchVendorOrders(vendorId: String) {
+        observedVendorId = null
+        vendorOrdersJob?.cancel()
+        vendorOrdersJob = null
+        fetchVendorOrders(vendorId)
+    }
+
     fun fetchVendorOrders(vendorId: String) {
         if (vendorId.isBlank()) return
         if (observedVendorId == vendorId && vendorOrdersJob?.isActive == true) return
@@ -67,6 +83,12 @@ class OrderViewModel(
         vendorOrdersJob = viewModelScope.launch {
             orderUseCase.getIncomingOrders(vendorId).collect {
                 _vendorOrders.value = it
+            }
+        }
+        viewModelScope.launch {
+            delay(10_000)
+            if (_vendorOrders.value is Resource.Loading) {
+                _vendorOrders.value = Resource.Error("No connection")
             }
         }
     }
@@ -80,8 +102,19 @@ class OrderViewModel(
 
     fun placeOrder(user: User, mealIds: List<String>, onResult: (Resource<Order>) -> Unit) {
         viewModelScope.launch {
-            val result = orderUseCase.placeOrder(user, mealIds)
-            onResult(result)
+            val result = AppNetworkGuard.guard.run("place_order:${user.userId}") {
+                orderUseCase.placeOrder(user, mealIds)
+            }
+            when (result) {
+                is NetworkGuardResult.Success -> onResult(result.value)
+                is NetworkGuardResult.Offline ->
+                    onResult(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+                is NetworkGuardResult.Timeout ->
+                    onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                is NetworkGuardResult.Failure ->
+                    onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                is NetworkGuardResult.Duplicate -> Unit
+            }
         }
     }
 
@@ -118,7 +151,17 @@ class OrderViewModel(
         _pendingOrderWrites.update { it + orderId }
         viewModelScope.launch {
             try {
-                onResult(action())
+                val result = AppNetworkGuard.guard.run("order_write:$orderId") { action() }
+                when (result) {
+                    is NetworkGuardResult.Success -> onResult(result.value)
+                    is NetworkGuardResult.Offline ->
+                        onResult(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+                    is NetworkGuardResult.Timeout ->
+                        onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                    is NetworkGuardResult.Failure ->
+                        onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                    is NetworkGuardResult.Duplicate -> Unit
+                }
             } finally {
                 _pendingOrderWrites.update { it - orderId }
             }

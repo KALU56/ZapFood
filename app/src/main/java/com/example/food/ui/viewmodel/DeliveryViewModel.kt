@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 data class DeliveryUiState(
     val openDeliveries: List<Order> = emptyList(),
@@ -55,6 +58,23 @@ class DeliveryViewModel : ViewModel() {
             observeMyCompletedDeliveries()
         }
         setAvailableWatching(watchOpenDeliveries)
+        viewModelScope.launch {
+            delay(10_000)
+            val state = _uiState.value
+            if (state.isLoading || state.isActiveLoading || state.isHistoryLoading) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isActiveLoading = false,
+                        isHistoryLoading = false,
+                        errorMessage = if (it.openDeliveries.isEmpty() &&
+                            it.activeDelivery == null &&
+                            it.historyDeliveries.isEmpty()
+                        ) "No connection" else it.errorMessage
+                    )
+                }
+            }
+        }
     }
 
     fun setAvailableWatching(available: Boolean) {
@@ -223,14 +243,24 @@ class DeliveryViewModel : ViewModel() {
         if (_uiState.value.isClaiming) return
         viewModelScope.launch {
             _uiState.update { it.copy(isClaiming = true, errorMessage = null) }
-            when (val result = manager.claim(orderId)) {
-                is Resource.Success -> _uiState.update {
+            val guarded = AppNetworkGuard.guard.run("claim_delivery:$orderId") { manager.claim(orderId) }
+            when (val result = guarded) {
+                is NetworkGuardResult.Success -> when (val action = result.value) {
+                    is Resource.Success -> _uiState.update {
                     it.copy(isClaiming = false, successMessage = "Delivery claimed.")
+                    }
+                    is Resource.Error -> _uiState.update {
+                        it.copy(isClaiming = false, errorMessage = friendlyError(action.message))
+                    }
+                    is Resource.Loading -> _uiState.update { it.copy(isClaiming = false) }
                 }
-                is Resource.Error -> _uiState.update {
-                    it.copy(isClaiming = false, errorMessage = friendlyError(result.message))
+                is NetworkGuardResult.Offline -> _uiState.update {
+                    it.copy(isClaiming = false, errorMessage = "No internet. This action needs a connection. Try again when you are online.")
                 }
-                is Resource.Loading -> Unit
+                is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure -> _uiState.update {
+                    it.copy(isClaiming = false, errorMessage = "Could not reach the server. Check your connection and try again.")
+                }
+                is NetworkGuardResult.Duplicate -> Unit
             }
         }
     }
@@ -239,14 +269,24 @@ class DeliveryViewModel : ViewModel() {
         if (_uiState.value.isUpdating) return
         viewModelScope.launch {
             _uiState.update { it.copy(isUpdating = true, errorMessage = null) }
-            when (val result = manager.release(orderId)) {
-                is Resource.Success -> _uiState.update {
-                    it.copy(isUpdating = false, successMessage = "Delivery released.")
+            val guarded = AppNetworkGuard.guard.run("release_delivery:$orderId") { manager.release(orderId) }
+            when (val result = guarded) {
+                is NetworkGuardResult.Success -> when (val action = result.value) {
+                    is Resource.Success -> _uiState.update {
+                        it.copy(isUpdating = false, successMessage = "Delivery released.")
+                    }
+                    is Resource.Error -> _uiState.update {
+                        it.copy(isUpdating = false, errorMessage = friendlyError(action.message))
+                    }
+                    is Resource.Loading -> _uiState.update { it.copy(isUpdating = false) }
                 }
-                is Resource.Error -> _uiState.update {
-                    it.copy(isUpdating = false, errorMessage = friendlyError(result.message))
+                is NetworkGuardResult.Offline -> _uiState.update {
+                    it.copy(isUpdating = false, errorMessage = "No internet. This action needs a connection. Try again when you are online.")
                 }
-                is Resource.Loading -> Unit
+                is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure -> _uiState.update {
+                    it.copy(isUpdating = false, errorMessage = "Could not reach the server. Check your connection and try again.")
+                }
+                is NetworkGuardResult.Duplicate -> Unit
             }
         }
     }
@@ -261,14 +301,24 @@ class DeliveryViewModel : ViewModel() {
         if (_uiState.value.isUpdating) return
         viewModelScope.launch {
             _uiState.update { it.copy(isUpdating = true, errorMessage = null) }
-            when (val result = action(orderId)) {
-                is Resource.Success -> _uiState.update {
-                    it.copy(isUpdating = false, successMessage = "Delivery status updated.")
+            val guarded = AppNetworkGuard.guard.run("update_delivery:$orderId") { action(orderId) }
+            when (val result = guarded) {
+                is NetworkGuardResult.Success -> when (val value = result.value) {
+                    is Resource.Success -> _uiState.update {
+                        it.copy(isUpdating = false, successMessage = "Delivery status updated.")
+                    }
+                    is Resource.Error -> _uiState.update {
+                        it.copy(isUpdating = false, errorMessage = friendlyError(value.message))
+                    }
+                    is Resource.Loading -> _uiState.update { it.copy(isUpdating = false) }
                 }
-                is Resource.Error -> _uiState.update {
-                    it.copy(isUpdating = false, errorMessage = friendlyError(result.message))
+                is NetworkGuardResult.Offline -> _uiState.update {
+                    it.copy(isUpdating = false, errorMessage = "No internet. This action needs a connection. Try again when you are online.")
                 }
-                is Resource.Loading -> _uiState.update { it.copy(isUpdating = false) }
+                is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure -> _uiState.update {
+                    it.copy(isUpdating = false, errorMessage = "Could not reach the server. Check your connection and try again.")
+                }
+                is NetworkGuardResult.Duplicate -> Unit
             }
         }
     }

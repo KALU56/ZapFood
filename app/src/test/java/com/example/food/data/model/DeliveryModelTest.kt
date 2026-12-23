@@ -69,9 +69,9 @@ class DeliveryModelTest {
     @Test
     fun testDeliveryContactDefaultValues() {
         val contact = DeliveryContact()
-        assertEquals("", contact.customerName)
-        assertEquals("", contact.customerPhone)
-        assertNull(contact.cashToCollect)
+        assertEquals("", contact.phone)
+        assertEquals("", contact.room)
+        assertEquals("", contact.note)
     }
 
     @Test
@@ -90,27 +90,11 @@ class DeliveryModelTest {
     }
 
     @Test
-    fun testOrderWithoutDeliveryAssignmentDefaultsToNull() {
-        val order = Order()
-        assertNull(order.deliveryAssignment)
-    }
-
-    @Test
-    fun testOrderWithDeliveryAssignment() {
-        val assignment = DeliveryAssignment(
-            driverId = "driver_123",
-            driverName = "Tewodros",
-            driverPhone = "0911223344",
-            vehicleType = "MOTORBIKE",
-            status = "ACCEPTED"
-        )
-        val order = Order(deliveryAssignment = assignment)
-        assertNotNull(order.deliveryAssignment)
-        assertEquals("driver_123", order.deliveryAssignment?.driverId)
-        assertEquals("Tewodros", order.deliveryAssignment?.driverName)
-        assertEquals("0911223344", order.deliveryAssignment?.driverPhone)
-        assertEquals("MOTORBIKE", order.deliveryAssignment?.vehicleType)
-        assertEquals("ACCEPTED", order.deliveryAssignment?.status)
+    fun testOrderDeliveryContactDefaults() {
+        val contact = DeliveryContact()
+        assertEquals("", contact.phone)
+        assertEquals("", contact.room)
+        assertEquals("", contact.note)
     }
 
     @Test
@@ -180,18 +164,15 @@ class DeliveryModelTest {
         assertTrue(roles.contains(UserRole.CUSTOMER))
         assertTrue(roles.contains(UserRole.VENDOR))
         assertTrue(roles.contains(UserRole.ADMIN))
-        assertTrue(roles.contains(UserRole.DRIVER))
 
         fun getRoleTitle(role: UserRole): String = when (role) {
             UserRole.CUSTOMER -> "Customer"
             UserRole.VENDOR -> "Vendor"
             UserRole.ADMIN -> "Admin"
-            UserRole.DRIVER -> "Driver"
         }
 
         assertEquals("Customer", getRoleTitle(UserRole.CUSTOMER))
         assertEquals("Vendor", getRoleTitle(UserRole.VENDOR))
         assertEquals("Admin", getRoleTitle(UserRole.ADMIN))
-        assertEquals("Driver", getRoleTitle(UserRole.DRIVER))
     }
 }

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 import kotlinx.coroutines.Job
 import javax.inject.Inject
 
@@ -148,7 +150,22 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
                 total = order.foodTotal + com.example.food.domain.manager.PricingEngine.calculateDeliveryFee(state.orderType)
             )
 
-            val result = unifiedOrderManager.placeOrder(enrichedOrder, deliveryContact)
+            val guarded = AppNetworkGuard.guard.run("checkout_place_order:${enrichedOrder.orderId}") {
+                unifiedOrderManager.placeOrder(enrichedOrder, deliveryContact)
+            }
+            val result: Resource<Order> = when (guarded) {
+                is NetworkGuardResult.Success -> guarded.value
+                is NetworkGuardResult.Offline ->
+                    Resource.Error("No internet. This action needs a connection. Try again when you are online.")
+                is NetworkGuardResult.Timeout ->
+                    Resource.Error("Could not reach the server. Check your connection and try again.")
+                is NetworkGuardResult.Failure ->
+                    Resource.Error("Could not reach the server. Check your connection and try again.")
+                is NetworkGuardResult.Duplicate -> {
+                    _isPlacingOrder.value = false
+                    return@launch
+                }
+            }
             _isPlacingOrder.value = false
 
             if (result is Resource.Error) {

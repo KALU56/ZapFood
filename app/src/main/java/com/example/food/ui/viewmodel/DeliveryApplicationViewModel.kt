@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 data class DeliveryApplicationUiState(
     val isSubmitting: Boolean = false,
@@ -36,8 +38,20 @@ class DeliveryApplicationViewModel(
         viewModelScope.launch {
             _uiState.value = DeliveryApplicationUiState(isSubmitting = true)
             try {
-                userRepository.submitDeliveryApplication(userId, form)
-                _uiState.value = DeliveryApplicationUiState()
+                val guarded = AppNetworkGuard.guard.run("delivery_application:$userId") {
+                    userRepository.submitDeliveryApplication(userId, form)
+                }
+                when (guarded) {
+                    is NetworkGuardResult.Success -> _uiState.value = DeliveryApplicationUiState()
+                    is NetworkGuardResult.Offline -> _uiState.value = DeliveryApplicationUiState(
+                        errorMessage = "No internet. This action needs a connection. Try again when you are online."
+                    )
+                    is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure ->
+                        _uiState.value = DeliveryApplicationUiState(
+                            errorMessage = "Could not reach the server. Check your connection and try again."
+                        )
+                    is NetworkGuardResult.Duplicate -> Unit
+                }
             } catch (e: Exception) {
                 _uiState.value = DeliveryApplicationUiState(
                     errorMessage = e.localizedMessage ?: "Could not submit the application."

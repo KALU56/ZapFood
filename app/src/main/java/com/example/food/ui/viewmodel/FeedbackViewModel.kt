@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 
 import com.example.food.data.repository.OrderRepository
+import com.example.food.core.connectivity.AppNetworkGuard
+import com.example.food.core.connectivity.NetworkGuardResult
 
 class FeedbackViewModel(
     private val reviewUseCase: ReviewUseCase = ReviewUseCase(),
@@ -40,8 +42,19 @@ class FeedbackViewModel(
                 }
             }
 
-            val result = reviewUseCase.submitReview(user, rating, comment, orderId, vendorId, vendorName)
-            onResult(result)
+            val guarded = AppNetworkGuard.guard.run("review:$orderId:${user.userId}") {
+                reviewUseCase.submitReview(user, rating, comment, orderId, vendorId, vendorName)
+            }
+            when (guarded) {
+                is NetworkGuardResult.Success -> onResult(guarded.value)
+                is NetworkGuardResult.Offline ->
+                    onResult(Resource.Error("No internet. This action needs a connection. Try again when you are online."))
+                is NetworkGuardResult.Timeout ->
+                    onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                is NetworkGuardResult.Failure ->
+                    onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
+                is NetworkGuardResult.Duplicate -> Unit
+            }
         }
     }
 

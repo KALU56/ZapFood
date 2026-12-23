@@ -377,7 +377,9 @@ fun FilterChipRow(
 fun EmptyState(
     title: String,
     message: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(AppSpacing.large),
@@ -412,6 +414,16 @@ fun EmptyState(
             modifier = Modifier.padding(top = AppSpacing.small),
             textAlign = TextAlign.Center
         )
+        if (actionLabel != null && onAction != null) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onAction,
+                modifier = Modifier
+                    .padding(top = AppSpacing.medium)
+                    .heightIn(min = 48.dp)
+            ) {
+                Text(actionLabel)
+            }
+        }
     }
 }
 

@@ -40,7 +40,8 @@ class SettingsRepository(private val context: Context) {
         when (prefs[KEY_THEME]) {
             "LIGHT" -> AppTheme.LIGHT
             "SYSTEM" -> AppTheme.SYSTEM
-            else -> AppTheme.DARK
+            "DARK" -> AppTheme.DARK
+            else -> AppTheme.LIGHT
         }
     }
 

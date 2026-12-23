@@ -1,4 +1,13 @@
 <resources>
+    <string name="connectivity_offline">You are offline. Showing saved data.</string>
+    <string name="connectivity_back_online">Back online</string>
+    <string name="network_action_offline">No internet. This action needs a connection. Try again when you are online.</string>
+    <string name="network_action_server_failed">Could not reach the server. Check your connection and try again.</string>
+    <string name="network_retry">Retry</string>
+    <string name="no_connection_title">No connection</string>
+    <string name="no_connection_description">Connect to the internet to load this screen</string>
+    <string name="photo_too_large">This photo is too large. Choose another photo.</string>
+    <string name="delivery_offline_alert">You will not get new delivery alerts while offline</string>
     <string name="mode_customer">Customer</string>
     <string name="mode_delivery">Delivery</string>
     <string name="mode_customer_on">Customer mode on</string>

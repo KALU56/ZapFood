@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -98,10 +99,11 @@ fun MonthlySpendingScreen(
                     }
                 }
                 is Resource.Error -> item {
-                    Text(
-                        text = (ordersState as Resource.Error).message ?: "Failed to load orders",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(AppSpacing.medium)
+                    com.example.food.ui.components.EmptyState(
+                        title = stringResource(com.example.food.R.string.no_connection_title),
+                        message = stringResource(com.example.food.R.string.no_connection_description),
+                        actionLabel = stringResource(com.example.food.R.string.network_retry),
+                        onAction = { currentUser?.userId?.let(orderViewModel::retryFetchUserOrders) }
                     )
                 }
                 else -> {

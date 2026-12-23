@@ -60,9 +60,8 @@ import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.DeliveryDining
 import androidx.compose.material.icons.filled.History
 
-// ── Customer Navigation Only ────────────────────────────────────────────────
-// Vendor nav → VendorBottomNavBar.kt
-// Admin nav  → AdminBottomNavBar.kt
+// Customer mode and customer delivery mode share the dynamic bottom bar.
+// Vendor navigation uses the same bar implementation in VendorBottomNavBar.kt.
 
 sealed class BottomNavItem(
     val title: String,
