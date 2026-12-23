@@ -23,6 +23,7 @@ import com.example.food.ui.theme.FoodTheme
 import androidx.compose.ui.unit.dp
 import com.example.food.R
 import com.example.food.data.model.AppMode
+import com.example.food.ui.theme.AppResponsive
 
 data class ModeSwitchState(
     val show: Boolean = false,
@@ -36,14 +37,15 @@ val LocalModeSwitchState = compositionLocalOf { ModeSwitchState() }
 fun ModeSwitchAction(modifier: Modifier = Modifier) {
     val state = LocalModeSwitchState.current
     if (state.show) {
+        val responsive = AppResponsive.dimensions()
         val target = if (state.mode == AppMode.CUSTOMER) AppMode.DELIVERY else AppMode.CUSTOMER
         val description = stringResource(
             if (state.mode == AppMode.CUSTOMER) R.string.mode_switch_to_delivery
             else R.string.mode_switch_to_customer
         )
-        Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier.size(responsive.touchTarget), contentAlignment = Alignment.Center) {
             Surface(
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size((responsive.touchTarget.value * 0.82f).dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
@@ -56,7 +58,7 @@ fun ModeSwitchAction(modifier: Modifier = Modifier) {
                 onClick = {
                     state.onModeChange(target)
                 },
-                modifier = Modifier.size(48.dp).clip(CircleShape),
+                modifier = Modifier.size(responsive.touchTarget).clip(CircleShape),
                 colors = IconButtonDefaults.iconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
                     contentColor = MaterialTheme.colorScheme.primary
@@ -65,7 +67,7 @@ fun ModeSwitchAction(modifier: Modifier = Modifier) {
                 Icon(
                     imageVector = Icons.Default.SwapHoriz,
                     contentDescription = description,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(responsive.icon)
                 )
             }
         }

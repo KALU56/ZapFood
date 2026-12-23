@@ -3,6 +3,7 @@ package com.example.food.ui.components
 import com.example.food.ui.theme.AppSpacing
 import com.example.food.ui.theme.AppTextSizes
 import com.example.food.ui.theme.AppShapes
+import com.example.food.ui.theme.AppResponsive
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -23,11 +24,12 @@ fun PrimaryButton(
     backgroundColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary
 ) {
+    val responsive = AppResponsive.dimensions()
     Button(
         onClick = { if (!isLoading) onClick() },
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(responsive.touchTarget),
         enabled = enabled && !isLoading,
         shape = AppShapes.medium,
         colors = ButtonDefaults.buttonColors(

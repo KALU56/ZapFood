@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.food.ui.theme.AppResponsive
 import androidx.compose.foundation.layout.heightIn
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,12 +34,13 @@ fun CustomTextField(
     errorText: String? = null
 ) {
     val isError = !errorText.isNullOrEmpty()
+    val responsive = AppResponsive.dimensions()
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (singleLine) Modifier.heightIn(min = 56.dp) else Modifier),
+            .then(if (singleLine) Modifier.heightIn(min = responsive.touchTarget) else Modifier),
         enabled = enabled,
         isError = isError,
         placeholder = { Text(text = placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) },
