@@ -13,6 +13,7 @@
 # Generated files
 /build/
 app/build/
+app/release/
 .gradle/
 .kotlin/
 .vscode/
@@ -54,6 +55,13 @@ venv/
 backend/__pycache__/
 backend/venv/
 backend/.venv/
+
+# Node.js / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
 
 # Firebase Emulator & Logs
 .firebase/
