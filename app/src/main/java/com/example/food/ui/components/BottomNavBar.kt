@@ -2,13 +2,20 @@ package com.example.food.ui.components
 
 import android.content.Context
 import android.provider.Settings
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -38,11 +45,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import com.example.food.ui.navigation.Screen
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.DeliveryDining
@@ -96,48 +108,194 @@ fun AppBottomBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit
 ) {
+    DynamicBottomNavigationBar(
+        items = items.map { item ->
+            DynamicBottomNavItem(
+                title = item.title,
+                selectedIcon = item.icon,
+                inactiveIcon = item.inactiveIcon,
+                route = item.route
+            )
+        },
+        currentRoute = currentRoute,
+        onNavigate = onNavigate
+    )
+}
+
+data class DynamicBottomNavItem(
+    val title: String,
+    val selectedIcon: ImageVector,
+    val inactiveIcon: ImageVector,
+    val route: String
+)
+
+@Composable
+fun DynamicBottomNavigationBar(
+    items: List<DynamicBottomNavItem>,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit
+) {
+    if (items.isEmpty()) return
+
     val context = LocalContext.current
     val animationsEnabled = systemAnimationsEnabled(context)
-    AnimatedContent(
-        targetState = items,
-        transitionSpec = {
-            if (animationsEnabled) {
-                fadeIn(androidx.compose.animation.core.tween(250)) togetherWith
-                    fadeOut(androidx.compose.animation.core.tween(250))
-            } else {
-                EnterTransition.None togetherWith ExitTransition.None
-            }
+    val selectedIndex = items.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    val selectedFractionTarget = (selectedIndex.toFloat() + 0.5f) / items.size.toFloat()
+    val selectedFraction by animateFloatAsState(
+        targetValue = selectedFractionTarget,
+        animationSpec = if (animationsEnabled) {
+            tween(durationMillis = 520, easing = FastOutSlowInEasing)
+        } else {
+            tween(durationMillis = 0)
         },
-        label = "mode_bottom_bar_items"
-    ) { visibleItems ->
-        NavigationBar(
+        label = "bottom_nav_position"
+    )
+    val colorScheme = MaterialTheme.colorScheme
+    val barTop = 24.dp
+    val barHeight = 72.dp
+    val indicatorSize = 56.dp
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .navigationBarsPadding()
+    ) {
+        val barWidth = maxWidth
+        val indicatorCenterX = barWidth * selectedFraction
+        val indicatorOffsetX = indicatorCenterX - indicatorSize / 2
+
+        Canvas(modifier = Modifier.fillMaxWidth().height(96.dp)) {
+            val top = barTop.toPx()
+            val bottom = barHeight.toPx() + barTop.toPx()
+            val center = size.width * selectedFraction
+            val notchRadius = indicatorSize.toPx() * 0.62f
+            val notchDepth = 24.dp.toPx()
+            val edgeControl = 10.dp.toPx()
+
+            val path = Path().apply {
+                moveTo(0f, top)
+                lineTo(center - notchRadius - edgeControl, top)
+                cubicTo(
+                    center - notchRadius, top,
+                    center - notchRadius * 0.72f, top + notchDepth,
+                    center - notchRadius * 0.38f, top + notchDepth
+                )
+                cubicTo(
+                    center - notchRadius * 0.12f, top + notchDepth,
+                    center - notchRadius * 0.12f, top,
+                    center, top
+                )
+                cubicTo(
+                    center + notchRadius * 0.12f, top,
+                    center + notchRadius * 0.12f, top + notchDepth,
+                    center + notchRadius * 0.38f, top + notchDepth
+                )
+                cubicTo(
+                    center + notchRadius * 0.72f, top + notchDepth,
+                    center + notchRadius, top,
+                    center + notchRadius + edgeControl, top
+                )
+                lineTo(size.width, top)
+                lineTo(size.width, bottom)
+                lineTo(0f, bottom)
+                close()
+            }
+            drawPath(path = path, color = colorScheme.surface)
+            drawLine(
+                color = colorScheme.outlineVariant.copy(alpha = 0.55f),
+                start = androidx.compose.ui.geometry.Offset(0f, top),
+                end = androidx.compose.ui.geometry.Offset(center - notchRadius - edgeControl, top),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .offset(
+                    x = indicatorOffsetX,
+                    y = 0.dp
+                )
+                .size(indicatorSize)
+                .clickable(
+                    interactionSource = MutableInteractionSource(),
+                    indication = null,
+                    role = Role.Button
+                ) {},
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.size(indicatorSize)) {
+                drawCircle(
+                    color = colorScheme.primary,
+                    radius = size.minDimension / 2
+                )
+                drawCircle(
+                    color = colorScheme.onPrimary.copy(alpha = 0.08f),
+                    radius = size.minDimension / 2,
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
+            Icon(
+                imageVector = items[selectedIndex].selectedIcon,
+                contentDescription = items[selectedIndex].title,
+                tint = colorScheme.onPrimary,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(80.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp
+                .height(96.dp)
+                .padding(top = barTop),
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            visibleItems.forEach { item ->
-                val selected = currentRoute == item.route
-                NavigationBarItem(
-                    icon = {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = MutableInteractionSource(),
+                            indication = null,
+                            role = Role.Tab
+                        ) {
+                            if (!selected) onNavigate(item.route)
+                        },
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Top
+                ) {
+                    Spacer(modifier = Modifier.height(if (selected) 34.dp else 18.dp))
+                    if (!selected) {
                         Icon(
-                            imageVector = if (selected) item.icon else item.inactiveIcon,
+                            imageVector = item.inactiveIcon,
                             contentDescription = item.title,
+                            tint = colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
                         )
-                    },
-                    label = { Text(item.title, maxLines = 1) },
-                    selected = selected,
-                    onClick = { if (!selected) onNavigate(item.route) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                    )
-                )
+                        Text(
+                            text = item.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.height(30.dp))
+                        Text(
+                            text = item.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
             }
         }
     }
