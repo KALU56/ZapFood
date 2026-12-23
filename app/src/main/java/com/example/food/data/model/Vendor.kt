@@ -57,3 +57,5 @@ data class Vendor(
     val longitude: Double? = null,
     val status: String = "pending"
 )
+
+fun Vendor.isOpenForCustomers(): Boolean = status == "approved" && isActive

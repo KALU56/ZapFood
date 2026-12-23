@@ -1,5 +1,9 @@
 package com.example.food.ui.components.onboarding
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -29,33 +33,33 @@ fun ContextualTooltip(
     ) {
         Surface(
             modifier = modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small)
                 .fillMaxWidth(),
-            color = Color(0xFFF16B24),
-            shape = RoundedCornerShape(12.dp),
+            color = AppColors.Primary,
+            shape = AppShapes.small,
             shadowElevation = 8.dp
         ) {
             Row(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(AppSpacing.mediumSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "✨",
-                    fontSize = 20.sp,
-                    modifier = Modifier.padding(end = 12.dp)
+                    fontSize = AppTextSizes.title,
+                    modifier = Modifier.padding(end = AppSpacing.mediumSmall)
                 )
                 Text(
                     text = text,
-                    color = Color.White,
-                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = AppTextSizes.small,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Dismiss",
-                        tint = Color.White.copy(alpha = 0.8f)
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -71,16 +75,16 @@ fun FeatureDiscoveryHint(
 ) {
     Row(
         modifier = modifier
-            .background(Color(0xFF1A1A1A), RoundedCornerShape(24.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .background(AppColors.BackgroundSecondary, AppShapes.large)
+            .padding(horizontal = AppSpacing.mediumSmall, vertical = AppSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = icon, fontSize = 14.sp)
-        Spacer(modifier = Modifier.width(6.dp))
+        Text(text = icon, fontSize = AppTextSizes.small)
+        Spacer(modifier = Modifier.width(AppSpacing.small))
         Text(
             text = text,
-            color = Color.Gray,
-            fontSize = 12.sp,
+            color = AppColors.TextMuted,
+            fontSize = AppTextSizes.caption,
             fontWeight = FontWeight.Bold
         )
     }

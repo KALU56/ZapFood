@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -96,9 +100,9 @@ fun VendorOrdersScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Color(0xFF0F0F0F),
+        containerColor = AppColors.Background,
         topBar = {
-            Column(modifier = Modifier.background(Color(0xFF1A1A1A))) {
+            Column(modifier = Modifier.background(AppColors.BackgroundSecondary)) {
                 com.example.food.ui.components.TopNavBar(
                     title = "Order Management",
                     onBackClick = onNavigateBack
@@ -106,12 +110,12 @@ fun VendorOrdersScreen(
                 ScrollableTabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = Color.Transparent,
-                    contentColor = Color(0xFFF16B24),
+                    contentColor = AppColors.Primary,
                     edgePadding = 16.dp,
                     indicator = { tabPositions ->
                         TabRowDefaults.Indicator(
                             Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = Color(0xFFF16B24)
+                            color = AppColors.Primary
                         )
                     },
                     divider = {}
@@ -126,7 +130,7 @@ fun VendorOrdersScreen(
                                         stringResource(title),
                                         fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
                                     )
-                                    Spacer(Modifier.width(6.dp))
+                                    Spacer(Modifier.width(AppSpacing.small))
                                     Badge {
                                         val allOrders = (ordersState as? Resource.Success<List<Order>>)
                                             ?.data.orEmpty()
@@ -150,7 +154,7 @@ fun VendorOrdersScreen(
 
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             if (ordersState is Resource.Loading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color(0xFFF16B24))
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = AppColors.Primary)
             } else if (ordersState is Resource.Error) {
                 Text(
                     text = (ordersState as Resource.Error).message
@@ -161,14 +165,14 @@ fun VendorOrdersScreen(
             } else if (filteredOrders.isEmpty()) {
                 Text(
                     text = stringResource(R.string.vendor_no_orders),
-                    color = Color.Gray,
+                    color = AppColors.TextMuted,
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(AppSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                 ) {
                     items(filteredOrders) { order ->
                         VendorProfessionalOrderCard(
@@ -274,37 +278,37 @@ fun VendorProfessionalOrderCard(
     
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(16.dp),
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.medium,
         border = androidx.compose.foundation.BorderStroke(
             width = if (isHighlighted) 2.dp else 1.dp,
-            color = if (isHighlighted) Color(0xFFF16B24) else Color(0xFF2A2A2A)
+            color = if (isHighlighted) AppColors.Primary else AppColors.ElevatedSurface
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(AppSpacing.medium)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "Order #${order.orderId.take(6).uppercase()}", fontWeight = FontWeight.Black, color = Color.White, fontSize = 16.sp)
-                        Spacer(Modifier.width(8.dp))
+                        Text(text = "Order #${order.orderId.take(6).uppercase()}", fontWeight = FontWeight.Black, color = AppColors.TextPrimary, fontSize = AppTextSizes.body)
+                        Spacer(Modifier.width(AppSpacing.small))
                         OrderStatusBadge(order.status)
                     }
-                    Text(text = order.customerName, fontSize = 12.sp, color = Color.Gray)
+                    Text(text = order.customerName, fontSize = AppTextSizes.caption, color = AppColors.TextMuted)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(text = dateFormat.format(Date(order.createdAt)), fontSize = 12.sp, color = Color.Gray)
+                    Text(text = dateFormat.format(Date(order.createdAt)), fontSize = AppTextSizes.caption, color = AppColors.TextMuted)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = if (order.type == com.example.food.data.model.OrderType.DELIVERY) Icons.Default.LocalShipping else Icons.Default.ShoppingBag,
                             contentDescription = null,
-                            tint = Color(0xFFF16B24),
+                            tint = AppColors.Primary,
                             modifier = Modifier.size(12.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(AppSpacing.xSmall))
                         Text(
                             text = order.type.name,
-                            fontSize = 10.sp,
-                            color = Color(0xFFF16B24),
+                            fontSize = AppTextSizes.micro,
+                            color = AppColors.Primary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -313,48 +317,48 @@ fun VendorProfessionalOrderCard(
             order.tableNote.takeIf { it.isNotBlank() }?.let { note ->
                 Text(
                     text = "On-site note: $note",
-                    fontSize = 12.sp,
-                    color = Color.LightGray
+                    fontSize = AppTextSizes.caption,
+                    color = AppColors.TextSecondary
                 )
             }
             
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             order.items.forEach { item ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(text = "${item.quantity}x ${item.name}", fontSize = 14.sp, color = Color.LightGray)
-                    Text(text = "ETB ${"%,.0f".format(item.price * item.quantity)}", fontSize = 14.sp, color = Color.Gray)
+                    Text(text = "${item.quantity}x ${item.name}", fontSize = AppTextSizes.small, color = AppColors.TextSecondary)
+                    Text(text = "ETB ${"%,.0f".format(item.price * item.quantity)}", fontSize = AppTextSizes.small, color = AppColors.TextMuted)
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             if (order.type == com.example.food.data.model.OrderType.DELIVERY) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF2A2A2A),
-                    shape = RoundedCornerShape(8.dp)
+                    color = AppColors.ElevatedSurface,
+                    shape = AppShapes.small
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                    Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFFF16B24), modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Delivery Area", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = AppColors.Primary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(AppSpacing.small))
+                            Text(text = "Delivery Area", fontSize = AppTextSizes.caption, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(AppSpacing.small))
                         Text(
                             text = com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey),
-                            fontSize = 13.sp,
-                            color = Color.LightGray
+                            fontSize = AppTextSizes.small,
+                            color = AppColors.TextSecondary
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.medium))
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Divider(color = Color(0xFF2A2A2A))
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
+            Divider(color = AppColors.ElevatedSurface)
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             // Delivery Dispatch Section (Delivery 3)
             com.example.food.ui.screens.vendor.components.VendorDeliverySection(
@@ -363,7 +367,7 @@ fun VendorProfessionalOrderCard(
                 onHandOver = { onHandOverDelivery(order.orderId) }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             // Payment Method Info
             Row(
@@ -375,53 +379,53 @@ fun VendorProfessionalOrderCard(
                     Icon(
                         imageVector = if (order.paymentType == com.example.food.data.model.PaymentType.CASH) Icons.Default.Money else Icons.Default.CreditCard,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = AppColors.TextMuted,
                         modifier = Modifier.size(14.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(AppSpacing.small))
                     Text(
                         text = "${order.paymentType.name} • ${order.paymentStatus.name}",
-                        fontSize = 11.sp,
-                        color = Color.Gray
+                        fontSize = AppTextSizes.micro,
+                        color = AppColors.TextMuted
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             if (order.paymentType == PaymentType.TRANSFER &&
                 order.paymentStatus == PaymentStatus.PENDING_CHECK
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF2A2A2A),
-                    shape = RoundedCornerShape(8.dp)
+                    color = AppColors.ElevatedSurface,
+                    shape = AppShapes.small
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.padding(AppSpacing.mediumSmall),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
                     ) {
-                        Text("Transfer payment details", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Bank/wallet: ${order.paymentBank.orEmpty()}", color = Color.LightGray)
-                        Text("Reference: ${order.paymentRef.orEmpty()}", color = Color.LightGray)
+                        Text("Transfer payment details", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Bank/wallet: ${order.paymentBank.orEmpty()}", color = AppColors.TextSecondary)
+                        Text("Reference: ${order.paymentRef.orEmpty()}", color = AppColors.TextSecondary)
                         order.paymentExtra?.takeIf(String::isNotBlank)?.let {
-                            Text("Sender details: $it", color = Color.LightGray)
+                            Text("Sender details: $it", color = AppColors.TextSecondary)
                         }
                         Text(
                             "Amount due: ETB ${"%,.2f".format(order.total)}",
-                            color = Color(0xFFF16B24),
+                            color = AppColors.Primary,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
             }
 
             if (order.paymentType == PaymentType.TRANSFER) {
                 when (order.paymentStatus) {
                     PaymentStatus.INITIATED, PaymentStatus.AWAITING_PAYMENT -> Text(
                         "Awaiting payment",
-                        color = Color.Gray,
+                        color = AppColors.TextMuted,
                         fontWeight = FontWeight.Bold
                     )
                     PaymentStatus.PAID -> Text(
@@ -430,37 +434,37 @@ fun VendorProfessionalOrderCard(
                         } else {
                             "Paid"
                         },
-                        color = Color(0xFF4CAF50),
+                        color = AppColors.Success,
                         fontWeight = FontWeight.Bold
                     )
                     PaymentStatus.FAILED -> Text(
                         "Payment rejected",
-                        color = Color(0xFFFF7043),
+                        color = AppColors.Primary,
                         fontWeight = FontWeight.Bold
                     )
                     PaymentStatus.NOT_REQUIRED -> Unit
                     PaymentStatus.PENDING_CHECK -> when (verifyEtState) {
                         VerifyEtOrderState.Checking -> Text(
                             "Checking with verify.et...",
-                            color = Color(0xFFF16B24),
+                            color = AppColors.Primary,
                             fontWeight = FontWeight.Bold
                         )
                         VerifyEtOrderState.NeedsKey -> Text(
                             "Automatic check is off",
-                            color = Color(0xFFFFC107)
+                            color = AppColors.Warning
                         )
                         VerifyEtOrderState.PaidVerified -> Text(
                             "Paid (verified)",
-                            color = Color(0xFF4CAF50),
+                            color = AppColors.Success,
                             fontWeight = FontWeight.Bold
                         )
                         is VerifyEtOrderState.Failed -> Text(
                             "Not accepted: ${verifyEtState.failure.message}",
-                            color = Color(0xFFFF7043)
+                            color = AppColors.Primary
                         )
                         is VerifyEtOrderState.ServiceError -> Text(
                             "Service error: ${verifyEtState.message}",
-                            color = Color(0xFFFFC107)
+                            color = AppColors.Warning
                         )
                         null -> Unit
                     }
@@ -477,33 +481,33 @@ fun VendorProfessionalOrderCard(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(text = "Total Amount", fontSize = 10.sp, color = Color.Gray)
+                        Text(text = "Total Amount", fontSize = AppTextSizes.micro, color = AppColors.TextMuted)
                         Text(
                             text = "ETB ${"%,.0f".format(order.total)}",
-                            fontSize = 20.sp,
+                            fontSize = AppTextSizes.title,
                             fontWeight = FontWeight.Black,
-                            color = Color(0xFFF16B24)
+                            color = AppColors.Primary
                         )
                     }
 
                     if (order.type != com.example.food.data.model.OrderType.DELIVERY ||
                         order.status != OrderStatus.READY
-                    ) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ) Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                         when (order.status) {
                             OrderStatus.PLACED -> {
                                 Button(
                                     onClick = { onUpdateStatus(OrderStatus.ACCEPTED) },
                                     enabled = TransferPayment.canVendorAccept(order) && !isWriting,
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                                    shape = RoundedCornerShape(8.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary),
+                                    shape = AppShapes.small
                                 ) {
                                     VendorPendingActionText(isWriting, "Accept")
                                 }
@@ -513,8 +517,8 @@ fun VendorProfessionalOrderCard(
                                     onClick = { onUpdateStatus(OrderStatus.PREPARING) },
                                     enabled = !isWriting,
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24)),
-                                    shape = RoundedCornerShape(8.dp)
+                                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary),
+                                    shape = AppShapes.small
                                 ) {
                                     VendorPendingActionText(isWriting, "Start Prep")
                                 }
@@ -524,8 +528,11 @@ fun VendorProfessionalOrderCard(
                                     onClick = { onUpdateStatus(OrderStatus.READY) },
                                     enabled = !isWriting,
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                                    shape = RoundedCornerShape(8.dp)
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = AppColors.Success,
+                                        contentColor = AppColors.OnSuccess
+                                    ),
+                                    shape = AppShapes.small
                                 ) {
                                     VendorPendingActionText(isWriting, "Mark Ready")
                                 }
@@ -535,8 +542,11 @@ fun VendorProfessionalOrderCard(
                                     onClick = { onUpdateStatus(OrderStatus.COMPLETED) },
                                     enabled = TransferPayment.canHandOver(order) && !isWriting,
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                                    shape = RoundedCornerShape(8.dp)
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = AppColors.Success,
+                                        contentColor = AppColors.OnSuccess
+                                    ),
+                                    shape = AppShapes.small
                                 ) {
                                     VendorPendingActionText(
                                         isWriting,
@@ -556,27 +566,30 @@ fun VendorProfessionalOrderCard(
                 order.paymentStatus == PaymentStatus.PENDING_CHECK &&
                 order.status == OrderStatus.READY
             ) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF20232A),
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF424651))
+                    color = AppColors.Card,
+                    shape = AppShapes.small,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Border)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(AppSpacing.mediumSmall),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
                     ) {
-                        Text("Payment review", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Payment review", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                         ) {
                             Button(
                                 onClick = { showConfirmPaid = true },
                                 enabled = !isWriting,
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF388E3C))
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AppColors.Success,
+                                    contentColor = AppColors.OnSuccess
+                                )
                             ) {
                                 VendorPendingActionText(isWriting, "Mark as paid")
                             }
@@ -627,24 +640,24 @@ private fun VerifyEtDialog(order: Order, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("verify.et check") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                 Surface(
-                    color = Color(0xFF2A2A2A),
-                    shape = RoundedCornerShape(8.dp)
+                    color = AppColors.ElevatedSurface,
+                    shape = AppShapes.small
                 ) {
-                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(modifier = Modifier.padding(AppSpacing.small), verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Reference: ${order.paymentRef.orEmpty()}", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Reference: ${order.paymentRef.orEmpty()}", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
                             TextButton(onClick = {
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Reference", order.paymentRef.orEmpty()))
                             }) {
-                                Text("Copy", fontSize = 12.sp)
+                                Text("Copy", fontSize = AppTextSizes.caption)
                             }
                         }
-                        Text("Expected Amount: ETB ${"%,.2f".format(order.total)}", color = Color.LightGray, fontSize = 12.sp)
-                        Text("Bank: ${order.paymentBank.orEmpty()}", color = Color.LightGray, fontSize = 12.sp)
-                        Text("You can also check the transfer in your own Telebirr or bank SMS or app.", color = Color(0xFFF16B24), fontSize = 11.sp)
+                        Text("Expected Amount: ETB ${"%,.2f".format(order.total)}", color = AppColors.TextSecondary, fontSize = AppTextSizes.caption)
+                        Text("Bank: ${order.paymentBank.orEmpty()}", color = AppColors.TextSecondary, fontSize = AppTextSizes.caption)
+                        Text("You can also check the transfer in your own Telebirr or bank SMS or app.", color = AppColors.Primary, fontSize = AppTextSizes.micro)
                     }
                 }
                 androidx.compose.ui.viewinterop.AndroidView(
@@ -682,22 +695,22 @@ private fun getVerifyEtUrl(bank: String?): String {
 @Composable
 fun OrderStatusBadge(status: OrderStatus) {
     val color = when (status) {
-        OrderStatus.PLACED -> Color(0xFFF16B24)
-        OrderStatus.ACCEPTED, OrderStatus.PREPARING -> Color(0xFF2196F3)
-        OrderStatus.READY, OrderStatus.COMPLETED -> Color(0xFF4CAF50)
-        OrderStatus.PICKED_UP, OrderStatus.DELIVERED -> Color.Gray
-        OrderStatus.CANCELLED, OrderStatus.REJECTED -> Color.Red
-        else -> Color.Gray
+        OrderStatus.PLACED -> AppColors.Primary
+        OrderStatus.ACCEPTED, OrderStatus.PREPARING -> AppColors.Secondary
+        OrderStatus.READY, OrderStatus.COMPLETED -> AppColors.Success
+        OrderStatus.PICKED_UP, OrderStatus.DELIVERED -> AppColors.TextMuted
+        OrderStatus.CANCELLED, OrderStatus.REJECTED -> AppColors.Error
+        else -> AppColors.TextMuted
     }
     Surface(
         color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(4.dp),
+        shape = AppShapes.small,
         border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.5f))
     ) {
         Text(
             text = status.name,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            fontSize = 10.sp,
+            modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.xxSmall),
+            fontSize = AppTextSizes.micro,
             fontWeight = FontWeight.Bold,
             color = color
         )
@@ -715,10 +728,10 @@ private fun VendorPendingActionText(isWriting: Boolean, label: String) {
                 modifier = Modifier.size(18.dp),
                 strokeWidth = 2.dp
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.delivery_write_in_progress), fontSize = 12.sp)
+            Spacer(modifier = Modifier.width(AppSpacing.small))
+            Text(stringResource(R.string.delivery_write_in_progress), fontSize = AppTextSizes.caption)
         } else {
-            Text(label, fontSize = 12.sp)
+            Text(label, fontSize = AppTextSizes.caption)
         }
     }
 }

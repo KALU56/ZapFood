@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -28,10 +34,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.food.ui.theme.semanticColors
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppShapes
+import com.example.food.ui.theme.FoodTheme
 import com.example.food.ui.components.EmptyState
 import com.example.food.ui.components.SectionCard
 import com.example.food.ui.components.StatTile
@@ -48,7 +59,7 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
     val state by viewModel.uiState.collectAsState()
     val stats = DeliveryHistoryCalculator.calculate(state.historyDeliveries)
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(AppSpacing.medium)) {
         Text(
             stringResource(R.string.delivery_history_title),
             style = MaterialTheme.typography.titleLarge,
@@ -59,8 +70,8 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
             ?.average()
             ?.let { "%.0f".format(it) }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.mediumSmall),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             StatTile(
                 label = stringResource(R.string.mode_deliveries_month),
@@ -76,7 +87,8 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
                 label = stringResource(R.string.mode_month_average),
                 value = stats.averageStars?.let { "%.1f".format(it) } ?: "—",
                 modifier = Modifier.weight(1f),
-                icon = Icons.Default.Star
+                icon = Icons.Default.Star,
+                iconTint = MaterialTheme.semanticColors.warning
             )
             StatTile(
                 label = stringResource(R.string.mode_late_count),
@@ -110,11 +122,29 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
             )
         } else {
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(top = AppSpacing.mediumSmall),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
             ) {
-                items(stats.entries, key = { it.order.orderId }) { entry ->
-                    DeliveryHistoryCard(entry)
+                itemsIndexed(stats.entries, key = { _, entry -> entry.order.orderId }) { index, entry ->
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = if (com.example.food.ui.components.systemAnimationsEnabled(context)) {
+                            fadeIn(tween(180, delayMillis = index.coerceAtMost(2) * 35, easing = FastOutSlowInEasing)) +
+                                slideInVertically(
+                                    animationSpec = tween(
+                                        180,
+                                        delayMillis = index.coerceAtMost(2) * 35,
+                                        easing = FastOutSlowInEasing
+                                    ),
+                                    initialOffsetY = { it / 16 }
+                                )
+                        } else {
+                            androidx.compose.animation.EnterTransition.None
+                        }
+                    ) {
+                        DeliveryHistoryCard(entry)
+                    }
                 }
             }
         }
@@ -125,17 +155,17 @@ fun HistoryScreen(viewModel: DeliveryViewModel) {
 private fun DeliveryHistoryCard(entry: DeliveryHistoryEntry) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = AppShapes.large,
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.mediumSmall),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)) {
                 val dateMillis = entry.order.deliveredAt?.toDate()?.time ?: entry.order.createdAt
                 Text(
                     SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(dateMillis)),
@@ -154,6 +184,7 @@ private fun DeliveryHistoryCard(entry: DeliveryHistoryEntry) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+
             val rating = entry.rating
             Column(horizontalAlignment = Alignment.End) {
                 if (rating == null) {
@@ -164,29 +195,65 @@ private fun DeliveryHistoryCard(entry: DeliveryHistoryEntry) {
                         repeat(5) { index ->
                             Icon(
                                 Icons.Default.Star,
-                                contentDescription = null,
+                                contentDescription = if (index == 0) {
+                                    stringResource(R.string.delivery_history_stars, rating.stars)
+                                } else null,
                                 tint = if (index < rating.stars) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
+
                     if (rating.isLate) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            modifier = Modifier.padding(top = 4.dp)
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = AppSpacing.xSmall)
                         ) {
-                            Text(
-                                stringResource(R.string.mode_late_chip),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onError,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    stringResource(R.string.mode_late_chip),
+                                    modifier = Modifier.padding(start = AppSpacing.xSmall),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onError
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun HistoryStatTilesPreview() {
+    FoodTheme(darkTheme = false) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+        ) {
+            StatTile("Deliveries", "12", modifier = Modifier.weight(1f))
+            StatTile("Average time", "18", modifier = Modifier.weight(1f))
+            StatTile(
+                "This month",
+                "4.7",
+                modifier = Modifier.weight(1f),
+                icon = Icons.Default.Star,
+                iconTint = MaterialTheme.semanticColors.warning
+            )
+            StatTile("Late count", "1", modifier = Modifier.weight(1f))
         }
     }
 }

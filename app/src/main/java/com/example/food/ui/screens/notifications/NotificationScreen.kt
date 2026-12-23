@@ -1,5 +1,7 @@
 package com.example.food.ui.screens.notifications
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
 import com.example.food.MainActivity
 
 import android.text.format.DateUtils
@@ -141,8 +143,8 @@ fun NotificationList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(AppSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
     ) {
         items(notifications, key = { it.id }) { notification ->
             NotificationItem(
@@ -175,7 +177,7 @@ fun NotificationItem(
             CardDefaults.outlinedCardBorder()
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AppSpacing.medium),
             verticalAlignment = Alignment.Top
         ) {
             // Icon with Unread Indicator
@@ -209,13 +211,13 @@ fun NotificationItem(
                         modifier = Modifier
                             .size(12.dp)
                             .clip(CircleShape)
-                            .background(Color.Red)
-                            .padding(2.dp)
+                            .background(AppColors.Error)
+                            .padding(AppSpacing.xxSmall)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(AppSpacing.medium))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -233,7 +235,7 @@ fun NotificationItem(
                         modifier = Modifier.weight(1f)
                     )
                     
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AppSpacing.small))
                     
                     Text(
                         text = DateUtils.getRelativeTimeSpanString(notification.createdAt).toString(),
@@ -242,7 +244,7 @@ fun NotificationItem(
                     )
                 }
                 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.xSmall))
                 
                 Text(
                     text = notification.message,
@@ -269,7 +271,7 @@ fun EmptyNotificationsState() {
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             Text(
                 text = "No notifications yet",
                 style = MaterialTheme.typography.titleMedium,

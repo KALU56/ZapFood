@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.home
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -103,15 +107,15 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .padding(horizontal = AppSpacing.mediumLarge, vertical = AppSpacing.mediumSmall)
             ) {
                 Text(
                     text = "Discovery Center",
-                    fontSize = 18.sp,
+                    fontSize = AppTextSizes.subheading,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onBackground
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                 com.example.food.ui.components.onboarding.FeatureDiscoveryHint(
                     text = "Find Nearby Restaurants",
                     icon = "📍",
@@ -128,8 +132,8 @@ fun HomeScreen(
         // Ethiopian Classification Filters (Moved Above Food List)
         item {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = AppSpacing.mediumLarge, vertical = AppSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
             ) {
                 items(foodFilters) { filter ->
                     FilterChip(
@@ -152,8 +156,8 @@ fun HomeScreen(
         item {
             SectionHeader(title = "Available Meals", onActionClick = {})
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(horizontal = AppSpacing.mediumLarge),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium)
             ) {
                 items(meals) { meal ->
                     PopularMealCard(meal = meal, onClick = { onNavigateToDetails(meal.id) })
@@ -172,7 +176,7 @@ fun PopularMealCard(meal: Meal, onClick: () -> Unit) {
         modifier = Modifier
             .width(160.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.medium,
         colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceVariant)
     ) {
         Column {
@@ -185,9 +189,9 @@ fun PopularMealCard(meal: Meal, onClick: () -> Unit) {
                     .fillMaxWidth()
                     .height(100.dp)
             )
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(text = meal.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colorScheme.onSurface, maxLines = 1)
-                Text(text = "ETB ${"%,.0f".format(meal.price)}", fontSize = 12.sp, color = colorScheme.primary)
+            Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
+                Text(text = meal.name, fontSize = AppTextSizes.small, fontWeight = FontWeight.Bold, color = colorScheme.onSurface, maxLines = 1)
+                Text(text = "ETB ${"%,.0f".format(meal.price)}", fontSize = AppTextSizes.caption, color = colorScheme.primary)
             }
         }
     }
@@ -202,20 +206,20 @@ fun FilterChip(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
+        shape = AppShapes.large,
         color = if (isSelected) colorScheme.primary else colorScheme.surfaceVariant,
         border = if (isSelected) null else BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.3f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = filter.icon, fontSize = 16.sp)
-            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = filter.icon, fontSize = AppTextSizes.body)
+            Spacer(modifier = Modifier.width(AppSpacing.small))
             Text(
                 text = filter.name,
                 color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
+                fontSize = AppTextSizes.small,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
         }
@@ -228,14 +232,14 @@ fun HomeSearchBar(onSearchClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(horizontal = AppSpacing.mediumLarge, vertical = AppSpacing.small)
             .height(56.dp)
             .clickable { onSearchClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.medium,
         color = colorScheme.surfaceVariant
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -244,11 +248,11 @@ fun HomeSearchBar(onSearchClick: () -> Unit) {
                 tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
             Text(
                 text = "Search for food or restaurants",
                 color = colorScheme.onSurfaceVariant,
-                fontSize = 14.sp
+                fontSize = AppTextSizes.small
             )
         }
     }
@@ -265,31 +269,36 @@ fun HomeHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(20.dp),
+            .padding(AppSpacing.mediumLarge),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             ProfileImage(
                 photoUrl = userPhotoUrl,
                 displayName = userName,
                 modifier = Modifier.size(50.dp)
             )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(text = "Hello,", fontSize = 11.sp, color = colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "Hello,", fontSize = AppTextSizes.micro, color = colorScheme.onSurfaceVariant)
                 Text(
-                    text = userName, 
-                    fontSize = 16.sp, 
-                    fontWeight = FontWeight.Bold, 
-                    color = colorScheme.onBackground
+                    text = userName,
+                    fontSize = AppTextSizes.body,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             ModeSwitchAction()
             Box {
@@ -313,7 +322,7 @@ fun HomeHeader(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = notificationCount.toString(),
-                                fontSize = 9.sp,
+                                fontSize = AppTextSizes.micro,
                                 color = colorScheme.onPrimary,
                                 fontWeight = FontWeight.Bold
                             )
@@ -325,7 +334,7 @@ fun HomeHeader(
     }
 }
 
-@Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360, fontScale = 1.3f)
 @Composable
 private fun CustomerHomeHeaderPreview() {
     CompositionLocalProvider(
@@ -345,9 +354,9 @@ fun FeaturedPromoBanner() {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(horizontal = AppSpacing.mediumLarge, vertical = AppSpacing.small)
             .height(180.dp),
-        shape = RoundedCornerShape(28.dp)
+        shape = AppShapes.large
     ) {
         Box {
             AsyncImage(
@@ -361,7 +370,7 @@ fun FeaturedPromoBanner() {
                     .fillMaxSize()
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent),
+                            colors = listOf(AppColors.Background.copy(alpha = 0.8f), Color.Transparent),
                             startX = 0f,
                             endX = 600f
                         )
@@ -369,34 +378,34 @@ fun FeaturedPromoBanner() {
             )
             Column(
                 modifier = Modifier
-                    .padding(24.dp)
+                    .padding(AppSpacing.large)
                     .align(Alignment.CenterStart)
             ) {
                 Surface(
-                    color = Color(0xFFF16B24),
-                    shape = RoundedCornerShape(8.dp)
+                    color = AppColors.Primary,
+                    shape = AppShapes.small
                 ) {
                     Text(
                         text = "NEW PROMO",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        fontSize = 10.sp,
+                        modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall),
+                        fontSize = AppTextSizes.micro,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
                 Text(
                     text = "Get 30% OFF\non your first plan",
-                    fontSize = 22.sp,
+                    fontSize = AppTextSizes.title,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = AppColors.TextPrimary,
                     lineHeight = 28.sp
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                 Text(
                     text = "Order now and save big",
-                    fontSize = 12.sp,
-                    color = Color.LightGray
+                    fontSize = AppTextSizes.caption,
+                    color = AppColors.TextSecondary
                 )
             }
         }
@@ -409,19 +418,19 @@ fun SectionHeader(title: String, onActionClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = AppSpacing.mediumLarge, vertical = AppSpacing.medium),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
-            fontSize = 20.sp,
+            fontSize = AppTextSizes.title,
             fontWeight = FontWeight.ExtraBold,
             color = colorScheme.onBackground
         )
         Text(
             text = "See all",
-            fontSize = 14.sp,
+            fontSize = AppTextSizes.small,
             color = colorScheme.primary,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onActionClick() }

@@ -1,5 +1,7 @@
 package com.example.food.ui.screens.cart
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -20,7 +22,7 @@ fun OrderSuccessScreen(
     onTrackOrder: (String) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(AppSpacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -30,19 +32,19 @@ fun OrderSuccessScreen(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(100.dp)
         )
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.xLarge))
         Text(
             text = "Order Placed Successfully!",
-            fontSize = 24.sp,
+            fontSize = AppTextSizes.section,
             fontWeight = FontWeight.Bold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Text(
             text = "Your meal is being prepared. You can track its status in realtime.",
-            fontSize = 14.sp,
+            fontSize = AppTextSizes.small,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp, bottom = 48.dp)
+            modifier = Modifier.padding(top = AppSpacing.medium, bottom = 48.dp)
         )
 
         PrimaryButton(
@@ -50,14 +52,14 @@ fun OrderSuccessScreen(
             onClick = { onTrackOrder(orderId) },
             backgroundColor = MaterialTheme.colorScheme.primary
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.medium))
         PrimaryButton(
             text = "Go to Home",
             onClick = onGoToHome,
             backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.medium))
         TextButton(onClick = onViewOrders) {
             Text(text = "View Order History", fontWeight = FontWeight.Bold)
         }

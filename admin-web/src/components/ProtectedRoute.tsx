@@ -8,10 +8,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090A0D] flex items-center justify-center">
+      <div className="min-h-screen bg-zf-background dark:bg-zf-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-7 w-7 rounded-full border-2 border-zinc-200 dark:border-[#232732] border-t-[#F59A08] animate-spin" />
-          <p className="text-xs tracking-wide uppercase text-zinc-500 dark:text-[#9CA3AF]">
+          <div className="h-7 w-7 rounded-full border-2 border-zf-border dark:border-zf-border border-t-zf-primary animate-spin" />
+          <p className="text-xs tracking-wide uppercase text-zf-muted dark:text-zf-secondary-text">
             Verifying admin session
           </p>
         </div>

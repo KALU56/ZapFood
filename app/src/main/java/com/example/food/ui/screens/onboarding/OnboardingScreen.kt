@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.onboarding
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,7 +61,7 @@ fun ModernOnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF070707))
+            .background(AppColors.Background)
     ) {
         // Decorative glowing background gradients for premium look
         val infiniteTransition = rememberInfiniteTransition(label = "glow_transition")
@@ -77,7 +81,7 @@ fun ModernOnboardingScreen(
                 .offset(y = (-50).dp, x = glowOffset.dp - 100.dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFFF16B24).copy(alpha = 0.15f), Color.Transparent)
+                        colors = listOf(AppColors.Primary.copy(alpha = 0.15f), Color.Transparent)
                     )
                 )
                 .blur(80.dp)
@@ -90,7 +94,7 @@ fun ModernOnboardingScreen(
                 .offset(y = 100.dp, x = 100.dp - (glowOffset / 2).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFF4CAF50).copy(alpha = 0.12f), Color.Transparent)
+                        colors = listOf(AppColors.Secondary.copy(alpha = 0.12f), Color.Transparent)
                     )
                 )
                 .blur(100.dp)
@@ -101,23 +105,23 @@ fun ModernOnboardingScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = AppSpacing.large, vertical = AppSpacing.mediumLarge),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (pagerState.currentPage < onboardingItems.size - 1) {
                     Text(
                         text = "Skip",
-                        color = Color.LightGray.copy(alpha = 0.8f),
-                        fontSize = 16.sp,
+                        color = AppColors.TextSecondary.copy(alpha = 0.8f),
+                        fontSize = AppTextSizes.body,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.small)
                             .clickable {
                                 viewModel.completeOnboarding()
                                 onNavigateToWelcome()
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = AppSpacing.mediumSmall, vertical = AppSpacing.small)
                     )
                 }
             }
@@ -134,7 +138,7 @@ fun ModernOnboardingScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = AppSpacing.large)
                     .padding(bottom = 36.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -143,7 +147,7 @@ fun ModernOnboardingScreen(
                     OnboardingCard(item = onboardingItems[pagerState.currentPage])
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.xLarge))
 
                 // Navigation Layout
                 Row(
@@ -153,7 +157,7 @@ fun ModernOnboardingScreen(
                 ) {
                     // Page indicator dots
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         repeat(onboardingItems.size) { index ->
@@ -169,7 +173,7 @@ fun ModernOnboardingScreen(
                                     .width(width)
                                     .clip(CircleShape)
                                     .background(
-                                        if (isSelected) Color(0xFFF16B24) else Color.White.copy(alpha = 0.2f)
+                                        if (isSelected) AppColors.Primary else AppColors.TextPrimary.copy(alpha = 0.2f)
                                     )
                             )
                         }
@@ -189,11 +193,11 @@ fun ModernOnboardingScreen(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFF16B24),
-                            contentColor = Color.White
+                            containerColor = AppColors.Primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 16.dp),
+                        shape = AppShapes.medium,
+                        contentPadding = PaddingValues(horizontal = AppSpacing.large, vertical = AppSpacing.medium),
                         modifier = Modifier.height(56.dp)
                     ) {
                         Row(
@@ -202,11 +206,11 @@ fun ModernOnboardingScreen(
                         ) {
                             Text(
                                 text = if (isLastPage) "Get Started" else "Next",
-                                fontSize = 16.sp,
+                                fontSize = AppTextSizes.body,
                                 fontWeight = FontWeight.Bold
                             )
                             if (!isLastPage) {
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AppSpacing.small))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
@@ -263,63 +267,63 @@ fun OnboardingCard(item: OnboardingItem) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFF161616).copy(alpha = 0.7f))
+            .clip(AppShapes.large)
+            .background(AppColors.BackgroundSecondary.copy(alpha = 0.7f))
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.02f))
+                    listOf(AppColors.TextPrimary.copy(alpha = 0.12f), AppColors.TextPrimary.copy(alpha = 0.02f))
                 ),
-                shape = RoundedCornerShape(24.dp)
+                shape = AppShapes.large
             )
-            .padding(24.dp)
+            .padding(AppSpacing.large)
     ) {
         Column(
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
         ) {
             // Visual Chips/Tags summarizing the slide content
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.small),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 item.tags.forEach { tag ->
                     Box(
                         modifier = Modifier
                             .background(
-                                color = Color(0xFFF16B24).copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(8.dp)
+                                color = AppColors.Primary.copy(alpha = 0.15f),
+                                shape = AppShapes.small
                             )
                             .border(
                                 width = 1.dp,
-                                color = Color(0xFFF16B24).copy(alpha = 0.25f),
-                                shape = RoundedCornerShape(8.dp)
+                                color = AppColors.Primary.copy(alpha = 0.25f),
+                                shape = AppShapes.small
                             )
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall)
                     ) {
                         Text(
                             text = tag,
-                            color = Color(0xFFFFB74D),
-                            fontSize = 11.sp,
+                            color = AppColors.Primary,
+                            fontSize = AppTextSizes.micro,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xxSmall))
 
             Text(
                 text = item.title,
-                fontSize = 24.sp,
+                fontSize = AppTextSizes.section,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = AppColors.TextPrimary
             )
 
             Text(
                 text = item.description,
-                fontSize = 14.sp,
-                color = Color.Gray,
+                fontSize = AppTextSizes.small,
+                color = AppColors.TextMuted,
                 lineHeight = 22.sp
             )
         }
@@ -330,6 +334,7 @@ fun OnboardingCard(item: OnboardingItem) {
 
 @Composable
 fun DiscoverIllustration() {
+    val colorScheme = MaterialTheme.colorScheme
     val infiniteTransition = rememberInfiniteTransition(label = "discover_transition")
     
     // Steam animation variables
@@ -368,13 +373,13 @@ fun DiscoverIllustration() {
 
             // 1. Draw outer Mesob Woven Basket Platter (Traditional Ethiopian Art Style)
             drawCircle(
-                color = Color(0xFF2E1A0C),
+                color = colorScheme.surface,
                 radius = baseRadius,
                 style = Stroke(width = 16.dp.toPx(), cap = StrokeCap.Round)
             )
 
             // Inner design rings of Mesob Basket
-            val colorList = listOf(Color(0xFFF16B24), Color(0xFF4CAF50), Color(0xFFFFB74D))
+            val colorList = listOf(colorScheme.primary, colorScheme.secondary, colorScheme.primary)
             for (i in 0 until 3) {
                 drawCircle(
                     color = colorList[i],
@@ -388,16 +393,16 @@ fun DiscoverIllustration() {
 
             // Injera plate backing
             drawCircle(
-                color = Color(0xFFC0A080).copy(alpha = 0.3f),
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                 radius = baseRadius - 38.dp.toPx()
             )
 
             // 2. Draw traditional food dollops (Wot / Tibs)
             val wotPositions = listOf(
-                Pair(center.x - 30.dp.toPx(), center.y - 30.dp.toPx()) to Color(0xFF9E2A2B), // Key Wot (Red)
-                Pair(center.x + 35.dp.toPx(), center.y - 20.dp.toPx()) to Color(0xFFE9C46A), // Alicha (Yellow)
-                Pair(center.x - 10.dp.toPx(), center.y + 40.dp.toPx()) to Color(0xFF4F772D), // Gomen (Green)
-                Pair(center.x + 25.dp.toPx(), center.y + 30.dp.toPx()) to Color(0xFF9B2226)  // Tibs (Brown/Red)
+                Pair(center.x - 30.dp.toPx(), center.y - 30.dp.toPx()) to colorScheme.primary, // Key Wot (Red)
+                Pair(center.x + 35.dp.toPx(), center.y - 20.dp.toPx()) to colorScheme.primary, // Alicha (Yellow)
+                Pair(center.x - 10.dp.toPx(), center.y + 40.dp.toPx()) to colorScheme.secondary, // Gomen (Green)
+                Pair(center.x + 25.dp.toPx(), center.y + 30.dp.toPx()) to colorScheme.primary  // Tibs (Brown/Red)
             )
 
             wotPositions.forEach { (pos, color) ->
@@ -408,7 +413,7 @@ fun DiscoverIllustration() {
                 )
                 // subtle shading details
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.15f),
+                    color = colorScheme.onSurface.copy(alpha = 0.15f),
                     radius = 6.dp.toPx(),
                     center = androidx.compose.ui.geometry.Offset(pos.first - 4.dp.toPx(), pos.second - 4.dp.toPx())
                 )
@@ -416,12 +421,12 @@ fun DiscoverIllustration() {
 
             // Draw center roll of Injera
             drawCircle(
-                color = Color(0xFFD4C5B9),
+                color = colorScheme.onSurfaceVariant,
                 radius = 16.dp.toPx(),
                 center = center
             )
             drawCircle(
-                color = Color(0xFFB09F91),
+                color = colorScheme.onSurfaceVariant,
                 radius = 16.dp.toPx(),
                 center = center,
                 style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f))
@@ -445,11 +450,11 @@ fun DiscoverIllustration() {
                 lineTo(w * 0.32f, h * 0.50f)
                 close()
             }
-            drawPath(spoutPath, Color(0xFF3E2723))
+            drawPath(spoutPath, colorScheme.surfaceVariant)
 
             // Body
             drawCircle(
-                color = Color(0xFF271510),
+                color = colorScheme.surface,
                 radius = w * 0.3f,
                 center = androidx.compose.ui.geometry.Offset(w * 0.55f, h * 0.65f)
             )
@@ -462,7 +467,7 @@ fun DiscoverIllustration() {
                 lineTo(w * 0.65f, h * 0.45f)
                 close()
             }
-            drawPath(neckPath, Color(0xFF271510))
+            drawPath(neckPath, colorScheme.surface)
 
             // Traditional Handle
             val handlePath = Path().apply {
@@ -471,13 +476,13 @@ fun DiscoverIllustration() {
             }
             drawPath(
                 handlePath,
-                Color(0xFFFFB74D),
+                colorScheme.primary,
                 style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
             )
 
             // Base Ring
             drawOval(
-                color = Color(0xFFFFB74D).copy(alpha = 0.6f),
+                color = colorScheme.primary.copy(alpha = 0.6f),
                 topLeft = androidx.compose.ui.geometry.Offset(w * 0.35f, h * 0.88f),
                 size = androidx.compose.ui.geometry.Size(w * 0.4f, h * 0.08f)
             )
@@ -494,12 +499,12 @@ fun DiscoverIllustration() {
 
             drawPath(
                 steamPath1,
-                Color.White.copy(alpha = steamAlpha),
+                colorScheme.onSurface.copy(alpha = steamAlpha),
                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
             )
             drawPath(
                 steamPath2,
-                Color.White.copy(alpha = steamAlpha * 0.8f),
+                colorScheme.onSurface.copy(alpha = steamAlpha * 0.8f),
                 style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
             )
         }
@@ -508,6 +513,7 @@ fun DiscoverIllustration() {
 
 @Composable
 fun OrderIllustration() {
+    val colorScheme = MaterialTheme.colorScheme
     val infiniteTransition = rememberInfiniteTransition(label = "order_transition")
 
     // Pulsing delivery wave
@@ -542,7 +548,7 @@ fun OrderIllustration() {
             }
             drawPath(
                 connectionPath,
-                Color(0xFFF16B24).copy(alpha = 0.4f),
+                colorScheme.primary.copy(alpha = 0.4f),
                 style = Stroke(
                     width = 4.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(20f, 20f), 0f),
@@ -553,12 +559,12 @@ fun OrderIllustration() {
             // Delivery Station Circle (Left)
             val centerLeft = androidx.compose.ui.geometry.Offset(w * 0.2f, h * 0.4f)
             drawCircle(
-                color = Color(0xFFF16B24).copy(alpha = 0.15f),
+                color = colorScheme.primary.copy(alpha = 0.15f),
                 radius = 45.dp.toPx(),
                 center = centerLeft
             )
             drawCircle(
-                color = Color(0xFFF16B24),
+                color = colorScheme.primary,
                 radius = 32.dp.toPx(),
                 center = centerLeft,
                 style = Stroke(width = 2.dp.toPx())
@@ -567,12 +573,12 @@ fun OrderIllustration() {
             // Takeaway Station Circle (Middle Bottom)
             val centerMiddle = androidx.compose.ui.geometry.Offset(center.x, h * 0.72f)
             drawCircle(
-                color = Color(0xFF4CAF50).copy(alpha = 0.15f),
+                color = colorScheme.secondary.copy(alpha = 0.15f),
                 radius = 45.dp.toPx(),
                 center = centerMiddle
             )
             drawCircle(
-                color = Color(0xFF4CAF50),
+                color = colorScheme.secondary,
                 radius = 32.dp.toPx(),
                 center = centerMiddle,
                 style = Stroke(width = 2.dp.toPx())
@@ -581,12 +587,12 @@ fun OrderIllustration() {
             // Dine-in Station Circle (Right)
             val centerRight = androidx.compose.ui.geometry.Offset(w * 0.8f, h * 0.4f)
             drawCircle(
-                color = Color(0xFFFFB74D).copy(alpha = 0.15f),
+                color = colorScheme.primary.copy(alpha = 0.15f),
                 radius = 45.dp.toPx(),
                 center = centerRight
             )
             drawCircle(
-                color = Color(0xFFFFB74D),
+                color = colorScheme.primary,
                 radius = 32.dp.toPx(),
                 center = centerRight,
                 style = Stroke(width = 2.dp.toPx())
@@ -601,9 +607,9 @@ fun OrderIllustration() {
                 lineTo(centerLeft.x + 8.dp.toPx(), centerLeft.y - 8.dp.toPx())
                 lineTo(centerLeft.x + 14.dp.toPx(), centerLeft.y + 4.dp.toPx())
             }
-            drawPath(bikePath, Color(0xFFF16B24), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
-            drawCircle(Color(0xFFF16B24), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(centerLeft.x - 6.dp.toPx(), centerLeft.y + 8.dp.toPx()))
-            drawCircle(Color(0xFFF16B24), radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(centerLeft.x + 6.dp.toPx(), centerLeft.y + 8.dp.toPx()))
+            drawPath(bikePath, colorScheme.primary, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            drawCircle(colorScheme.primary, radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(centerLeft.x - 6.dp.toPx(), centerLeft.y + 8.dp.toPx()))
+            drawCircle(colorScheme.primary, radius = 4.dp.toPx(), center = androidx.compose.ui.geometry.Offset(centerLeft.x + 6.dp.toPx(), centerLeft.y + 8.dp.toPx()))
 
             // 2. Takeaway (Paper Bag Outline)
             val bagPath = Path().apply {
@@ -616,7 +622,7 @@ fun OrderIllustration() {
                 moveTo(centerMiddle.x - 5.dp.toPx(), centerMiddle.y - 8.dp.toPx())
                 quadraticTo(centerMiddle.x, centerMiddle.y - 15.dp.toPx(), centerMiddle.x + 5.dp.toPx(), centerMiddle.y - 8.dp.toPx())
             }
-            drawPath(bagPath, Color(0xFF4CAF50), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(bagPath, colorScheme.secondary, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
 
             // 3. Dine-In (Covered Dish / Plate Outline)
             val platePath = Path().apply {
@@ -628,13 +634,14 @@ fun OrderIllustration() {
                 moveTo(centerRight.x - 18.dp.toPx(), centerRight.y + 4.dp.toPx())
                 lineTo(centerRight.x + 18.dp.toPx(), centerRight.y + 4.dp.toPx())
             }
-            drawPath(platePath, Color(0xFFFFB74D), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(platePath, colorScheme.primary, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
         }
     }
 }
 
 @Composable
 fun PersonalizedIllustration() {
+    val colorScheme = MaterialTheme.colorScheme
     val infiniteTransition = rememberInfiniteTransition(label = "personalized_transition")
     
     // Wave animation to show dynamic AI
@@ -659,11 +666,11 @@ fun PersonalizedIllustration() {
 
             // Draw glowing background radar ring
             drawCircle(
-                color = Color(0xFFF16B24).copy(alpha = 0.08f),
+                color = colorScheme.primary.copy(alpha = 0.08f),
                 radius = 110.dp.toPx()
             )
             drawCircle(
-                color = Color(0xFFF16B24).copy(alpha = 0.15f),
+                color = colorScheme.primary.copy(alpha = 0.15f),
                 radius = 85.dp.toPx(),
                 style = Stroke(width = 1.dp.toPx())
             )
@@ -674,7 +681,7 @@ fun PersonalizedIllustration() {
             val phoneOffset = androidx.compose.ui.geometry.Offset(center.x - phoneWidth / 2, center.y - phoneHeight / 2)
             
             drawRoundRect(
-                color = Color(0xFF1E1E1E),
+                color = colorScheme.surfaceVariant,
                 topLeft = phoneOffset,
                 size = androidx.compose.ui.geometry.Size(phoneWidth, phoneHeight),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
@@ -686,13 +693,13 @@ fun PersonalizedIllustration() {
             val card1Offset = androidx.compose.ui.geometry.Offset(center.x - 85.dp.toPx(), center.y - 35.dp.toPx())
             val card1Size = androidx.compose.ui.geometry.Size(65.dp.toPx(), 36.dp.toPx())
             drawRoundRect(
-                color = Color(0xFF1A1A1A),
+                color = colorScheme.surface,
                 topLeft = card1Offset,
                 size = card1Size,
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx())
             )
             drawRoundRect(
-                color = Color(0xFFF16B24).copy(alpha = 0.5f),
+                color = colorScheme.primary.copy(alpha = 0.5f),
                 topLeft = card1Offset,
                 size = card1Size,
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()),
@@ -700,19 +707,19 @@ fun PersonalizedIllustration() {
             )
             // Tiny star inside Card 1
             drawCircle(
-                color = Color(0xFFFFB74D),
+                color = colorScheme.primary,
                 radius = 3.dp.toPx(),
                 center = androidx.compose.ui.geometry.Offset(card1Offset.x + 12.dp.toPx(), card1Offset.y + 12.dp.toPx())
             )
             // Lines in card 1
             drawLine(
-                color = Color.LightGray.copy(alpha = 0.6f),
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 start = androidx.compose.ui.geometry.Offset(card1Offset.x + 22.dp.toPx(), card1Offset.y + 12.dp.toPx()),
                 end = androidx.compose.ui.geometry.Offset(card1Offset.x + 55.dp.toPx(), card1Offset.y + 12.dp.toPx()),
                 strokeWidth = 2.dp.toPx()
             )
             drawLine(
-                color = Color.Gray.copy(alpha = 0.4f),
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                 start = androidx.compose.ui.geometry.Offset(card1Offset.x + 12.dp.toPx(), card1Offset.y + 24.dp.toPx()),
                 end = androidx.compose.ui.geometry.Offset(card1Offset.x + 48.dp.toPx(), card1Offset.y + 24.dp.toPx()),
                 strokeWidth = 2.dp.toPx()
@@ -722,13 +729,13 @@ fun PersonalizedIllustration() {
             val card2Offset = androidx.compose.ui.geometry.Offset(center.x + 25.dp.toPx(), center.y + 5.dp.toPx())
             val card2Size = androidx.compose.ui.geometry.Size(65.dp.toPx(), 36.dp.toPx())
             drawRoundRect(
-                color = Color(0xFF1A1A1A),
+                color = colorScheme.surface,
                 topLeft = card2Offset,
                 size = card2Size,
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx())
             )
             drawRoundRect(
-                color = Color(0xFF4CAF50).copy(alpha = 0.5f),
+                color = colorScheme.secondary.copy(alpha = 0.5f),
                 topLeft = card2Offset,
                 size = card2Size,
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()),
@@ -736,19 +743,19 @@ fun PersonalizedIllustration() {
             )
             // Tiny star inside Card 2
             drawCircle(
-                color = Color(0xFF4CAF50),
+                color = colorScheme.secondary,
                 radius = 3.dp.toPx(),
                 center = androidx.compose.ui.geometry.Offset(card2Offset.x + 12.dp.toPx(), card2Offset.y + 12.dp.toPx())
             )
             // Lines in card 2
             drawLine(
-                color = Color.LightGray.copy(alpha = 0.6f),
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 start = androidx.compose.ui.geometry.Offset(card2Offset.x + 22.dp.toPx(), card2Offset.y + 12.dp.toPx()),
                 end = androidx.compose.ui.geometry.Offset(card2Offset.x + 55.dp.toPx(), card2Offset.y + 12.dp.toPx()),
                 strokeWidth = 2.dp.toPx()
             )
             drawLine(
-                color = Color.Gray.copy(alpha = 0.4f),
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                 start = androidx.compose.ui.geometry.Offset(card2Offset.x + 12.dp.toPx(), card2Offset.y + 24.dp.toPx()),
                 end = androidx.compose.ui.geometry.Offset(card2Offset.x + 48.dp.toPx(), card2Offset.y + 24.dp.toPx()),
                 strokeWidth = 2.dp.toPx()
@@ -759,12 +766,12 @@ fun PersonalizedIllustration() {
             val sparkOffset = (Math.sin(waveRads) * 6.dp.toPx()).toFloat()
             
             drawCircle(
-                color = Color(0xFFFFB74D),
+                color = colorScheme.primary,
                 radius = 4.dp.toPx(),
                 center = androidx.compose.ui.geometry.Offset(center.x - 45.dp.toPx(), center.y + 55.dp.toPx() + sparkOffset)
             )
             drawCircle(
-                color = Color(0xFFF16B24),
+                color = colorScheme.primary,
                 radius = 5.dp.toPx(),
                 center = androidx.compose.ui.geometry.Offset(center.x + 55.dp.toPx(), center.y - 60.dp.toPx() - sparkOffset)
             )

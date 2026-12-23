@@ -60,14 +60,14 @@ export default function VendorTotalsPage() {
   return (
     <Layout title="Vendor Totals" subtitle="Monthly food sales and completed order metrics per vendor">
       {error && (
-        <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mb-4 text-sm text-zf-error dark:text-zf-error">
           {error}
         </p>
       )}
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <label htmlFor="month-picker" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <label htmlFor="month-picker" className="text-sm font-medium text-zf-secondary-text dark:text-zf-secondary-text">
             Select Month:
           </label>
           <input
@@ -75,18 +75,18 @@ export default function VendorTotalsPage() {
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-[#111318] dark:text-white"
+            className="rounded-lg border border-zf-border bg-zf-card px-3 py-1.5 text-sm text-zf-text dark:border-zf-border dark:bg-zf-card dark:text-zf-text"
           />
         </div>
-        <div className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
+        <div className="text-xs text-zf-muted dark:text-zf-secondary-text">
           Admin sees totals only. Payment checks are done by the vendor.
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-[#1E222B] dark:bg-[#111318] overflow-hidden">
+      <div className="rounded-xl border border-zf-border bg-zf-card shadow-sm dark:border-zf-border dark:bg-zf-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase text-zinc-500 dark:border-[#1E222B] dark:bg-[#181B22] dark:text-zinc-400">
+            <thead className="border-b border-zf-border bg-zf-background-secondary text-xs font-semibold uppercase text-zf-muted dark:border-zf-border dark:bg-zf-elevated dark:text-zf-muted">
               <tr>
                 <th className="px-5 py-3">Vendor Name</th>
                 <th className="px-5 py-3">Business Address</th>
@@ -94,32 +94,32 @@ export default function VendorTotalsPage() {
                 <th className="px-5 py-3 text-right">Food Sales (ETB)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-[#1E222B]">
+            <tbody className="divide-y divide-zf-border dark:divide-zf-border">
               {loading ? (
                 <tr>
-                  <td colSpan={4} className="px-5 py-8 text-center text-zinc-500 dark:text-zinc-400">
+                  <td colSpan={4} className="px-5 py-8 text-center text-zf-muted dark:text-zf-muted">
                     Loading vendor totals…
                   </td>
                 </tr>
               ) : vendorStats.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-5 py-8 text-center text-zinc-500 dark:text-zinc-400">
+                  <td colSpan={4} className="px-5 py-8 text-center text-zf-muted dark:text-zf-muted">
                     No vendors found.
                   </td>
                 </tr>
               ) : (
                 vendorStats.map(({ vendor, completedCount, totalFoodSales }) => (
-                  <tr key={vendor.id} className="hover:bg-zinc-50/50 dark:hover:bg-[#13161C]/50">
-                    <td className="px-5 py-4 font-medium text-zinc-900 dark:text-white">
+                  <tr key={vendor.id} className="hover:bg-zf-background-secondary/50 dark:hover:bg-zf-elevated/50">
+                    <td className="px-5 py-4 font-medium text-zf-text dark:text-zf-text">
                       {vendor.businessName || "Unnamed Vendor"}
                     </td>
-                    <td className="px-5 py-4 text-zinc-600 dark:text-zinc-400">
+                    <td className="px-5 py-4 text-zf-secondary-text dark:text-zf-muted">
                       {vendor.businessAddress || "—"}
                     </td>
-                    <td className="px-5 py-4 text-center font-mono text-zinc-900 dark:text-white">
+                    <td className="px-5 py-4 text-center font-mono text-zf-text dark:text-zf-text">
                       {completedCount}
                     </td>
-                    <td className="px-5 py-4 text-right font-mono font-semibold text-zinc-900 dark:text-white">
+                    <td className="px-5 py-4 text-right font-mono font-semibold text-zf-text dark:text-zf-text">
                       ETB {totalFoodSales.toFixed(2)}
                     </td>
                   </tr>
@@ -127,7 +127,7 @@ export default function VendorTotalsPage() {
               )}
             </tbody>
             {!loading && vendorStats.length > 0 && (
-              <tfoot className="border-t border-zinc-200 bg-zinc-50 font-semibold text-zinc-900 dark:border-[#1E222B] dark:bg-[#181B22] dark:text-white">
+              <tfoot className="border-t border-zf-border bg-zf-background-secondary font-semibold text-zf-text dark:border-zf-border dark:bg-zf-elevated dark:text-zf-text">
                 <tr>
                   <td colSpan={2} className="px-5 py-3.5">Grand Total</td>
                   <td className="px-5 py-3.5 text-center font-mono">{grandTotalOrders}</td>

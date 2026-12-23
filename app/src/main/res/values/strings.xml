@@ -30,6 +30,7 @@
     <string name="mode_late_count">Late count</string>
     <string name="delivery_profile_fallback">Deliverer</string>
     <string name="mode_deliveries_month">Deliveries</string>
+    <string name="mode_greeting">Hello,</string>
     <string name="app_name">FOOD</string>
     <string name="vendor_section_new">New</string>
     <string name="vendor_section_preparing">Preparing</string>

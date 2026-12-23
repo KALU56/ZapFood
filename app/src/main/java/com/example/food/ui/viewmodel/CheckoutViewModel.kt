@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import javax.inject.Inject
 
 import com.example.food.data.repository.VendorRepository
@@ -25,7 +26,8 @@ data class CheckoutUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val placedOrder: Order? = null,
-    val vendor: Vendor? = null
+    val vendor: Vendor? = null,
+    val vendorStatusLoadedFor: String? = null
 )
 
 class CheckoutViewModel @Inject constructor() : ViewModel() {
@@ -41,13 +43,28 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
 
     private val _isPlacingOrder = MutableStateFlow(false)
     val isPlacingOrder: StateFlow<Boolean> = _isPlacingOrder.asStateFlow()
+    private var vendorStatusJob: Job? = null
+    private var observedVendorId: String? = null
 
     fun loadVendor(vendorId: String) {
-        if (vendorId.isBlank() || _uiState.value.vendor?.id == vendorId) return
-        viewModelScope.launch {
-            val vendor = vendorRepository.getVendorById(vendorId)
-            if (vendor != null) {
-                _uiState.value = _uiState.value.copy(vendor = vendor)
+        if (vendorId.isBlank()) {
+            vendorStatusJob?.cancel()
+            vendorStatusJob = null
+            observedVendorId = null
+            _uiState.value = _uiState.value.copy(vendor = null, vendorStatusLoadedFor = null)
+            return
+        }
+        if (observedVendorId == vendorId && vendorStatusJob?.isActive == true) return
+
+        vendorStatusJob?.cancel()
+        observedVendorId = vendorId
+        _uiState.value = _uiState.value.copy(vendor = null, vendorStatusLoadedFor = null)
+        vendorStatusJob = viewModelScope.launch {
+            vendorRepository.listenToVendorByUserId(vendorId).collect { vendor ->
+                _uiState.value = _uiState.value.copy(
+                    vendor = vendor,
+                    vendorStatusLoadedFor = vendorId
+                )
             }
         }
     }
@@ -100,9 +117,18 @@ class CheckoutViewModel @Inject constructor() : ViewModel() {
             _isPlacingOrder.value = true
             _uiState.value = _uiState.value.copy(error = null)
 
+            val currentVendor = vendorRepository.getVendorById(order.vendorId)
+            if (currentVendor?.isOpenForCustomers() != true) {
+                val result = Resource.Error<Order>("This vendor is closed or unavailable.")
+                _isPlacingOrder.value = false
+                _uiState.value = _uiState.value.copy(error = result.message)
+                onResult(result)
+                return@launch
+            }
+
             val state = _uiState.value
             val vendorName = state.vendor?.businessName?.takeIf(String::isNotBlank)
-                ?: vendorRepository.getVendorById(order.vendorId)?.businessName.orEmpty()
+                ?: currentVendor.businessName
             val enrichedOrder = order.copy(
                 type = state.orderType,
                 businessName = vendorName.ifBlank { order.businessName },

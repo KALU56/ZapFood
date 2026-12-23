@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.auth
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +51,7 @@ fun WelcomeScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)),
+                        colors = listOf(Color.Transparent, AppColors.Background.copy(alpha = 0.9f)),
                         startY = 300f
                     )
                 )
@@ -57,29 +61,29 @@ fun WelcomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(AppSpacing.large),
             verticalArrangement = Arrangement.Bottom,
             horizontalAlignment = Alignment.Start
         ) {
             Text(
                 text = "Welcome to",
-                fontSize = 32.sp,
+                fontSize = AppTextSizes.display,
                 fontWeight = FontWeight.Light,
-                color = Color.White
+                color = AppColors.TextPrimary
             )
             Text(
                 text = "ZapFood",
-                fontSize = 48.sp,
+                fontSize = AppTextSizes.largeHero,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFF16B24)
+                color = AppColors.Primary
             )
             
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             
             Text(
                 text = "Discover the best food around you and get it delivered to your doorstep.",
-                fontSize = 16.sp,
-                color = Color.LightGray.copy(alpha = 0.8f),
+                fontSize = AppTextSizes.body,
+                color = AppColors.TextSecondary.copy(alpha = 0.8f),
                 lineHeight = 22.sp
             )
 
@@ -89,10 +93,10 @@ fun WelcomeScreen(
             PrimaryButton(
                 text = "Log In",
                 onClick = onNavigateToLogin,
-                backgroundColor = Color(0xFFF16B24)
+                backgroundColor = AppColors.Primary
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             // Sign Up Button (Outlined)
             OutlinedButton(
@@ -100,20 +104,20 @@ fun WelcomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, Color(0xFFF16B24)),
+                shape = AppShapes.small,
+                border = BorderStroke(1.dp, AppColors.Primary),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFFF16B24)
+                    contentColor = AppColors.Primary
                 )
             ) {
                 Text(
                     text = "Sign Up",
-                    fontSize = 16.sp,
+                    fontSize = AppTextSizes.body,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             Spacer(modifier = Modifier.height(48.dp))
         }

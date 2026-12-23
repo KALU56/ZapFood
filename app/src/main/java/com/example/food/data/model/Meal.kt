@@ -70,3 +70,6 @@ data class MealFilters(
     val tag: String? = null
 )
 
+fun filterMealsForOpenVendors(meals: List<Meal>, openVendorIds: Set<String>): List<Meal> =
+    meals.filter { it.isAvailable && it.vendorId in openVendorIds }
+

@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.search
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -78,16 +82,16 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(AppColors.Background)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(AppSpacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onNavigateBack) {
-                Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = AppColors.TextPrimary)
             }
             CustomTextField(
                 value = searchQuery,
@@ -100,8 +104,8 @@ fun SearchScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(AppSpacing.mediumLarge),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             items(filteredItems) { item ->
                 MealSearchItem(meal = item, onClick = { onNavigateToDetails(item.id) })
@@ -109,7 +113,7 @@ fun SearchScreen(
             if (filteredItems.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = "No results found", color = Color.Gray)
+                        Text(text = "No results found", color = AppColors.TextMuted)
                     }
                 }
             }
@@ -123,11 +127,11 @@ fun MealSearchItem(meal: Meal, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(16.dp)
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.medium
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(AppSpacing.mediumSmall),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MealImage(
@@ -137,18 +141,18 @@ fun MealSearchItem(meal: Meal, onClick: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(70.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(AppShapes.small)
             )
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(AppSpacing.medium))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = meal.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(text = meal.businessName, fontSize = 12.sp, color = Color.Gray)
+                Text(text = meal.name, fontSize = AppTextSizes.body, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
+                Text(text = meal.businessName, fontSize = AppTextSizes.caption, color = AppColors.TextMuted)
             }
             Text(
                 text = "ETB ${"%,.0f".format(meal.price)}",
-                fontSize = 14.sp,
+                fontSize = AppTextSizes.small,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = AppColors.TextPrimary
             )
         }
     }

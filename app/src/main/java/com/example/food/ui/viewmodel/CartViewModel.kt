@@ -52,6 +52,12 @@ class CartViewModel : ViewModel() {
         }
     }
 
+    fun removeMealsFromVendor(vendorId: String) {
+        _cartState.update { state ->
+            state.copy(meals = state.meals.filter { it.first.vendorId != vendorId })
+        }
+    }
+
     fun clearCart() {
         _cartState.value = CartState()
     }

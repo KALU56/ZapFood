@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.profile
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,25 +50,25 @@ fun ProfileEditScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(AppColors.Background)
     ) {
         TopNavBar(title = "Edit Profile", onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
+                .padding(AppSpacing.large)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "General Information",
-                fontSize = 18.sp,
+                fontSize = AppTextSizes.subheading,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = AppColors.TextPrimary,
                 modifier = Modifier.align(Alignment.Start)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = displayName,
@@ -74,17 +77,17 @@ fun ProfileEditScreen(
                 leadingIcon = Icons.Default.Person
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
 
             // Role Specific Section
                 Text(
                     text = "Dietary Preferences",
-                    fontSize = 18.sp,
+                    fontSize = AppTextSizes.subheading,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = AppColors.TextPrimary,
                     modifier = Modifier.align(Alignment.Start)
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.medium))
 
                 CustomTextField(
                     value = dietaryNeeds,
@@ -107,19 +110,19 @@ fun ProfileEditScreen(
                     }
                 },
                 enabled = profileState !is ProfileState.Loading,
-                backgroundColor = Color(0xFFF16B24)
+                backgroundColor = AppColors.Primary
             )
 
             if (profileState is ProfileState.Loading) {
-                Spacer(modifier = Modifier.height(16.dp))
-                CircularProgressIndicator(color = Color(0xFFF16B24))
+                Spacer(modifier = Modifier.height(AppSpacing.medium))
+                CircularProgressIndicator(color = AppColors.Primary)
             }
 
             if (profileState is ProfileState.Error) {
                 Text(
                     text = (profileState as ProfileState.Error).message,
-                    color = Color(0xFFE57373),
-                    modifier = Modifier.padding(top = 16.dp)
+                    color = AppColors.Error,
+                    modifier = Modifier.padding(top = AppSpacing.medium)
                 )
             }
         }

@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +70,7 @@ fun VendorMenuManagementScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Color(0xFF0F0F0F),
+        containerColor = AppColors.Background,
         topBar = {
             TopNavBar(
                 title = "Menu Management",
@@ -76,8 +80,8 @@ fun VendorMenuManagementScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = Color(0xFFF16B24),
-                contentColor = Color.White
+                containerColor = AppColors.Primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Meal")
             }
@@ -87,25 +91,25 @@ fun VendorMenuManagementScreen(
             when (val state = mealsState) {
                 is Resource.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFFF16B24))
+                        CircularProgressIndicator(color = AppColors.Primary)
                     }
                 }
                 is Resource.Error -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = state.message ?: "Error loading meals", color = Color.Red)
+                        Text(text = state.message ?: "Error loading meals", color = AppColors.Error)
                     }
                 }
                 is Resource.Success -> {
                     val meals = state.data ?: emptyList()
                     if (meals.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(text = "You haven't added any meals yet", color = Color.Gray)
+                            Text(text = "You haven't added any meals yet", color = AppColors.TextMuted)
                         }
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            contentPadding = PaddingValues(AppSpacing.medium),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                         ) {
                             items(meals) { meal ->
                                 VendorMealItem(
@@ -202,9 +206,9 @@ fun VendorMenuManagementScreen(
     if (mealToDelete != null) {
         AlertDialog(
             onDismissRequest = { mealToDelete = null },
-            containerColor = Color(0xFF1A1A1A),
-            title = { Text("Confirm Delete", color = Color.White) },
-            text = { Text("Are you sure you want to delete '${mealToDelete!!.name}'? This action cannot be undone.", color = Color.LightGray) },
+            containerColor = AppColors.BackgroundSecondary,
+            title = { Text("Confirm Delete", color = AppColors.TextPrimary) },
+            text = { Text("Are you sure you want to delete '${mealToDelete!!.name}'? This action cannot be undone.", color = AppColors.TextSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     val id = mealToDelete!!.id
@@ -217,12 +221,12 @@ fun VendorMenuManagementScreen(
                         }
                     }
                 }) {
-                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text("Delete", color = AppColors.Error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { mealToDelete = null }) {
-                    Text("Cancel", color = Color.Gray)
+                    Text("Cancel", color = AppColors.TextMuted)
                 }
             }
         )
@@ -294,10 +298,10 @@ fun MealFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialMeal == null) "Add New Meal" else "Edit Meal", color = Color.White) },
-        containerColor = Color(0xFF1A1A1A),
+        title = { Text(if (initialMeal == null) "Add New Meal" else "Edit Meal", color = AppColors.TextPrimary) },
+        containerColor = AppColors.BackgroundSecondary,
         text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                 item {
                     OutlinedTextField(
                         value = name,
@@ -307,8 +311,8 @@ fun MealFormDialog(
                         label = { Text("Meal Name") },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color.Gray,
-                            focusedBorderColor = Color(0xFFF16B24)
+                            unfocusedBorderColor = AppColors.TextMuted,
+                            focusedBorderColor = AppColors.Primary
                         )
                     )
                     OutlinedTextField(
@@ -317,13 +321,13 @@ fun MealFormDialog(
                         label = { Text("Price (in ETB)") },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color.Gray,
-                            focusedBorderColor = Color(0xFFF16B24)
+                            unfocusedBorderColor = AppColors.TextMuted,
+                            focusedBorderColor = AppColors.Primary
                         )
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Meal Photo", color = Color.LightGray, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
+                    Text("Meal Photo", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                     MealImage(
                         imageData = imageData,
                         imageUrl = imageUrl,
@@ -331,12 +335,12 @@ fun MealFormDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(140.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(AppShapes.small)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                     ) {
                         OutlinedButton(
                             onClick = { imagePickerLauncher.launch("image/*") },
@@ -344,14 +348,14 @@ fun MealFormDialog(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AppSpacing.small))
                             Text(
                                 text = when {
                                     isEncodingImage -> "Processing..."
                                     imageData.isNotBlank() -> "Change Photo"
                                     else -> "Pick Photo"
                                 },
-                                color = Color.White
+                                color = AppColors.TextPrimary
                             )
                         }
                         if (imageData.isNotBlank()) {
@@ -359,15 +363,15 @@ fun MealFormDialog(
                                 onClick = { imageData = "" },
                                 enabled = !isEncodingImage
                             ) {
-                                Text("Remove", color = Color.LightGray)
+                                Text("Remove", color = AppColors.TextSecondary)
                             }
                         }
                     }
                     imageError?.let { err ->
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(err, color = Color.Red, fontSize = 12.sp)
+                        Spacer(modifier = Modifier.height(AppSpacing.xSmall))
+                        Text(err, color = AppColors.Error, fontSize = AppTextSizes.caption)
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                     OutlinedTextField(
                         value = imageUrl,
                         onValueChange = { imageUrl = it },
@@ -375,15 +379,15 @@ fun MealFormDialog(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color.Gray,
-                            focusedBorderColor = Color(0xFFF16B24)
+                            unfocusedBorderColor = AppColors.TextMuted,
+                            focusedBorderColor = AppColors.Primary
                         )
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Category", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
+                    Text("Category", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { categoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(category.name, color = Color.White)
+                            Text(category.name, color = AppColors.TextPrimary)
                         }
                         DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                             EthiopianFoodCategory.values().forEach { cat ->
@@ -395,12 +399,12 @@ fun MealFormDialog(
                         }
                     }
                     
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Classification", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
+                    Text("Classification", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
                     
                     Box {
                         OutlinedButton(onClick = { foodTypeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(foodType.name, color = Color.White)
+                            Text(foodType.name, color = AppColors.TextPrimary)
                         }
                         DropdownMenu(expanded = foodTypeExpanded, onDismissRequest = { foodTypeExpanded = false }) {
                             com.example.food.data.model.FoodType.values().forEach { type ->
@@ -412,10 +416,10 @@ fun MealFormDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                     Box {
                         OutlinedButton(onClick = { dietTypeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(dietType.name, color = Color.White)
+                            Text(dietType.name, color = AppColors.TextPrimary)
                         }
                         DropdownMenu(expanded = dietTypeExpanded, onDismissRequest = { dietTypeExpanded = false }) {
                             com.example.food.data.model.DietType.values().forEach { type ->
@@ -427,23 +431,23 @@ fun MealFormDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Dietary Info", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
+                    Text("Dietary Info", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
                     
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = fastingFriendly, onCheckedChange = { fastingFriendly = it })
-                        Text("Fasting Friendly", color = Color.White)
+                        Text("Fasting Friendly", color = AppColors.TextPrimary)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = veganFriendly, onCheckedChange = { veganFriendly = it })
-                        Text("Vegan", color = Color.White)
+                        Text("Vegan", color = AppColors.TextPrimary)
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Spice Level", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
+                    Text("Spice Level", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { spiceExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(spiceLevel.name, color = Color.White)
+                            Text(spiceLevel.name, color = AppColors.TextPrimary)
                         }
                         DropdownMenu(expanded = spiceExpanded, onDismissRequest = { spiceExpanded = false }) {
                             SpiceLevel.values().forEach { level ->
@@ -455,11 +459,11 @@ fun MealFormDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Protein Level", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
+                    Text("Protein Level", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { proteinExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(proteinLevel.name, color = Color.White)
+                            Text(proteinLevel.name, color = AppColors.TextPrimary)
                         }
                         DropdownMenu(expanded = proteinExpanded, onDismissRequest = { proteinExpanded = false }) {
                             ProteinLevel.values().forEach { level ->
@@ -471,11 +475,11 @@ fun MealFormDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Meal Time", color = Color.LightGray, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
+                    Text("Meal Time", color = AppColors.TextSecondary, fontWeight = FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick = { timeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(mealTime.name, color = Color.White)
+                            Text(mealTime.name, color = AppColors.TextPrimary)
                         }
                         DropdownMenu(expanded = timeExpanded, onDismissRequest = { timeExpanded = false }) {
                             MealTime.values().forEach { time ->
@@ -487,15 +491,15 @@ fun MealFormDialog(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                     OutlinedTextField(
                         value = tags,
                         onValueChange = { tags = it },
                         label = { Text("Tags (comma separated)") },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color.Gray,
-                            focusedBorderColor = Color(0xFFF16B24)
+                            unfocusedBorderColor = AppColors.TextMuted,
+                            focusedBorderColor = AppColors.Primary
                         )
                     )
                 }
@@ -525,12 +529,12 @@ fun MealFormDialog(
                     )
                 }
             ) {
-                Text(if (initialMeal == null) "Add" else "Save", color = Color(0xFFF16B24))
+                Text(if (initialMeal == null) "Add" else "Save", color = AppColors.Primary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color.Gray)
+                Text("Cancel", color = AppColors.TextMuted)
             }
         }
     )
@@ -545,14 +549,14 @@ fun VendorMealItem(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(18.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.06f))
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.06f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(AppSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -562,9 +566,9 @@ fun VendorMealItem(
                 contentDescription = meal.name,
                 modifier = Modifier
                     .size(60.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(AppShapes.medium)
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(AppSpacing.mediumSmall))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -572,20 +576,20 @@ fun VendorMealItem(
                 Text(
                     text = meal.name,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    fontSize = 15.sp
+                    color = AppColors.TextPrimary,
+                    fontSize = AppTextSizes.body
                 )
                 Text(
                     text = meal.category,
-                    fontSize = 12.sp,
-                    color = Color(0xFFF16B24),
+                    fontSize = AppTextSizes.caption,
+                    color = AppColors.Primary,
                     fontWeight = FontWeight.Medium
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(AppSpacing.xxSmall))
                 Text(
                     text = if (meal.isAvailable) "IN STOCK" else "OUT OF STOCK",
-                    color = if (meal.isAvailable) Color(0xFF4CAF50) else Color.Red,
-                    fontSize = 11.sp,
+                    color = if (meal.isAvailable) AppColors.Success else AppColors.Error,
+                    fontSize = AppTextSizes.micro,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.5.sp
                 )
@@ -593,23 +597,23 @@ fun VendorMealItem(
             
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
             ) {
                 Text(
                     text = "ETB ${"%,.0f".format(meal.price)}",
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    fontSize = 14.sp
+                    color = AppColors.TextPrimary,
+                    fontSize = AppTextSizes.small
                 )
                 
                 Switch(
                     checked = meal.isAvailable,
                     onCheckedChange = onToggleAvailability,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color(0xFF4CAF50),
-                        checkedTrackColor = Color(0xFF4CAF50).copy(alpha = 0.5f),
-                        uncheckedThumbColor = Color.Gray,
-                        uncheckedTrackColor = Color.DarkGray
+                        checkedThumbColor = AppColors.Success,
+                        checkedTrackColor = AppColors.Success.copy(alpha = 0.5f),
+                        uncheckedThumbColor = AppColors.TextMuted,
+                        uncheckedTrackColor = AppColors.ElevatedSurface
                     )
                 )
                 
@@ -617,7 +621,7 @@ fun VendorMealItem(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit Meal",
-                        tint = Color.Blue.copy(alpha = 0.8f),
+                        tint = AppColors.Secondary.copy(alpha = 0.8f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -626,7 +630,7 @@ fun VendorMealItem(
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Delete Meal",
-                        tint = Color.Red.copy(alpha = 0.8f),
+                        tint = AppColors.Error.copy(alpha = 0.8f),
                         modifier = Modifier.size(18.dp)
                     )
                 }

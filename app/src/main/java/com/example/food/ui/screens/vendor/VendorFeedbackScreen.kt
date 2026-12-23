@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,7 +42,7 @@ fun VendorFeedbackScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFF0F0F0F),
+        containerColor = AppColors.Background,
         topBar = {
             TopNavBar(
                 title = "Customer Reviews",
@@ -50,28 +54,28 @@ fun VendorFeedbackScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Color(0xFF0F0F0F))
+                .background(AppColors.Background)
         ) {
             when (val state = feedbackState) {
                 is Resource.Loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFFF16B24))
+                        CircularProgressIndicator(color = AppColors.Primary)
                     }
                 }
                 is Resource.Error -> {
-                    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.fillMaxSize().padding(AppSpacing.medium), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = state.message ?: "Failed to load feedback",
                                 color = MaterialTheme.colorScheme.error,
-                                fontSize = 16.sp
+                                fontSize = AppTextSizes.body
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(AppSpacing.medium))
                             Button(
                                 onClick = { feedbackViewModel.fetchVendorFeedback(vendorId) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF16B24))
+                                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary)
                             ) {
-                                Text("Retry", color = Color.White)
+                                Text("Retry", color = MaterialTheme.colorScheme.onPrimary)
                             }
                         }
                     }
@@ -82,8 +86,8 @@ fun VendorFeedbackScreen(
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 text = "No reviews yet.",
-                                color = Color.Gray,
-                                fontSize = 16.sp
+                                color = AppColors.TextMuted,
+                                fontSize = AppTextSizes.body
                             )
                         }
                     } else {
@@ -92,8 +96,8 @@ fun VendorFeedbackScreen(
                         
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            contentPadding = PaddingValues(AppSpacing.medium),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                         ) {
                             item {
                                 RatingSummaryCard(
@@ -106,10 +110,10 @@ fun VendorFeedbackScreen(
                             item {
                                 Text(
                                     text = "Recent Feedback",
-                                    color = Color.White,
-                                    fontSize = 18.sp,
+                                    color = AppColors.TextPrimary,
+                                    fontSize = AppTextSizes.subheading,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(vertical = 8.dp)
+                                    modifier = Modifier.padding(vertical = AppSpacing.small)
                                 )
                             }
 
@@ -131,67 +135,67 @@ fun RatingSummaryCard(
     feedbacks: List<Review>
 ) {
     Surface(
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(24.dp),
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.large,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(AppSpacing.large),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1.2f)) {
                 Text(
                     text = String.format(Locale.getDefault(), "%.1f", averageRating),
-                    fontSize = 48.sp,
+                    fontSize = AppTextSizes.largeHero,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = AppColors.TextPrimary
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.xSmall))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val stars = averageRating.toInt()
                     for (i in 1..5) {
                         Icon(
                             imageVector = if (i <= stars) Icons.Filled.Star else Icons.Filled.StarBorder,
                             contentDescription = null,
-                            tint = Color(0xFFF16B24),
+                            tint = AppColors.Primary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
                 Text(
                     text = "$totalReviews reviews",
-                    color = Color.Gray,
-                    fontSize = 14.sp
+                    color = AppColors.TextMuted,
+                    fontSize = AppTextSizes.small
                 )
             }
             
             Column(
                 modifier = Modifier.weight(2f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
             ) {
                 for (stars in 5 downTo 1) {
                     val count = feedbacks.count { it.rating == stars }
                     val fraction = if (totalReviews > 0) count.toFloat() / totalReviews else 0f
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                     ) {
-                        Text(text = "$stars ★", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.width(24.dp))
+                        Text(text = "$stars ★", color = AppColors.TextMuted, fontSize = AppTextSizes.caption, modifier = Modifier.width(24.dp))
                         LinearProgressIndicator(
                             progress = { fraction },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(6.dp),
-                            color = Color(0xFFF16B24),
-                            trackColor = Color(0xFF2A2A2A),
+                            color = AppColors.Primary,
+                            trackColor = AppColors.ElevatedSurface,
                             strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                         )
                         Text(
                             text = count.toString(),
-                            color = Color.Gray,
-                            fontSize = 12.sp,
+                            color = AppColors.TextMuted,
+                            fontSize = AppTextSizes.caption,
                             modifier = Modifier.width(20.dp)
                         )
                     }
@@ -204,11 +208,11 @@ fun RatingSummaryCard(
 @Composable
 fun FeedbackItemRow(feedback: Review) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = AppColors.BackgroundSecondary),
+        shape = AppShapes.medium,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(AppSpacing.medium)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -216,39 +220,39 @@ fun FeedbackItemRow(feedback: Review) {
             ) {
                 Text(
                     text = feedback.customerName.ifBlank { "Anonymous Customer" },
-                    color = Color.White,
+                    color = AppColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = AppTextSizes.body
                 )
                 
                 val sdf = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
                 val formattedDate = remember(feedback.createdAt) { sdf.format(Date(feedback.createdAt)) }
                 Text(
                     text = formattedDate,
-                    color = Color.Gray,
-                    fontSize = 12.sp
+                    color = AppColors.TextMuted,
+                    fontSize = AppTextSizes.caption
                 )
             }
             
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             
             Row(verticalAlignment = Alignment.CenterVertically) {
                 for (i in 1..5) {
                     Icon(
                         imageVector = if (i <= feedback.rating) Icons.Filled.Star else Icons.Filled.StarBorder,
                         contentDescription = null,
-                        tint = Color(0xFFF16B24),
+                        tint = AppColors.Primary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
             }
             
             if (feedback.comment.isNotBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
                 Text(
                     text = feedback.comment,
-                    color = Color.LightGray,
-                    fontSize = 14.sp,
+                    color = AppColors.TextSecondary,
+                    fontSize = AppTextSizes.small,
                     lineHeight = 20.sp
                 )
             }

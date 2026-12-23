@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.auth
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -28,27 +31,27 @@ fun ForgotPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(AppColors.Background)
     ) {
         TopNavBar(title = "Forgot Password", onBackClick = onNavigateBack)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(AppSpacing.large),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "Recover your password",
-                fontSize = 24.sp,
+                fontSize = AppTextSizes.section,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = AppColors.TextPrimary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             Text(
                 text = "Enter your email address to receive a recovery link.",
-                fontSize = 14.sp,
-                color = Color.Gray,
+                fontSize = AppTextSizes.small,
+                color = AppColors.TextMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
@@ -61,32 +64,32 @@ fun ForgotPasswordScreen(
                 leadingIcon = Icons.Default.Email
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
 
             PrimaryButton(
                 text = "Send Reset Link",
                 onClick = { authViewModel.requestPasswordReset(email) },
                 enabled = email.isNotEmpty() && authState !is AdvancedAuthState.Loading,
-                backgroundColor = Color(0xFFF16B24)
+                backgroundColor = AppColors.Primary
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.large))
 
             when (authState) {
-                is AdvancedAuthState.Loading -> CircularProgressIndicator(color = Color(0xFFF16B24))
+                is AdvancedAuthState.Loading -> CircularProgressIndicator(color = AppColors.Primary)
                 is AdvancedAuthState.RecoverySent -> {
                     Text(
                         text = (authState as AdvancedAuthState.RecoverySent).message,
-                        color = Color(0xFF4CAF50),
-                        fontSize = 14.sp,
+                        color = AppColors.Success,
+                        fontSize = AppTextSizes.small,
                         fontWeight = FontWeight.Medium
                     )
                 }
                 is AdvancedAuthState.Error -> {
                     Text(
                         text = (authState as AdvancedAuthState.Error).message,
-                        color = Color(0xFFE57373),
-                        fontSize = 14.sp,
+                        color = AppColors.Error,
+                        fontSize = AppTextSizes.small,
                         fontWeight = FontWeight.Medium
                     )
                 }

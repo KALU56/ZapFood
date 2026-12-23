@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -54,11 +58,11 @@ fun VendorDashboardScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFF0F0F0F),
+        containerColor = AppColors.Background,
         topBar = {
             Column(
                 modifier = Modifier
-                    .background(Color(0xFF1A1A1A))
+                    .background(AppColors.BackgroundSecondary)
                     .statusBarsPadding()
             ) {
                 TopNavBar(
@@ -66,23 +70,23 @@ fun VendorDashboardScreen(
                     actions = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 12.dp)
+                            modifier = Modifier.padding(end = AppSpacing.mediumSmall)
                         ) {
                             Switch(
                                 checked = isStoreOpen,
                                 onCheckedChange = { vendorStateManager.toggleActiveStatus(it) },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color(0xFF4CAF50),
-                                    checkedTrackColor = Color(0xFF4CAF50).copy(alpha = 0.5f),
-                                    uncheckedThumbColor = Color.Gray,
-                                    uncheckedTrackColor = Color.DarkGray
+                                    checkedThumbColor = AppColors.Success,
+                                    checkedTrackColor = AppColors.Success.copy(alpha = 0.5f),
+                                    uncheckedThumbColor = AppColors.TextMuted,
+                                    uncheckedTrackColor = AppColors.ElevatedSurface
                                 )
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(AppSpacing.small))
                             Text(
                                 text = if (isStoreOpen) "OPEN" else "CLOSED",
-                                color = if (isStoreOpen) Color(0xFF4CAF50) else Color.Red,
-                                fontSize = 11.sp,
+                                color = if (isStoreOpen) AppColors.Success else AppColors.Error,
+                                fontSize = AppTextSizes.micro,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 0.5.sp
                             )
@@ -96,43 +100,43 @@ fun VendorDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumLarge),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.large)
         ) {
             // Quick Actions
             item {
                 Text(
                     text = "Quick Actions",
-                    color = Color.White,
-                    fontSize = 18.sp,
+                    color = AppColors.TextPrimary,
+                    fontSize = AppTextSizes.subheading,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.3.sp
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(AppSpacing.mediumSmall))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
                 ) {
                     QuickActionCard(
                         title = "Add Meal",
                         icon = Icons.Default.Add,
-                        color = Color(0xFFF16B24),
+                        color = AppColors.Primary,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToAddMeal
                     )
                     QuickActionCard(
                         title = "Update Stock",
                         icon = Icons.Default.Inventory,
-                        color = Color(0xFF2196F3),
+                        color = AppColors.Secondary,
                         modifier = Modifier.weight(1f),
                         onClick = onNavigateToAddMeal
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(AppSpacing.mediumSmall))
                 QuickActionCard(
                     title = "Reviews & Feedback",
                     icon = Icons.Default.Star,
-                    color = Color(0xFFFFB300),
+                    color = AppColors.Warning,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onNavigateToFeedback
                 )
@@ -158,21 +162,21 @@ fun QuickActionCard(
         modifier = modifier
             .height(56.dp)
             .clickable { onClick() },
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(16.dp),
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.medium,
         border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.25f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = AppSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(AppShapes.small)
                     .background(color.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -183,12 +187,12 @@ fun QuickActionCard(
                     modifier = Modifier.size(18.dp)
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(AppSpacing.small))
             Text(
                 text = title,
-                color = Color.White,
+                color = AppColors.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
+                fontSize = AppTextSizes.small
             )
         }
     }
@@ -200,11 +204,11 @@ fun UrgentOrdersList(ordersState: Resource<List<com.example.food.data.model.Orde
         it.status == com.example.food.data.model.OrderStatus.READY
     } ?: emptyList()
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)) {
         Text(
             text = "Urgent Attention",
-            color = Color.White,
-            fontSize = 18.sp,
+            color = AppColors.TextPrimary,
+            fontSize = AppTextSizes.subheading,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.3.sp
         )
@@ -212,20 +216,20 @@ fun UrgentOrdersList(ordersState: Resource<List<com.example.food.data.model.Orde
         if (orders.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1A1A1A),
-                shape = RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                color = AppColors.BackgroundSecondary,
+                shape = AppShapes.medium,
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.05f))
             ) {
                 Text(
                     text = "All caught up! No urgent orders.",
-                    modifier = Modifier.padding(28.dp),
-                    color = Color.Gray,
+                    modifier = Modifier.padding(AppSpacing.large),
+                    color = AppColors.TextMuted,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    fontSize = 14.sp
+                    fontSize = AppTextSizes.small
                 )
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)) {
                 orders.forEach { order ->
                     UrgentOrderCard(order)
                 }
@@ -238,14 +242,14 @@ fun UrgentOrdersList(ordersState: Resource<List<com.example.food.data.model.Orde
 fun UrgentOrderCard(order: com.example.food.data.model.Order) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(18.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.06f))
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.TextPrimary.copy(alpha = 0.06f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(AppSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -254,12 +258,12 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                 modifier = Modifier.weight(1f)
             ) {
                 val isDineIn = order.type == com.example.food.data.model.OrderType.ONSITE
-                val iconTint = if (isDineIn) Color.Yellow else Color(0xFF9C27B0)
+                val iconTint = if (isDineIn) AppColors.Warning else AppColors.Secondary
 
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(AppShapes.medium)
                         .background(iconTint.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -270,15 +274,15 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                         modifier = Modifier.size(24.dp)
                     )
                 }
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(AppSpacing.medium))
                 Column(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = order.customerName.ifBlank { "Guest" },
-                        color = Color.White,
+                        color = AppColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = AppTextSizes.body
                     )
                     Text(
                         text = if (isDineIn) {
@@ -286,8 +290,8 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                         } else {
                             "Awaiting Pickup"
                         },
-                        color = Color.Gray,
-                        fontSize = 13.sp,
+                        color = AppColors.TextMuted,
+                        fontSize = AppTextSizes.small,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -297,13 +301,13 @@ fun UrgentOrderCard(order: com.example.food.data.model.Order) {
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.05f)),
+                    .background(AppColors.TextPrimary.copy(alpha = 0.05f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = null,
-                    tint = Color.Gray,
+                    tint = AppColors.TextMuted,
                     modifier = Modifier.size(18.dp)
                 )
             }

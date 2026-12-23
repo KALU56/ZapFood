@@ -1,5 +1,6 @@
 package com.example.food.ui.components
 
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,7 +46,7 @@ fun CustomTextField(
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         singleLine = singleLine,
-        shape = RoundedCornerShape(12.dp),
+        shape = AppShapes.small,
         supportingText = errorText?.let {
             { Text(text = it, color = MaterialTheme.colorScheme.error) }
         },

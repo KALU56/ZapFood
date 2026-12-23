@@ -36,6 +36,7 @@ import com.example.food.ui.components.BottomNavItem
 import com.example.food.ui.components.ScreenHeader
 import androidx.compose.foundation.layout.navigationBarsPadding
 import com.example.food.ui.navigation.Screen
+import androidx.compose.animation.core.FastOutSlowInEasing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,7 +44,8 @@ fun DeliveryDashboardScreen(
     userViewModel: UserViewModel = viewModel(),
     deliveryViewModel: DeliveryViewModel = viewModel(),
     initialTab: Int = 0,
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    onTabSelected: (Int) -> Unit = {}
 ) {
     val user by userViewModel.user.collectAsState()
     val state by deliveryViewModel.uiState.collectAsState()
@@ -56,6 +58,7 @@ fun DeliveryDashboardScreen(
     )
 
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
+    LaunchedEffect(selectedTab) { onTabSelected(selectedTab) }
 
     LaunchedEffect(state.errorMessage, state.successMessage) {
         val message = state.errorMessage ?: state.successMessage ?: return@LaunchedEffect
@@ -127,14 +130,6 @@ fun DeliveryDashboardScreen(
     DisposableEffect(deliveryViewModel) {
         onDispose { deliveryViewModel.stopObserving() }
     }
-    LaunchedEffect(state.activeDelivery?.orderId, state.activeDelivery?.status) {
-        if (state.activeDelivery != null &&
-            state.activeDelivery?.status != com.example.food.data.model.OrderStatus.DELIVERED
-        ) {
-            selectedTab = 1
-        }
-    }
-
     Scaffold(
         topBar = {
             if (selectedTab == 0) {
@@ -172,27 +167,6 @@ fun DeliveryDashboardScreen(
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.navigationBarsPadding().padding(bottom = 72.dp)
-            )
-        },
-        bottomBar = {
-            AppBottomBar(
-                items = listOf(
-                    BottomNavItem.DeliveryAvailable,
-                    BottomNavItem.DeliveryActive,
-                    BottomNavItem.DeliveryHistory
-                ),
-                currentRoute = when (selectedTab) {
-                    1 -> "delivery_active_tab"
-                    2 -> "delivery_history_tab"
-                    else -> Screen.DeliveryBoard.route
-                },
-                onNavigate = { route ->
-                    selectedTab = when (route) {
-                        "delivery_active_tab" -> 1
-                        "delivery_history_tab" -> 2
-                        else -> 0
-                    }
-                }
             )
         }
     ) { paddingVals ->

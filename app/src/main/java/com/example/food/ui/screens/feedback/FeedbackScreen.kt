@@ -1,5 +1,6 @@
 package com.example.food.ui.screens.feedback
 
+import com.example.food.ui.theme.AppSpacing
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,14 +44,14 @@ fun FeedbackScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(AppSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             Text("How was your experience?", style = MaterialTheme.typography.titleLarge)
             
             // Star rating simulation
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                 for (i in 1..5) {
                     Button(
                         onClick = { rating = i },

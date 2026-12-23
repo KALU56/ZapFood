@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.settings
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -46,13 +50,13 @@ fun NotificationSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = AppSpacing.mediumLarge, vertical = AppSpacing.medium)
         ) {
             Text(
                 "Customize how you want to be notified about your orders, promos, and more.",
                 color = colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(bottom = 24.dp)
+                fontSize = AppTextSizes.small,
+                modifier = Modifier.padding(bottom = AppSpacing.large)
             )
 
             NotificationSection("Orders & Bookings") {
@@ -73,7 +77,7 @@ fun NotificationSettingsScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(AppSpacing.large))
 
             NotificationSection("Discovery & Offers") {
                 NotificationToggle(
@@ -93,7 +97,7 @@ fun NotificationSettingsScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(AppSpacing.large))
 
             NotificationSection("System") {
                 NotificationToggle(
@@ -116,16 +120,16 @@ private fun NotificationSection(title: String, content: @Composable ColumnScope.
         Text(
             text = title,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 13.sp,
+            fontSize = AppTextSizes.small,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = AppSpacing.xSmall, bottom = AppSpacing.mediumSmall)
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(AppShapes.medium)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(vertical = 4.dp),
+                .padding(vertical = AppSpacing.xSmall),
             content = content
         )
     }
@@ -143,7 +147,7 @@ private fun NotificationToggle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -155,16 +159,16 @@ private fun NotificationToggle(
         ) {
             Icon(icon, contentDescription = null, tint = colorScheme.primary, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(AppSpacing.medium))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(title, color = colorScheme.onSurface, fontSize = AppTextSizes.body, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = colorScheme.onSurfaceVariant, fontSize = AppTextSizes.caption, lineHeight = 16.sp)
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = AppColors.TextPrimary,
                 checkedTrackColor = colorScheme.primary,
                 uncheckedThumbColor = colorScheme.onSurfaceVariant,
                 uncheckedTrackColor = colorScheme.outline,
@@ -177,7 +181,7 @@ private fun NotificationToggle(
 @Composable
 private fun NotificationDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(horizontal = AppSpacing.medium),
         thickness = 0.5.dp,
         color = MaterialTheme.colorScheme.outline
     )

@@ -2,6 +2,8 @@ package com.example.food.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -17,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.food.ui.theme.FoodTheme
 import androidx.compose.ui.unit.dp
 import com.example.food.R
 import com.example.food.data.model.AppMode
@@ -38,21 +41,24 @@ fun ModeSwitchAction(modifier: Modifier = Modifier) {
             if (state.mode == AppMode.CUSTOMER) R.string.mode_switch_to_delivery
             else R.string.mode_switch_to_customer
         )
-        Surface(
-            modifier = modifier.size(48.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                width = if (state.mode == AppMode.DELIVERY) 2.dp else 1.dp,
-                color = if (state.mode == AppMode.DELIVERY) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outline
-            )
-        ) {
+        Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    width = if (state.mode == AppMode.DELIVERY) 2.dp else 1.dp,
+                    color = if (state.mode == AppMode.DELIVERY) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outline
+                )
+            ) {}
             IconButton(
-                onClick = { state.onModeChange(target) },
-                modifier = Modifier.size(48.dp),
+                onClick = {
+                    state.onModeChange(target)
+                },
+                modifier = Modifier.size(48.dp).clip(CircleShape),
                 colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             ) {
@@ -69,19 +75,47 @@ fun ModeSwitchAction(modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun CustomerModeSwitchPreview() {
-    CompositionLocalProvider(
-        LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.CUSTOMER)
-    ) {
-        ModeSwitchAction()
+    FoodTheme(darkTheme = false) {
+        CompositionLocalProvider(
+            LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.CUSTOMER)
+        ) {
+            ModeSwitchAction()
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun DeliveryModeSwitchPreview() {
-    CompositionLocalProvider(
-        LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.DELIVERY)
-    ) {
-        ModeSwitchAction()
+    FoodTheme(darkTheme = false) {
+        CompositionLocalProvider(
+            LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.DELIVERY)
+        ) {
+            ModeSwitchAction()
+        }
     }
+}
+
+@Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CustomerModeSwitchDarkPreview() {
+    FoodTheme(darkTheme = true) {
+        CompositionLocalProvider(
+            LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.CUSTOMER)
+        ) {
+            ModeSwitchAction()
+        }
+    }
+}
+
+@Preview(showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun DeliveryModeSwitchDarkPreview() {
+    FoodTheme(darkTheme = true) {
+        CompositionLocalProvider(
+            LocalModeSwitchState provides ModeSwitchState(show = true, mode = AppMode.DELIVERY)
+        ) {
+            ModeSwitchAction()
+            }
+        }
 }

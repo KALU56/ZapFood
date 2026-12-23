@@ -1,5 +1,6 @@
 package com.example.food.ui.screens.delivery
 
+import com.example.food.ui.theme.AppSpacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -54,8 +55,8 @@ fun DeliveryApplicationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(AppSpacing.mediumLarge),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
         ) {
             when (status) {
                 "pending" -> {
@@ -114,9 +115,9 @@ fun DeliveryApplicationScreen(
                         singleLine = true
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.xSmall))
                     Text(stringResource(R.string.delivery_apply_gender), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)) {
                         FilterChip(
                             selected = deliveryGender == "MALE",
                             onClick = { deliveryGender = "MALE" },
@@ -170,7 +171,7 @@ fun DeliveryApplicationScreen(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
         }
     }
 }

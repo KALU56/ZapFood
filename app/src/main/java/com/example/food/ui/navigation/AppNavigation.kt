@@ -1,5 +1,7 @@
 package com.example.food.ui.navigation
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -77,10 +79,13 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
@@ -93,6 +98,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
@@ -108,6 +119,10 @@ import com.example.food.data.model.OrderStatus
 import com.example.food.ui.components.LocalModeSwitchState
 import com.example.food.ui.components.ModeSwitchState
 import com.example.food.ui.viewmodel.DeliveryViewModel
+import com.example.food.ui.components.AppBottomBar
+import com.example.food.ui.components.BottomNavItem
+import com.example.food.ui.components.systemAnimationsEnabled
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,8 +153,10 @@ fun AppNavigation(
     val modePreference by deliveryPreferences.observeAppMode(user?.userId)
         .collectAsState(initial = AppModePreferenceState())
     var appMode by rememberSaveable { mutableStateOf(AppMode.CUSTOMER) }
+    var selectedDeliveryTab by rememberSaveable { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var lastSignedInUserId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -353,7 +370,9 @@ fun AppNavigation(
             }
             return
         }
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         appMode = nextMode
+        selectedDeliveryTab = 0
         val userId = user?.userId
         if (userId != null) {
             scope.launch { deliveryPreferences.setAppMode(userId, nextMode) }
@@ -382,8 +401,13 @@ fun AppNavigation(
 
     CompositionLocalProvider(LocalModeSwitchState provides modeSwitchState) {
     Scaffold(
-        containerColor = if (userRole == com.example.food.data.model.UserRole.VENDOR || userRole == com.example.food.data.model.UserRole.ADMIN) androidx.compose.ui.graphics.Color(0xFF0F0F0F) else androidx.compose.ui.graphics.Color.Unspecified,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = if (userRole == com.example.food.data.model.UserRole.VENDOR || userRole == com.example.food.data.model.UserRole.ADMIN) AppColors.Background else androidx.compose.ui.graphics.Color.Unspecified,
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding().padding(bottom = 72.dp)
+            )
+        },
         bottomBar = {
             if (userRole == com.example.food.data.model.UserRole.VENDOR) {
                 // Vendor Merchant OS Navigation
@@ -403,20 +427,46 @@ fun AppNavigation(
                     )
                 }
             } else if (userRole == com.example.food.data.model.UserRole.CUSTOMER) {
-                // Customer Navigation
-                if (currentRoute in customerBottomBarRoutes) {
-                    BottomNavBar(
-                        currentRoute = currentRoute,
-                        onNavigate = { route ->
-                            navController.navigate(route) {
-                                popUpTo(Screen.Home.route) {
-                                    saveState = true
+                when {
+                    appMode == AppMode.DELIVERY && currentRoute == Screen.DeliveryBoard.route ->
+                        AppBottomBar(
+                            items = listOf(
+                                BottomNavItem.DeliveryAvailable,
+                                BottomNavItem.DeliveryActive,
+                                BottomNavItem.DeliveryHistory
+                            ),
+                            currentRoute = when (selectedDeliveryTab) {
+                                1 -> BottomNavItem.DeliveryActive.route
+                                2 -> BottomNavItem.DeliveryHistory.route
+                                else -> Screen.DeliveryBoard.route
+                            },
+                            onNavigate = { route ->
+                                selectedDeliveryTab = when (route) {
+                                    BottomNavItem.DeliveryActive.route -> 1
+                                    BottomNavItem.DeliveryHistory.route -> 2
+                                    else -> 0
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    currentRoute in customerBottomBarRoutes ->
+                        AppBottomBar(
+                            items = listOf(
+                                BottomNavItem.Home,
+                                BottomNavItem.Menu,
+                                BottomNavItem.Cart,
+                                BottomNavItem.Profile
+                            ),
+                            currentRoute = currentRoute,
+                            onNavigate = { route ->
+                                navController.navigate(route) {
+                                    popUpTo(Screen.Home.route) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
                 }
             }
         }
@@ -426,13 +476,13 @@ fun AppNavigation(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = AppSpacing.mediumSmall, vertical = AppSpacing.small),
                     colors = CardDefaults.cardColors(
-                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.tertiaryContainer
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.mediumSmall),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -449,7 +499,21 @@ fun AppNavigation(
             NavHost(
             navController = navController,
             startDestination = Screen.Splash.route,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            enterTransition = {
+                if (systemAnimationsEnabled(context)) {
+                    fadeIn(tween(300, easing = FastOutSlowInEasing))
+                } else {
+                    EnterTransition.None
+                }
+            },
+            exitTransition = {
+                if (systemAnimationsEnabled(context)) {
+                    fadeOut(tween(300, easing = FastOutSlowInEasing))
+                } else {
+                    ExitTransition.None
+                }
+            }
         ) {
         
             composable(route = Screen.Splash.route) {
@@ -668,6 +732,8 @@ fun AppNavigation(
                     user?.deliveryStatus == "approved" && user?.isActive == true -> DeliveryDashboardScreen(
                         userViewModel = userViewModel,
                         deliveryViewModel = deliveryViewModel,
+                        initialTab = selectedDeliveryTab,
+                        onTabSelected = { selectedDeliveryTab = it },
                         onLogout = {
                             navController.navigate(Screen.Welcome.route) {
                                 popUpTo(0) { inclusive = true }
@@ -834,12 +900,12 @@ fun AppNavigation(
 
             composable(route = Screen.AdminWebsite.route) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(AppSpacing.large),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text("Admin works on the website")
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(AppSpacing.medium))
                     Button(
                         onClick = {
                             authViewModel.logout {
@@ -991,7 +1057,7 @@ fun AppNavigation(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(AppSpacing.large),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
@@ -999,15 +1065,15 @@ fun AppNavigation(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                     Text(
                         stringResource(R.string.mode_guide_title),
                         style = MaterialTheme.typography.titleLarge
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                     Text(stringResource(R.string.mode_guide_line_one))
                     Text(stringResource(R.string.mode_guide_line_two))
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
                     Button(
                         onClick = {
                             showGuide = false

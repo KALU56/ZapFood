@@ -1,5 +1,7 @@
 package com.example.food.ui.screens.menu
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -92,7 +94,7 @@ fun MenuScreen(
                 onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
                 label = { Text("Search meals or vendors") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true
@@ -115,7 +117,7 @@ fun MenuScreen(
                 is Resource.Error -> {
                     Text(
                         text = state.message ?: "Could not load meals.",
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(AppSpacing.medium),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -128,7 +130,7 @@ fun MenuScreen(
                             } else {
                                 "No meals match your search."
                             },
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(AppSpacing.medium)
                         )
                     } else {
                         MealGroups(
@@ -153,11 +155,11 @@ private fun MealGroups(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
     ) {
         items(groups, key = { it.first().vendorId }) { group ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                 TextButton(onClick = { onNavigateToVendor(group.first().vendorId) }) {
                     Text(
                         text = group.first().businessName.ifBlank { "Campus vendor" },
@@ -167,14 +169,14 @@ private fun MealGroups(
                 group.forEach { meal ->
                     Card(
                         onClick = { onNavigateToMeal(meal.id) },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = AppShapes.small
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(AppSpacing.mediumSmall),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
                         ) {
                             MealImage(
                                 imageData = meal.imageData,
@@ -183,7 +185,7 @@ private fun MealGroups(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(72.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(AppShapes.small)
                             )
 
                             Column(modifier = Modifier.weight(1f)) {
@@ -195,7 +197,7 @@ private fun MealGroups(
                                         maxLines = 2
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(AppSpacing.xSmall))
                                 Text("ETB ${"%,.0f".format(meal.price)}")
                             }
 

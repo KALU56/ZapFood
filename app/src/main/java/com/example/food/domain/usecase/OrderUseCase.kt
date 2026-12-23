@@ -13,12 +13,15 @@ import com.example.food.data.model.User
 import com.example.food.data.model.UserRole
 import com.example.food.data.repository.MealRepository
 import com.example.food.data.repository.OrderRepository
+import com.example.food.data.repository.VendorRepository
+import com.example.food.data.model.isOpenForCustomers
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 class OrderUseCase(
     private val orderRepository: OrderRepository = OrderRepository(),
-    private val mealRepository: MealRepository = MealRepository()
+    private val mealRepository: MealRepository = MealRepository(),
+    private val vendorRepository: VendorRepository = VendorRepository()
 ) {
     suspend fun placeOrder(user: User, mealIds: List<String>): Resource<Order> {
         if (user.role != UserRole.CUSTOMER) return Resource.Error("Only customers can place orders")
@@ -40,6 +43,11 @@ class OrderUseCase(
             vendorName = meal.businessName
             items += OrderItem(meal.id, meal.name, meal.price, quantity, meal.category, meal.fastingFriendly)
             foodTotal += meal.price * quantity
+        }
+
+        val vendor = vendorRepository.getVendorById(vendorId.orEmpty())
+        if (vendor?.isOpenForCustomers() != true) {
+            return Resource.Error("Vendor is closed or unavailable")
         }
 
         val order = Order(

@@ -96,25 +96,25 @@ export default function DeliverersPage() {
     return (
       <article
         key={deliverer.userId}
-        className="rounded-lg border border-zinc-200 p-4 dark:border-[#232732]"
+        className="rounded-lg border border-zf-border p-4 dark:border-zf-border"
       >
         <div className="grid gap-4 xl:grid-cols-[minmax(15rem,1.5fr)_repeat(5,minmax(5rem,0.7fr))_auto]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-zf-text dark:text-zf-text">
                 {deliverer.displayName || "Student"}
               </h3>
               <StatusBadge label={status} />
               {!ordersLoading && (stats?.lateCount ?? 0) >= 3 && (
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950 dark:text-red-300">
+                <span className="rounded-full bg-zf-error/10 px-2 py-0.5 text-xs font-semibold text-zf-error dark:bg-zf-error/10 dark:text-zf-error">
                   Review
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-[#9CA3AF]">
+            <p className="mt-1 text-xs text-zf-muted dark:text-zf-secondary-text">
               Student ID: {deliverer.studentId || "—"}
             </p>
-            <p className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
+            <p className="text-xs text-zf-muted dark:text-zf-secondary-text">
               {deliverer.department || "—"} · {deliverer.deliveryGender || "Gender not specified"}
             </p>
           </div>
@@ -145,7 +145,7 @@ export default function DeliverersPage() {
                   type="button"
                   disabled={processingId === deliverer.userId}
                   onClick={() => updateStatus(deliverer, "approved")}
-                  className="min-h-11 rounded-md bg-emerald-600 px-3 text-xs font-medium text-white disabled:opacity-50"
+                  className="min-h-11 rounded-md bg-zf-success px-3 text-xs font-medium text-white disabled:opacity-50"
                 >
                   Approve
                 </button>
@@ -153,7 +153,7 @@ export default function DeliverersPage() {
                   type="button"
                   disabled={processingId === deliverer.userId}
                   onClick={() => updateStatus(deliverer, "rejected")}
-                  className="min-h-11 rounded-md border border-red-300 px-3 text-xs font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+                  className="min-h-11 rounded-md border border-zf-error/30 px-3 text-xs font-medium text-zf-error disabled:opacity-50 dark:border-zf-error/30 dark:text-zf-error"
                 >
                   Reject
                 </button>
@@ -163,7 +163,7 @@ export default function DeliverersPage() {
                 type="button"
                 disabled={processingId === deliverer.userId}
                 onClick={() => updateStatus(deliverer, "suspended")}
-                className="min-h-11 rounded-md border border-red-300 px-3 text-xs font-medium text-red-700 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+                className="min-h-11 rounded-md border border-zf-error/30 px-3 text-xs font-medium text-zf-error disabled:opacity-50 dark:border-zf-error/30 dark:text-zf-error"
               >
                 Suspend
               </button>
@@ -180,14 +180,14 @@ export default function DeliverersPage() {
       subtitle="Review student applications and monthly delivery performance"
     >
       {error && (
-        <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mb-4 text-sm text-zf-error dark:text-zf-error">
           {error}
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label
           htmlFor="deliverer-month"
-          className="text-sm font-medium text-zinc-700 dark:text-zinc-300"
+          className="text-sm font-medium text-zf-secondary-text dark:text-zf-secondary-text"
         >
           Performance month
         </label>
@@ -196,30 +196,30 @@ export default function DeliverersPage() {
           type="month"
           value={selectedMonth}
           onChange={(event) => setSelectedMonth(event.target.value)}
-          className="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-[#111318] dark:text-white"
+          className="min-h-11 rounded-lg border border-zf-border bg-zf-card px-3 text-sm text-zf-text dark:border-zf-border dark:bg-zf-card dark:text-zf-text"
         />
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-zf-secondary-text dark:text-zf-muted">
           3 or more late deliveries in a month: talk to the student, then suspend if needed.
         </p>
       </div>
       {!ordersLoading && orders.length === 0 && (
-        <p className="mb-4 text-sm text-zinc-500 dark:text-[#9CA3AF]">
+        <p className="mb-4 text-sm text-zf-muted dark:text-zf-secondary-text">
           No delivered orders for the selected month yet.
         </p>
       )}
 
       {loading ? (
-        <p className="text-sm text-zinc-500 dark:text-[#9CA3AF]">
+        <p className="text-sm text-zf-muted dark:text-zf-secondary-text">
           Loading deliverer applications…
         </p>
       ) : (
         <div className="space-y-6">
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+            <h2 className="text-base font-semibold text-zf-text dark:text-zf-text">
               Pending applications ({pending.length})
             </h2>
             {pending.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-[#9CA3AF]">
+              <p className="text-sm text-zf-muted dark:text-zf-secondary-text">
                 No pending applications.
               </p>
             ) : (
@@ -227,11 +227,11 @@ export default function DeliverersPage() {
             )}
           </section>
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+            <h2 className="text-base font-semibold text-zf-text dark:text-zf-text">
               Approved deliverers ({approved.length})
             </h2>
             {approved.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-[#9CA3AF]">
+              <p className="text-sm text-zf-muted dark:text-zf-secondary-text">
                 No approved deliverers.
               </p>
             ) : (
@@ -247,8 +247,8 @@ export default function DeliverersPage() {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] text-zinc-500 dark:text-[#9CA3AF]">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">
+      <p className="text-[11px] text-zf-muted dark:text-zf-secondary-text">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-zf-text dark:text-zf-text">
         {value}
       </p>
     </div>

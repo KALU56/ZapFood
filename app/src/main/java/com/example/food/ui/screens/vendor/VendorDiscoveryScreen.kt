@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.food.data.model.Vendor
 import com.example.food.data.model.VendorType
+import com.example.food.data.model.isOpenForCustomers
 import com.example.food.ui.viewmodel.VendorDiscoveryViewModel
 
 @Composable
@@ -55,7 +60,7 @@ fun VendorDiscoveryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(bottom = 24.dp)
+                contentPadding = PaddingValues(bottom = AppSpacing.large)
             ) {
                 // Category Filter
                 item {
@@ -147,12 +152,12 @@ fun DiscoveryTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(bottom = 8.dp)
+            .padding(bottom = AppSpacing.small)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick) {
@@ -170,7 +175,7 @@ fun DiscoveryTopBar(
             onValueChange = onSearchChanged,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = AppSpacing.medium),
             placeholder = { Text("Search restaurants or cuisines...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
@@ -180,7 +185,7 @@ fun DiscoveryTopBar(
                     }
                 }
             },
-            shape = RoundedCornerShape(16.dp),
+            shape = AppShapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -196,15 +201,15 @@ fun VendorCategoryFilter(
     onCategorySelected: (VendorType?) -> Unit
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
     ) {
         item {
             FilterChip(
                 selected = selectedCategory == null,
                 onClick = { onCategorySelected(null) },
                 label = { Text("All") },
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.small
             )
         }
         items(VendorType.entries) { type ->
@@ -212,7 +217,7 @@ fun VendorCategoryFilter(
                 selected = selectedCategory == type,
                 onClick = { onCategorySelected(type) },
                 label = { Text(type.displayName) },
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.small
             )
         }
     }
@@ -226,11 +231,11 @@ fun VendorSectionRow(
 ) {
     if (vendors.isEmpty()) return
 
-    Column(modifier = Modifier.padding(vertical = 12.dp)) {
+    Column(modifier = Modifier.padding(vertical = AppSpacing.mediumSmall)) {
         SectionHeader(title = title, onViewAllClick = {})
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             items(vendors) { vendor ->
                 VendorCard(vendor = vendor, onClick = { onVendorClick(vendor.userId) })
@@ -244,7 +249,7 @@ fun SectionHeader(title: String, showViewAll: Boolean = true, onViewAllClick: ()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -270,7 +275,7 @@ fun VendorCard(vendor: Vendor, onClick: () -> Unit) {
         modifier = Modifier
             .width(280.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = AppShapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -291,7 +296,7 @@ fun VendorCard(vendor: Vendor, onClick: () -> Unit) {
                         .align(Alignment.TopStart)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF009B4D), Color(0xFFFED100), Color(0xFFEF3340))
+                                listOf(AppColors.Primary, AppColors.Secondary, AppColors.Primary)
                             )
                         )
                 )
@@ -299,35 +304,35 @@ fun VendorCard(vendor: Vendor, onClick: () -> Unit) {
                 // Logo Overlay
                 Surface(
                     modifier = Modifier
-                        .padding(12.dp)
+                        .padding(AppSpacing.mediumSmall)
                         .size(48.dp)
                         .align(Alignment.BottomEnd),
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.White,
+                    shape = AppShapes.small,
+                    color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp
                 ) {
                     AsyncImage(
                         model = vendor.logoUrl ?: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=100",
                         contentDescription = null,
-                        modifier = Modifier.padding(2.dp),
+                        modifier = Modifier.padding(AppSpacing.xxSmall),
                         contentScale = ContentScale.Crop
                     )
                 }
 
                 // Status Badge
-                val isOpen = true // To be replaced with real check
+                val isOpen = vendor.isOpenForCustomers()
                 Surface(
                     modifier = Modifier
-                        .padding(12.dp)
+                        .padding(AppSpacing.mediumSmall)
                         .align(Alignment.TopEnd),
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isOpen) Color(0xFF4CAF50) else Color(0xFFF44336)
+                    shape = AppShapes.small,
+                    color = if (isOpen) AppColors.Success else AppColors.Error
                 ) {
                     Text(
                         if (isOpen) "OPEN" else "CLOSED",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = Color.White,
-                        fontSize = 10.sp,
+                        modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall),
+                        color = if (isOpen) AppColors.OnSuccess else MaterialTheme.colorScheme.onError,
+                        fontSize = AppTextSizes.micro,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -335,27 +340,27 @@ fun VendorCard(vendor: Vendor, onClick: () -> Unit) {
                 // Delivery Time Badge
                 Surface(
                     modifier = Modifier
-                        .padding(12.dp)
+                        .padding(AppSpacing.mediumSmall)
                         .align(Alignment.BottomStart),
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.Black.copy(alpha = 0.6f)
+                    shape = AppShapes.small,
+                    color = AppColors.Background.copy(alpha = 0.88f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.xSmall),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Timer, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.Default.Timer, contentDescription = null, tint = AppColors.TextPrimary, modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(AppSpacing.xSmall))
                         Text(
                             "${vendor.deliveryTimeMin}-${vendor.deliveryTimeMax} min",
-                            color = Color.White,
-                            fontSize = 10.sp
+                            color = AppColors.TextPrimary,
+                            fontSize = AppTextSizes.micro
                         )
                     }
                 }
             }
 
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -371,25 +376,25 @@ fun VendorCard(vendor: Vendor, onClick: () -> Unit) {
                     )
                     
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = AppShapes.small,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.xxSmall),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.Default.Star, contentDescription = null, tint = AppColors.Warning, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(AppSpacing.xSmall))
                             Text(
                                 String.format("%.1f", vendor.rating),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = AppTextSizes.caption
                             )
                         }
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(AppSpacing.xSmall))
                 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -410,21 +415,21 @@ fun VendorCard(vendor: Vendor, onClick: () -> Unit) {
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(AppSpacing.small))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.LocalShipping, 
                         contentDescription = null, 
-                        tint = Color(0xFF009B4D), // Ethiopian Green
+                        tint = AppColors.Success, // Ethiopian Green
                         modifier = Modifier.size(14.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(AppSpacing.xSmall))
                     Text(
                         if (vendor.deliveryFee == 0.0) "Free Delivery" else "$${vendor.deliveryFee} Delivery",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
-                        color = if (vendor.deliveryFee == 0.0) Color(0xFF009B4D) else MaterialTheme.colorScheme.onSurface
+                        color = if (vendor.deliveryFee == 0.0) AppColors.Success else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -441,38 +446,38 @@ fun ShimmerDiscoveryContent(padding: PaddingValues) {
     ) {
         // Shimmer Categories
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             items(5) {
                 Box(
                     modifier = Modifier
                         .size(width = 80.dp, height = 32.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.LightGray.copy(alpha = 0.3f))
+                        .clip(AppShapes.small)
+                        .background(AppColors.TextSecondary.copy(alpha = 0.3f))
                 )
             }
         }
 
         // Shimmer Sections
         repeat(3) {
-            Column(modifier = Modifier.padding(vertical = 12.dp)) {
+            Column(modifier = Modifier.padding(vertical = AppSpacing.mediumSmall)) {
                 Box(
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small)
                         .size(width = 120.dp, height = 24.dp)
-                        .background(Color.LightGray.copy(alpha = 0.3f))
+                        .background(AppColors.TextSecondary.copy(alpha = 0.3f))
                 )
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(horizontal = AppSpacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                 ) {
                     items(3) {
                         Box(
                             modifier = Modifier
                                 .size(width = 280.dp, height = 240.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color.LightGray.copy(alpha = 0.3f))
+                                .clip(AppShapes.medium)
+                                .background(AppColors.TextSecondary.copy(alpha = 0.3f))
                         )
                     }
                 }
@@ -487,7 +492,7 @@ fun VendorListCard(vendor: Vendor, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(16.dp),
+            .padding(AppSpacing.medium),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
@@ -495,11 +500,11 @@ fun VendorListCard(vendor: Vendor, onClick: () -> Unit) {
             contentDescription = null,
             modifier = Modifier
                 .size(80.dp)
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(AppShapes.small),
             contentScale = ContentScale.Crop
         )
         
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(AppSpacing.medium))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -512,11 +517,11 @@ fun VendorListCard(vendor: Vendor, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(AppSpacing.xSmall))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(14.dp))
-                Text(" ${vendor.rating}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(" • ${vendor.deliveryTimeMin} min", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Star, contentDescription = null, tint = AppColors.Warning, modifier = Modifier.size(14.dp))
+                Text(" ${vendor.rating}", fontSize = AppTextSizes.caption, fontWeight = FontWeight.Bold)
+                Text(" • ${vendor.deliveryTimeMin} min", fontSize = AppTextSizes.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         

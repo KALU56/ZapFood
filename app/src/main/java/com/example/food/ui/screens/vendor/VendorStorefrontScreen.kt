@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.food.data.model.Meal
 import com.example.food.data.model.Vendor
+import com.example.food.data.model.isOpenForCustomers
 import com.example.food.ui.components.MealImage
 import com.example.food.ui.viewmodel.VendorStorefrontViewModel
 import java.util.Locale
@@ -119,8 +124,8 @@ fun VendorStorefrontScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium)
                         ) {
                             rowItems.forEach { meal ->
                                 Box(modifier = Modifier.weight(1f)) {
@@ -140,20 +145,20 @@ fun VendorStorefrontScreen(
     if (showReviewsSheet) {
         ModalBottomSheet(
             onDismissRequest = { showReviewsSheet = false },
-            containerColor = Color(0xFF121212),
-            contentColor = Color.White
+            containerColor = AppColors.Background,
+            contentColor = AppColors.TextPrimary
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp)
+                    .padding(AppSpacing.large)
             ) {
                 Text(
                     text = "Customer Reviews",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier.padding(bottom = 16.dp)
+                    color = AppColors.TextPrimary,
+                    modifier = Modifier.padding(bottom = AppSpacing.medium)
                 )
 
                 if (uiState.reviews.isEmpty()) {
@@ -165,7 +170,7 @@ fun VendorStorefrontScreen(
                     ) {
                         Text(
                             text = "No reviews yet for this vendor.",
-                            color = Color.Gray,
+                            color = AppColors.TextMuted,
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -177,25 +182,25 @@ fun VendorStorefrontScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 24.dp),
+                            .padding(bottom = AppSpacing.large),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(end = 24.dp)
+                            modifier = Modifier.padding(end = AppSpacing.large)
                         ) {
                             Text(
                                 text = String.format(Locale.US, "%.1f", averageRating),
                                 style = MaterialTheme.typography.displayMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = AppColors.TextPrimary
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 repeat(5) { index ->
                                     Icon(
                                         imageVector = if (index < averageRating.toInt()) Icons.Default.Star else Icons.Default.StarBorder,
                                         contentDescription = null,
-                                        tint = Color(0xFFFFB300),
+                                        tint = AppColors.Warning,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -203,8 +208,8 @@ fun VendorStorefrontScreen(
                             Text(
                                 text = "$totalReviews reviews",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray,
-                                modifier = Modifier.padding(top = 4.dp)
+                                color = AppColors.TextMuted,
+                                modifier = Modifier.padding(top = AppSpacing.xSmall)
                             )
                         }
 
@@ -214,19 +219,19 @@ fun VendorStorefrontScreen(
                                 val fraction = if (totalReviews > 0) count.toFloat() / totalReviews else 0f
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xxSmall)
                                 ) {
                                     Text(
                                         text = "$star",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White,
+                                        color = AppColors.TextPrimary,
                                         modifier = Modifier.width(12.dp)
                                     )
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = Color(0xFFFFB300),
-                                        modifier = Modifier.size(12.dp).padding(end = 4.dp)
+                                        tint = AppColors.Warning,
+                                        modifier = Modifier.size(12.dp).padding(end = AppSpacing.xSmall)
                                     )
                                     LinearProgressIndicator(
                                         progress = fraction,
@@ -234,8 +239,8 @@ fun VendorStorefrontScreen(
                                             .weight(1f)
                                             .height(6.dp)
                                             .clip(RoundedCornerShape(3.dp)),
-                                        color = Color(0xFFFFB300),
-                                        trackColor = Color(0xFF333333)
+                                        color = AppColors.Warning,
+                                        trackColor = AppColors.Border
                                     )
                                 }
                             }
@@ -246,14 +251,14 @@ fun VendorStorefrontScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
                     ) {
                         items(uiState.reviews, key = { it.orderId }) { review ->
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+                                colors = CardDefaults.cardColors(containerColor = AppColors.Card),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
+                                Column(modifier = Modifier.padding(AppSpacing.medium)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -262,30 +267,30 @@ fun VendorStorefrontScreen(
                                         Text(
                                             text = review.customerName,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White,
+                                            color = AppColors.TextPrimary,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(
                                                 imageVector = Icons.Default.Star,
                                                 contentDescription = null,
-                                                tint = Color(0xFFFFB300),
+                                                tint = AppColors.Warning,
                                                 modifier = Modifier.size(16.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(AppSpacing.xSmall))
                                             Text(
                                                 text = "${review.rating}/5",
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color.White,
+                                                color = AppColors.TextPrimary,
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
                                         }
                                     }
                                     if (review.comment.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Spacer(modifier = Modifier.height(AppSpacing.small))
                                         Text(
                                             text = review.comment,
-                                            color = Color.LightGray,
+                                            color = AppColors.TextSecondary,
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }
@@ -294,7 +299,7 @@ fun VendorStorefrontScreen(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.large))
             }
         }
     }
@@ -322,7 +327,7 @@ fun VendorHeaderSection(vendor: Vendor) {
                 .align(Alignment.TopStart)
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color(0xFF009B4D), Color(0xFFFED100), Color(0xFFEF3340))
+                        listOf(AppColors.Primary, AppColors.Secondary, AppColors.Primary)
                     )
                 )
         )
@@ -333,7 +338,7 @@ fun VendorHeaderSection(vendor: Vendor) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f))
+                        colors = listOf(Color.Transparent, AppColors.Background.copy(alpha = 0.5f))
                     )
                 )
         )
@@ -343,30 +348,30 @@ fun VendorHeaderSection(vendor: Vendor) {
             model = vendor.logoUrl ?: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200",
             contentDescription = null,
             modifier = Modifier
-                .padding(16.dp)
+                .padding(AppSpacing.medium)
                 .size(80.dp)
                 .clip(CircleShape)
-                .background(Color.White)
-                .padding(4.dp)
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(AppSpacing.xSmall)
                 .align(Alignment.BottomStart),
             contentScale = ContentScale.Crop
         )
 
         // Status Badge
-        val isOpen = true // Mock
+        val isOpen = vendor.isOpenForCustomers()
         Box(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(AppSpacing.medium)
                 .align(Alignment.BottomEnd)
-                .clip(RoundedCornerShape(8.dp))
-                .background(if (isOpen) Color(0xFF4CAF50) else Color(0xFFF44336))
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .clip(AppShapes.small)
+                .background(if (isOpen) AppColors.Success else AppColors.Error)
+                .padding(horizontal = AppSpacing.mediumSmall, vertical = AppSpacing.small)
         ) {
             Text(
                 if (isOpen) "OPEN NOW" else "CLOSED",
-                color = Color.White,
+                color = if (isOpen) AppColors.OnSuccess else MaterialTheme.colorScheme.onError,
                 fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
+                fontSize = AppTextSizes.caption
             )
         }
     }
@@ -377,7 +382,7 @@ fun VendorInfoCard(vendor: Vendor, reviewsCount: Int, onShowReviewsClick: () -> 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(AppSpacing.medium)
     ) {
         Text(
             text = vendor.businessName,
@@ -391,7 +396,7 @@ fun VendorInfoCard(vendor: Vendor, reviewsCount: Int, onShowReviewsClick: () -> 
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -401,14 +406,14 @@ fun VendorInfoCard(vendor: Vendor, reviewsCount: Int, onShowReviewsClick: () -> 
             InfoChip(
                 icon = Icons.Default.Star,
                 label = "${vendor.rating} ($reviewsCount reviews)",
-                color = Color(0xFFFFB300),
+                color = AppColors.Warning,
                 onClick = onShowReviewsClick
             )
             InfoChip(icon = Icons.Default.Timer, label = "${vendor.deliveryTimeMin}-${vendor.deliveryTimeMax} min")
             InfoChip(icon = Icons.Default.LocalShipping, label = if (vendor.deliveryFee == 0.0) "Free" else "$${vendor.deliveryFee}")
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
 
         Text(
             text = vendor.description,
@@ -429,10 +434,10 @@ fun InfoChip(
     val modifier = if (onClick != null) Modifier.clickable { onClick() } else Modifier
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(vertical = 4.dp)
+        modifier = modifier.padding(vertical = AppSpacing.xSmall)
     ) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(AppSpacing.xSmall))
         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
     }
 }
@@ -444,10 +449,10 @@ fun VendorMealSearchBar(businessName: String, query: String, onQueryChanged: (St
         onValueChange = onQueryChanged,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(AppSpacing.medium),
         placeholder = { Text("Search inside $businessName...") },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        shape = RoundedCornerShape(12.dp),
+        shape = AppShapes.small,
         singleLine = true,
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -462,8 +467,8 @@ fun VendorMenuTabs(categories: List<String>, selectedCategory: String, onCategor
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
     ) {
         items(categories) { category ->
             val isSelected = category == selectedCategory
@@ -491,7 +496,7 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
@@ -508,7 +513,7 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
                 MealBadgeSystem(meal)
             }
 
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
                 Text(
                     text = meal.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -525,7 +530,7 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -540,9 +545,9 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
                     )
                     
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color.Gray)
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("15 min", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(14.dp), tint = AppColors.TextMuted)
+                        Spacer(modifier = Modifier.width(AppSpacing.xxSmall))
+                        Text("15 min", style = MaterialTheme.typography.labelSmall, color = AppColors.TextMuted)
                     }
                 }
             }
@@ -554,27 +559,27 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
 fun MealBadgeSystem(meal: Meal) {
     Row(
         modifier = Modifier
-            .padding(8.dp)
+            .padding(AppSpacing.small)
             .fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
     ) {
         // Fasting Badge
         if (meal.fastingFriendly) {
-            Badge(containerColor = Color(0xFF4CAF50), contentColor = Color.White) {
-                Text("FASTING", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Badge(containerColor = AppColors.Success, contentColor = AppColors.OnSuccess) {
+                Text("FASTING", fontSize = AppTextSizes.micro, fontWeight = FontWeight.Bold)
             }
         }
 
         // Bestseller Badge (Simulated)
         if (meal.popularityScore > 0.8) {
-            Badge(containerColor = Color(0xFFFF9800), contentColor = Color.White) {
-                Text("BESTSELLER", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Badge(containerColor = AppColors.Primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+                Text("BESTSELLER", fontSize = AppTextSizes.micro, fontWeight = FontWeight.Bold)
             }
         }
 
         // Spice Level
         if (meal.spiceLevel.name != "NONE") {
-            Badge(containerColor = Color(0xFFE91E63), contentColor = Color.White) {
+            Badge(containerColor = AppColors.Secondary, contentColor = MaterialTheme.colorScheme.onSecondary) {
                 Text(
                     text = when(meal.spiceLevel.name) {
                         "MILD" -> "🌶️"
@@ -583,7 +588,7 @@ fun MealBadgeSystem(meal: Meal) {
                         "VERY_SPICY" -> "🔥"
                         else -> ""
                     },
-                    fontSize = 9.sp
+                    fontSize = AppTextSizes.micro
                 )
             }
         }
@@ -599,7 +604,7 @@ fun EmptyMenuPlaceholder() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(Icons.Default.RestaurantMenu, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.outline)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.medium))
         Text("No items found in this category", textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -616,18 +621,18 @@ fun ShimmerStorefrontContent(padding: PaddingValues) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(200.dp)
-                .background(Color.LightGray.copy(alpha = 0.3f))
+                .background(AppColors.TextSecondary.copy(alpha = 0.3f))
         )
 
         // Info Shimmer
-        Column(modifier = Modifier.padding(16.dp)) {
-            Box(modifier = Modifier.size(width = 200.dp, height = 32.dp).background(Color.LightGray.copy(alpha = 0.3f)))
-            Spacer(Modifier.height(8.dp))
-            Box(modifier = Modifier.size(width = 150.dp, height = 16.dp).background(Color.LightGray.copy(alpha = 0.3f)))
-            Spacer(Modifier.height(16.dp))
+        Column(modifier = Modifier.padding(AppSpacing.medium)) {
+            Box(modifier = Modifier.size(width = 200.dp, height = 32.dp).background(AppColors.TextSecondary.copy(alpha = 0.3f)))
+            Spacer(Modifier.height(AppSpacing.small))
+            Box(modifier = Modifier.size(width = 150.dp, height = 16.dp).background(AppColors.TextSecondary.copy(alpha = 0.3f)))
+            Spacer(Modifier.height(AppSpacing.medium))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 repeat(3) {
-                    Box(modifier = Modifier.size(width = 80.dp, height = 24.dp).clip(RoundedCornerShape(8.dp)).background(Color.LightGray.copy(alpha = 0.3f)))
+                    Box(modifier = Modifier.size(width = 80.dp, height = 24.dp).clip(AppShapes.small).background(AppColors.TextSecondary.copy(alpha = 0.3f)))
                 }
             }
         }
@@ -635,37 +640,37 @@ fun ShimmerStorefrontContent(padding: PaddingValues) {
         // Search Shimmer
         Box(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(AppSpacing.medium)
                 .fillMaxWidth()
                 .height(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.LightGray.copy(alpha = 0.3f))
+                .clip(AppShapes.small)
+                .background(AppColors.TextSecondary.copy(alpha = 0.3f))
         )
 
         // Category Tabs Shimmer
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = AppSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             repeat(4) {
-                Box(modifier = Modifier.size(width = 90.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(Color.LightGray.copy(alpha = 0.3f)))
+                Box(modifier = Modifier.size(width = 90.dp, height = 32.dp).clip(AppShapes.medium).background(AppColors.TextSecondary.copy(alpha = 0.3f)))
             }
         }
 
         // Items Shimmer
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(AppSpacing.medium))
         repeat(2) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium)
             ) {
                 repeat(2) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(220.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.LightGray.copy(alpha = 0.3f))
+                            .clip(AppShapes.medium)
+                            .background(AppColors.TextSecondary.copy(alpha = 0.3f))
                     )
                 }
             }

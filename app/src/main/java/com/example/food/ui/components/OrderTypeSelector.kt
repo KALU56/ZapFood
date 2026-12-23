@@ -1,5 +1,8 @@
 package com.example.food.ui.components
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,17 +27,17 @@ fun OrderTypeSelector(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    Column(modifier = modifier.padding(16.dp)) {
+    Column(modifier = modifier.padding(AppSpacing.medium)) {
         Text(
             text = "Select Service Type",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 12.dp)
+            modifier = Modifier.padding(bottom = AppSpacing.mediumSmall)
         )
         
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             OrderTypeCard(
                 type = OrderType.DELIVERY,
@@ -93,14 +96,14 @@ private fun OrderTypeCard(
             .height(110.dp)
             .alpha(if (enabled || isSelected) 1f else 0.5f)
             .clickable(enabled = enabled) { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.medium,
         border = BorderStroke(1.dp, borderColor),
         colors = CardDefaults.outlinedCardColors(containerColor = containerColor)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(8.dp),
+                .padding(AppSpacing.small),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -110,16 +113,16 @@ private fun OrderTypeCard(
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else contentColor,
                 modifier = Modifier.size(28.dp)
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             Text(
                 text = title,
                 fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
+                fontSize = AppTextSizes.caption,
                 color = contentColor
             )
             Text(
                 text = subtitle,
-                fontSize = 10.sp,
+                fontSize = AppTextSizes.micro,
                 color = contentColor.copy(alpha = 0.7f),
                 fontWeight = FontWeight.Medium
             )

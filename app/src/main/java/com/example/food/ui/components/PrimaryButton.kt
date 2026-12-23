@@ -1,5 +1,8 @@
 package com.example.food.ui.components
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -26,7 +29,7 @@ fun PrimaryButton(
             .fillMaxWidth()
             .height(56.dp),
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(12.dp),
+        shape = AppShapes.small,
         colors = ButtonDefaults.buttonColors(
             containerColor = backgroundColor,
             contentColor = contentColor,
@@ -39,11 +42,11 @@ fun PrimaryButton(
                 color = contentColor,
                 strokeWidth = 2.dp
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
         }
         Text(
             text = if (isLoading) "Please wait..." else text,
-            fontSize = 16.sp,
+            fontSize = AppTextSizes.body,
             fontWeight = FontWeight.Bold
         )
     }

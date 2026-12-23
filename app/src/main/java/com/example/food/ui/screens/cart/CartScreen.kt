@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.cart
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,18 +54,18 @@ fun CartScreen(
                         tint = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                         modifier = Modifier.size(64.dp)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
                     Text(
                         text = "Your cart is empty",
-                        fontSize = 18.sp,
+                        fontSize = AppTextSizes.subheading,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "Add meals from the menu to get started",
-                        fontSize = 13.sp,
+                        fontSize = AppTextSizes.small,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = AppSpacing.xSmall)
                     )
                 }
             }
@@ -70,8 +73,8 @@ fun CartScreen(
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                    .padding(horizontal = AppSpacing.medium),
+                contentPadding = PaddingValues(bottom = AppSpacing.medium)
             ) {
                 items(cartState.meals, key = { it.first.id }) { (meal, quantity) ->
                     CartItemCard(
@@ -87,23 +90,23 @@ fun CartScreen(
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
                     HorizontalDivider(color = colorScheme.outline.copy(alpha = 0.3f))
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
                     ReceiptRow("Subtotal", "ETB ${"%,.0f".format(cartState.subtotal)}")
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.xSmall))
                     Text(
                         text = "Delivery & takeaway fees calculated at checkout",
-                        fontSize = 11.sp,
+                        fontSize = AppTextSizes.micro,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                        modifier = Modifier.padding(top = AppSpacing.xxSmall, bottom = AppSpacing.small)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
                 }
 
             }
 
-            Box(modifier = Modifier.padding(16.dp)) {
+            Box(modifier = Modifier.padding(AppSpacing.medium)) {
                 PrimaryButton(
                     text = "Proceed to Checkout  →  ETB ${"%,.0f".format(cartState.subtotal)}",
                     onClick = onNavigateToCheckout,
@@ -129,15 +132,15 @@ fun CartItemCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = AppSpacing.small)
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(14.dp)
+            shape = AppShapes.medium
         ) {
             Row(
-                modifier = Modifier.padding(start = 12.dp, top = 16.dp, bottom = 12.dp, end = 12.dp),
+                modifier = Modifier.padding(start = AppSpacing.mediumSmall, top = AppSpacing.medium, bottom = AppSpacing.mediumSmall, end = AppSpacing.mediumSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 MealImage(
@@ -147,30 +150,30 @@ fun CartItemCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(68.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.small)
                 )
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
 
                 // Name + price
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = name,
-                        fontSize = 15.sp,
+                        fontSize = AppTextSizes.body,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onSurface,
                         maxLines = 2
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AppSpacing.xSmall))
                     Text(
                         text = "ETB ${"%,.0f".format(price)}",
-                        fontSize = 14.sp,
+                        fontSize = AppTextSizes.small,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.primary
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.small))
 
                 // Quantity controls
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +193,7 @@ fun CartItemCard(
 
                     Text(
                         text = quantity.toString(),
-                        fontSize = 15.sp,
+                        fontSize = AppTextSizes.body,
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface,
                         modifier = Modifier.widthIn(min = 28.dp),

@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.orders
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -186,8 +189,8 @@ fun OrderTrackingContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
     ) {
         TrackingHeaderCard(timeline)
         Text(
@@ -217,16 +220,16 @@ fun OrderTrackingContent(
             if (timeline.arrivedAt != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF1E4620)
+                    shape = AppShapes.medium,
+                    color = AppColors.Success.copy(alpha = 0.16f)
                 ) {
                     Text(
                         stringResource(
                             R.string.customer_deliverer_arrived,
                             DropOffPoints.displayNameForKey(timeline.dropOffKey)
                         ),
-                        modifier = Modifier.padding(16.dp),
-                        color = Color(0xFFB9F6CA),
+                        modifier = Modifier.padding(AppSpacing.medium),
+                        color = AppColors.Success,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -275,8 +278,8 @@ private fun CustomerStepTracker(timeline: OrderTimeline) {
     )
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
         ) {
             steps.forEachIndexed { index, step ->
                 val activeIndex = steps.indexOf(current)
@@ -310,7 +313,7 @@ private fun CustomerStepRow(
     }
     val color = when {
         isCurrent -> MaterialTheme.colorScheme.primary
-        isCompleted -> Color(0xFF2E7D32)
+        isCompleted -> AppColors.Success
         else -> MaterialTheme.colorScheme.outline
     }
     Row(
@@ -319,18 +322,22 @@ private fun CustomerStepRow(
     ) {
         Surface(
             modifier = Modifier.size(24.dp).clip(CircleShape),
-            color = color.copy(alpha = if (isCurrent) 1f else 0.75f)
+            color = color
         ) {
             Icon(
                 imageVector = if (isCompleted) Icons.Default.CheckCircle else iconForStep(step),
                 contentDescription = null,
-                modifier = Modifier.padding(4.dp),
-                tint = Color.White
+                modifier = Modifier.padding(AppSpacing.xSmall),
+                tint = when {
+                    isCompleted -> AppColors.OnSuccess
+                    isCurrent -> MaterialTheme.colorScheme.onPrimary
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
             )
         }
         Text(
             text = stringResource(label),
-            modifier = Modifier.padding(start = 12.dp),
+            modifier = Modifier.padding(start = AppSpacing.mediumSmall),
             color = if (isCurrent) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
@@ -338,7 +345,7 @@ private fun CustomerStepRow(
         if (isCurrent) {
             Text(
                 stringResource(R.string.customer_current_step),
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = AppSpacing.small),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelSmall
             )
@@ -349,7 +356,7 @@ private fun CustomerStepRow(
             modifier = Modifier.padding(start = 11.dp)
                 .width(2.dp)
                 .height(12.dp)
-                .background(if (isCompleted) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline)
+                .background(if (isCompleted) AppColors.Success else MaterialTheme.colorScheme.outline)
         )
     }
 }
@@ -365,8 +372,8 @@ private fun DropOffAndDelivererCard(
     val context = LocalContext.current
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             Text(
                 stringResource(R.string.customer_drop_off_point),
@@ -417,7 +424,7 @@ private fun DropOffAndDelivererCard(
                         androidx.compose.material3.Icon(Icons.Default.Phone, contentDescription = null)
                         Text(
                             stringResource(R.string.customer_call_deliverer),
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = AppSpacing.small)
                         )
                     }
                 }
@@ -456,7 +463,7 @@ private fun TransferPaymentCard(
     )
     val isPaymentAction = action == CustomerOrderAction.PAY_NOW ||
         action == CustomerOrderAction.RETRY_PAYMENT
-    val cardColor = if (isPaymentAction) Color(0xFF184D2B)
+    val cardColor = if (isPaymentAction) AppColors.Success.copy(alpha = 0.16f)
     else MaterialTheme.colorScheme.surfaceVariant
 
     Card(
@@ -464,8 +471,8 @@ private fun TransferPaymentCard(
         colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = cardColor)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             when (action) {
                 CustomerOrderAction.PAY_NOW -> Text(
@@ -550,7 +557,7 @@ private fun TransferPaymentCard(
                         )
                         Text(
                             stringResource(R.string.customer_sending_payment),
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = AppSpacing.small)
                         )
                     } else {
                         Text(
@@ -584,8 +591,8 @@ private fun DeliveryResultCard(
     )
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             when (resultState) {
                 CustomerDeliveryResultState.DELIVERED_WITH_RATING -> {
@@ -598,12 +605,12 @@ private fun DeliveryResultCard(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxSmall)) {
                         repeat(5) { index ->
                             androidx.compose.material3.Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = null,
-                                tint = if (index < rating.stars) Color(0xFFFFC107)
+                                tint = if (index < rating.stars) AppColors.Warning
                                 else MaterialTheme.colorScheme.outline
                             )
                         }
@@ -680,16 +687,16 @@ private fun FinalOrderState(status: OrderStatus) {
     val isRejected = status == OrderStatus.REJECTED
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = if (isRejected) Color(0xFF4A1D1D) else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(12.dp)
+        color = if (isRejected) AppColors.Error.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+        shape = AppShapes.small
     ) {
         Text(
             stringResource(
                 if (isRejected) R.string.customer_order_rejected
                 else R.string.customer_order_cancelled
             ),
-            modifier = Modifier.padding(16.dp),
-            color = if (isRejected) Color(0xFFFF8A80) else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(AppSpacing.medium),
+            color = if (isRejected) AppColors.Error else MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
         )
     }
@@ -705,7 +712,7 @@ private fun CustomerTrackingLoading(modifier: Modifier = Modifier) {
         CircularProgressIndicator()
         Text(
             stringResource(R.string.customer_tracking_loading),
-            modifier = Modifier.padding(top = 12.dp)
+            modifier = Modifier.padding(top = AppSpacing.mediumSmall)
         )
     }
 }
@@ -713,7 +720,7 @@ private fun CustomerTrackingLoading(modifier: Modifier = Modifier) {
 @Composable
 private fun CustomerTrackingError(modifier: Modifier = Modifier, onRetry: () -> Unit) {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(AppSpacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -739,7 +746,7 @@ private fun TrackingHeaderCard(timeline: OrderTimeline) {
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.medium),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
