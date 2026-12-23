@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.orders
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -66,8 +69,8 @@ fun MonthlySpendingScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
         ) {
             item {
                 MonthPickerCard(
@@ -98,7 +101,7 @@ fun MonthlySpendingScreen(
                     Text(
                         text = (ordersState as Resource.Error).message ?: "Failed to load orders",
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.padding(AppSpacing.medium)
                     )
                 }
                 else -> {
@@ -106,7 +109,7 @@ fun MonthlySpendingScreen(
                         item { EmptySpendingState() }
                     } else {
                         item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                                 MetricCard("Food spent", formatEtb(statement.totalFoodSpent), Modifier.weight(1f))
                                 MetricCard("Delivery fees", formatEtb(statement.totalDeliveryFees), Modifier.weight(1f))
                                 MetricCard("Orders", statement.orderCount.toString(), Modifier.weight(0.75f))
@@ -124,10 +127,10 @@ fun MonthlySpendingScreen(
                                     context.startActivity(Intent.createChooser(shareIntent, "Share statement"))
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = AppShapes.small
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(AppSpacing.small))
                                 Text("Share statement")
                             }
                         }
@@ -151,11 +154,11 @@ private fun StatementCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = AppShapes.small,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
-        Column(modifier = Modifier.padding(12.dp), content = content)
+        Column(modifier = Modifier.padding(AppSpacing.mediumSmall), content = content)
     }
 }
 
@@ -168,12 +171,12 @@ private fun MonthPickerCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = AppShapes.medium,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.xSmall, vertical = AppSpacing.xSmall),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -185,7 +188,7 @@ private fun MonthPickerCard(
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "Next month",
-                    tint = if (canGoNext) LocalContentColor.current else Color.Gray.copy(alpha = 0.4f)
+                    tint = if (canGoNext) LocalContentColor.current else AppColors.TextMuted.copy(alpha = 0.4f)
                 )
             }
         }
@@ -195,8 +198,8 @@ private fun MonthPickerCard(
 @Composable
 private fun MetricCard(label: String, value: String, modifier: Modifier = Modifier) {
     StatementCard(modifier = modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray, maxLines = 1)
-        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = AppColors.TextMuted, maxLines = 1)
+        Spacer(Modifier.height(AppSpacing.xSmall))
         Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
@@ -207,7 +210,7 @@ private fun VendorRow(summary: VendorSpendingSummary) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text(summary.vendorName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${summary.orderCount} order(s)", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("${summary.orderCount} order(s)", style = MaterialTheme.typography.bodySmall, color = AppColors.TextMuted)
             }
             Text(formatEtb(summary.totalSpent), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
@@ -220,7 +223,7 @@ private fun OrderRow(order: Order, dateFormat: SimpleDateFormat) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text(order.businessName.ifBlank { "Vendor" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(dateFormat.format(Date(order.createdAt)), style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(dateFormat.format(Date(order.createdAt)), style = MaterialTheme.typography.bodySmall, color = AppColors.TextMuted)
             }
             Text(formatEtb(order.foodTotal + order.deliveryFee), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         }
@@ -229,7 +232,7 @@ private fun OrderRow(order: Order, dateFormat: SimpleDateFormat) {
 
 @Composable
 private fun SectionHeader(title: String) {
-    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = AppSpacing.xSmall))
 }
 
 @Composable
@@ -237,10 +240,10 @@ private fun EmptySpendingState() {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
     ) {
-        Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(56.dp), tint = Color.Gray.copy(alpha = 0.6f))
-        Text("No orders this month", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Color.Gray)
+        Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(56.dp), tint = AppColors.TextMuted.copy(alpha = 0.6f))
+        Text("No orders this month", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = AppColors.TextMuted)
     }
 }
 

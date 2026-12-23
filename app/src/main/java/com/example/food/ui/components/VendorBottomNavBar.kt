@@ -1,5 +1,6 @@
 package com.example.food.ui.components
 
+import com.example.food.ui.theme.AppColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ListAlt
@@ -32,9 +33,9 @@ fun VendorBottomNavBar(
         VendorNavItem.Orders,
         VendorNavItem.Store
     )
-    val orange = Color(0xFFF16B24)
+    val orange = AppColors.Primary
     NavigationBar(
-        containerColor = Color(0xFF1A1A1A),
+        containerColor = AppColors.BackgroundSecondary,
         tonalElevation = 0.dp
     ) {
         items.forEach { item ->
@@ -46,8 +47,8 @@ fun VendorBottomNavBar(
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor   = orange,
                     selectedTextColor   = orange,
-                    unselectedIconColor = Color(0xFF6B6B6B),
-                    unselectedTextColor = Color(0xFF6B6B6B),
+                    unselectedIconColor = AppColors.TextMuted,
+                    unselectedTextColor = AppColors.TextMuted,
                     indicatorColor      = orange.copy(alpha = 0.15f)
                 )
             )

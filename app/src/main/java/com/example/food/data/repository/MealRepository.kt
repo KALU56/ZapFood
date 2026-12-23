@@ -3,6 +3,7 @@ package com.example.food.data.repository
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Meal
 import com.example.food.data.model.MealFilters
+import com.example.food.data.model.filterMealsForOpenVendors
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -13,6 +14,7 @@ import kotlinx.coroutines.tasks.await
 class MealRepository {
     private val firestore = FirebaseFirestore.getInstance()
     private val mealsCollection = firestore.collection("meals")
+    private val vendorsCollection = firestore.collection("vendors")
 
     fun getMeals(): Flow<Resource<List<Meal>>> = getFilteredMeals(MealFilters())
 
@@ -55,13 +57,33 @@ class MealRepository {
             mealsCollection.whereEqualTo("available", true)
         }
 
-        val listener = query.addSnapshotListener { snapshot, error ->
+        var latestMeals = emptyList<Meal>()
+        var openVendorIds = emptySet<String>()
+        var vendorStatusLoaded = isApprovedOwner
+        var vendorStatusError: String? = null
+
+        fun emitMeals() {
+            vendorStatusError?.let {
+                trySend(Resource.Error(it))
+                return
+            }
+            if (!vendorStatusLoaded) return
+
+            val visibleMeals = if (isApprovedOwner) {
+                latestMeals
+            } else {
+                filterMealsForOpenVendors(latestMeals, openVendorIds)
+            }
+            trySend(Resource.Success(visibleMeals.filter { it.matches(filters) }))
+        }
+
+        val mealsListener = query.addSnapshotListener { snapshot, error ->
             if (error != null) {
                 trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
                 return@addSnapshotListener
             }
 
-            val meals = snapshot?.documents?.mapNotNull { doc ->
+            latestMeals = snapshot?.documents?.mapNotNull { doc ->
                 try {
                     doc.toObject(Meal::class.java)
                 } catch (e: Exception) {
@@ -69,10 +91,36 @@ class MealRepository {
                     null
                 }
             } ?: emptyList()
-            trySend(Resource.Success(meals.filter { it.matches(filters) }))
+            emitMeals()
         }
 
-        awaitClose { listener.remove() }
+        val vendorsListener = if (isApprovedOwner) {
+            null
+        } else {
+            vendorsCollection.whereEqualTo("isActive", true)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        openVendorIds = emptySet()
+                        vendorStatusError = error.localizedMessage ?: "Unable to check vendor availability"
+                        emitMeals()
+                        return@addSnapshotListener
+                    }
+
+                    openVendorIds = snapshot?.documents
+                        ?.filter { it.getString("status") == "approved" }
+                        ?.map { it.id }
+                        ?.toSet()
+                        .orEmpty()
+                    vendorStatusLoaded = true
+                    vendorStatusError = null
+                    emitMeals()
+                }
+        }
+
+        awaitClose {
+            mealsListener.remove()
+            vendorsListener?.remove()
+        }
     }
 
     private suspend fun isApprovedVendor(userId: String?): Boolean {

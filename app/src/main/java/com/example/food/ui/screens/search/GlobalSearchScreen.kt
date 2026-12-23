@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.search
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,12 +105,12 @@ fun SearchHeader(
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.surface)
-            .padding(bottom = 8.dp)
+            .padding(bottom = AppSpacing.small)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick) {
@@ -117,10 +121,10 @@ fun SearchHeader(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .padding(horizontal = AppSpacing.small)
+                    .clip(AppShapes.large)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(4.dp)
+                    .padding(AppSpacing.xSmall)
             ) {
                 SearchModeTab(
                     title = "Foods",
@@ -142,7 +146,7 @@ fun SearchHeader(
             onValueChange = onQueryChanged,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = AppSpacing.medium),
             placeholder = { Text(if (searchMode == SearchMode.FOOD) "Search meals, snacks..." else "Search restaurants, cafes...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
@@ -152,7 +156,7 @@ fun SearchHeader(
                     }
                 }
             },
-            shape = RoundedCornerShape(16.dp),
+            shape = AppShapes.medium,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
@@ -166,17 +170,17 @@ fun SearchHeader(
 fun SearchModeTab(title: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(AppShapes.large)
             .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
             .clickable { onClick() }
-            .padding(vertical = 8.dp),
+            .padding(vertical = AppSpacing.small),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = title,
             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            fontSize = 13.sp
+            fontSize = AppTextSizes.small
         )
     }
 }
@@ -184,8 +188,8 @@ fun SearchModeTab(title: String, isSelected: Boolean, onClick: () -> Unit, modif
 @Composable
 fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
     ) {
         item {
             FilterChip(
@@ -193,7 +197,7 @@ fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
                 onClick = onFastingToggle,
                 label = { Text("🌱 Fasting Foods") },
                 leadingIcon = { if (isFasting) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.small
             )
         }
         item {
@@ -201,7 +205,7 @@ fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
                 selected = false,
                 onClick = {},
                 label = { Text("🍖 Non-Fasting") },
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.small
             )
         }
         item {
@@ -209,7 +213,7 @@ fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
                 selected = false,
                 onClick = {},
                 label = { Text("🔥 Spicy") },
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.small
             )
         }
     }
@@ -227,7 +231,7 @@ fun InitialSearchContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -235,7 +239,7 @@ fun InitialSearchContent(
                     Text(
                         "Clear", 
                         color = MaterialTheme.colorScheme.primary, 
-                        fontSize = 12.sp,
+                        fontSize = AppTextSizes.caption,
                         modifier = Modifier.clickable { onClearHistory() }
                     )
                 }
@@ -245,11 +249,11 @@ fun InitialSearchContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onRecentSearchClick(search) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(AppSpacing.medium))
                     Text(search, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -259,21 +263,21 @@ fun InitialSearchContent(
             Text(
                 "Trending Meals", 
                 fontWeight = FontWeight.Bold, 
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(AppSpacing.medium)
             )
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = AppSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
             ) {
                 val trending = listOf("Shiro", "Doro Wat", "Beyaynetu", "Kitfo", "Spris Juice")
                 items(trending) { item ->
                     Surface(
                         modifier = Modifier.clickable { onRecentSearchClick(item) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AppShapes.small,
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
-                        Text(item, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp)
+                        Text(item, modifier = Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small), fontSize = AppTextSizes.small)
                     }
                 }
             }
@@ -298,9 +302,9 @@ fun SearchResultsContent(
     if (mode == SearchMode.FOOD) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(AppSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             items(foodResults) { meal ->
                 FoodSearchResultCard(meal = meal, onClick = { onMealClick(meal.id) })
@@ -308,8 +312,8 @@ fun SearchResultsContent(
         }
     } else {
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             items(vendorResults) { vendor ->
                 VendorSearchResultCard(vendor = vendor, onClick = { onVendorClick(vendor.userId) })
@@ -324,7 +328,7 @@ fun FoodSearchResultCard(meal: Meal, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -338,7 +342,7 @@ fun FoodSearchResultCard(meal: Meal, onClick: () -> Unit) {
                     .height(120.dp),
                 contentScale = ContentScale.Crop
             )
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
                 Text(
                     meal.name, 
                     fontWeight = FontWeight.Bold, 
@@ -361,8 +365,8 @@ fun FoodSearchResultCard(meal: Meal, onClick: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(12.dp))
-                        Text(" ${String.format("%.1f", meal.averageRating)}", fontSize = 11.sp)
+                        Icon(Icons.Default.Star, contentDescription = null, tint = AppColors.Warning, modifier = Modifier.size(12.dp))
+                        Text(" ${String.format("%.1f", meal.averageRating)}", fontSize = AppTextSizes.micro)
                     }
                 }
             }
@@ -376,32 +380,32 @@ fun VendorSearchResultCard(vendor: Vendor, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = AppShapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(AppSpacing.mediumSmall), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
                 model = vendor.logoUrl ?: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200",
                 contentDescription = null,
                 modifier = Modifier
                     .size(80.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(AppShapes.small),
                 contentScale = ContentScale.Crop
             )
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(AppSpacing.medium))
             Column(modifier = Modifier.weight(1f)) {
-                Text(vendor.businessName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(vendor.businessName, fontWeight = FontWeight.Bold, fontSize = AppTextSizes.body)
                 Text(
                     vendor.businessTypes.filterNotNull().joinToString(", ") { it.displayName },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(AppSpacing.xSmall))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(14.dp))
-                    Text(" ${vendor.rating}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(" • ${vendor.deliveryTimeMin} min", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Default.Star, contentDescription = null, tint = AppColors.Warning, modifier = Modifier.size(14.dp))
+                    Text(" ${vendor.rating}", fontSize = AppTextSizes.caption, fontWeight = FontWeight.Bold)
+                    Text(" • ${vendor.deliveryTimeMin} min", fontSize = AppTextSizes.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
@@ -414,32 +418,32 @@ fun SearchShimmerContent(mode: SearchMode) {
     if (mode == SearchMode.FOOD) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(AppSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             items(6) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.LightGray.copy(alpha = 0.3f))
+                        .clip(AppShapes.medium)
+                        .background(AppColors.TextSecondary.copy(alpha = 0.3f))
                 )
             }
         }
     } else {
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)
         ) {
             items(4) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(100.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.LightGray.copy(alpha = 0.3f))
+                        .clip(AppShapes.medium)
+                        .background(AppColors.TextSecondary.copy(alpha = 0.3f))
                 ) {}
             }
         }

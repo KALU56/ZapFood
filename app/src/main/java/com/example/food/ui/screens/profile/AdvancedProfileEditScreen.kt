@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.profile
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,7 +55,7 @@ fun AdvancedProfileEditScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Color(0xFF0F0F0F)
+        containerColor = AppColors.Background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -64,7 +67,7 @@ fun AdvancedProfileEditScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp)
+                    .padding(AppSpacing.large)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -73,10 +76,10 @@ fun AdvancedProfileEditScreen(
                     displayName = user?.displayName,
                     modifier = Modifier.size(120.dp),
                     borderWidth = 2.dp,
-                    borderColor = Color(0xFFF16B24)
+                    borderColor = AppColors.Primary
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.xLarge))
 
                 SectionTitle("General Info")
                 CustomTextField(
@@ -85,14 +88,14 @@ fun AdvancedProfileEditScreen(
                     placeholder = "Full Name",
                     leadingIcon = Icons.Default.Person
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.medium))
                 CustomTextField(
                     value = email,
                     onValueChange = { email = it },
                     placeholder = "Email Address",
                     leadingIcon = Icons.Default.Email
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.medium))
                 CustomTextField(
                     value = phoneNumber,
                     onValueChange = { phoneNumber = it },
@@ -100,12 +103,12 @@ fun AdvancedProfileEditScreen(
                     leadingIcon = Icons.Default.Phone
                 )
                 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.large))
                 
                 SectionTitle("Identity & Bio")
                 // Gender Selection
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = AppSpacing.medium),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -116,9 +119,9 @@ fun AdvancedProfileEditScreen(
                         RadioButton(
                             selected = gender.equals("Male", ignoreCase = true),
                             onClick = { gender = "Male" },
-                            colors = RadioButtonDefaults.colors(selectedColor = Color(0xFFF16B24), unselectedColor = Color.Gray)
+                            colors = RadioButtonDefaults.colors(selectedColor = AppColors.Primary, unselectedColor = AppColors.TextMuted)
                         )
-                        Text("Male", color = Color.White, fontSize = 16.sp)
+                        Text("Male", color = AppColors.TextPrimary, fontSize = AppTextSizes.body)
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -127,9 +130,9 @@ fun AdvancedProfileEditScreen(
                         RadioButton(
                             selected = gender.equals("Female", ignoreCase = true),
                             onClick = { gender = "Female" },
-                            colors = RadioButtonDefaults.colors(selectedColor = Color(0xFFF16B24), unselectedColor = Color.Gray)
+                            colors = RadioButtonDefaults.colors(selectedColor = AppColors.Primary, unselectedColor = AppColors.TextMuted)
                         )
-                        Text("Female", color = Color.White, fontSize = 16.sp)
+                        Text("Female", color = AppColors.TextPrimary, fontSize = AppTextSizes.body)
                     }
                 }
                 CustomTextField(
@@ -158,10 +161,10 @@ fun AdvancedProfileEditScreen(
                             onNavigateBack()
                         }
                     },
-                    backgroundColor = Color(0xFFF16B24)
+                    backgroundColor = AppColors.Primary
                 )
                 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.xLarge))
             }
         }
     }
@@ -171,11 +174,11 @@ fun AdvancedProfileEditScreen(
 private fun SectionTitle(title: String) {
     Text(
         text = title,
-        fontSize = 16.sp,
+        fontSize = AppTextSizes.body,
         fontWeight = FontWeight.Bold,
-        color = Color.White,
+        color = AppColors.TextPrimary,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp)
+            .padding(bottom = AppSpacing.mediumSmall)
     )
 }

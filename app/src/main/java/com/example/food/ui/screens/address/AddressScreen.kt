@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.address
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -46,30 +50,30 @@ fun AddressScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAddAddress,
-                containerColor = Color(0xFFF16B24),
-                contentColor = Color.White
+                containerColor = AppColors.Primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Address")
             }
         },
-        containerColor = Color(0xFF0F0F0F)
+        containerColor = AppColors.Background
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
+                .padding(AppSpacing.medium)
         ) {
             if (isLoading && addresses.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFFF16B24))
+                    CircularProgressIndicator(color = AppColors.Primary)
                 }
             } else if (addresses.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No addresses saved yet.", color = Color.Gray)
+                    Text("No addresses saved yet.", color = AppColors.TextMuted)
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(AppSpacing.medium)) {
                     items(addresses) { address ->
                         AddressItem(
                             address = address,
@@ -95,10 +99,10 @@ fun AddressItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onEdit() },
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
-        shape = RoundedCornerShape(12.dp)
+        colors = CardDefaults.cardColors(containerColor = AppColors.BackgroundSecondary),
+        shape = AppShapes.small
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(AppSpacing.medium)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -108,56 +112,56 @@ fun AddressItem(
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
-                        tint = Color(0xFFF16B24),
+                        tint = AppColors.Primary,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AppSpacing.small))
                     Text(
                         text = address.label,
-                        color = Color.White,
+                        color = AppColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = AppTextSizes.body
                     )
                 }
                 
                 if (address.isDefault) {
                     Surface(
-                        color = Color(0xFFF16B24).copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(4.dp)
+                        color = AppColors.Primary.copy(alpha = 0.2f),
+                        shape = AppShapes.small
                     ) {
                         Text(
                             text = "DEFAULT",
-                            color = Color(0xFFF16B24),
-                            fontSize = 10.sp,
+                            color = AppColors.Primary,
+                            fontSize = AppTextSizes.micro,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.xxSmall)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             
             Text(
                 text = "${address.city}, ${address.subcity}, Woreda ${address.woreda}",
-                color = Color.LightGray,
-                fontSize = 14.sp
+                color = AppColors.TextSecondary,
+                fontSize = AppTextSizes.small
             )
             Text(
                 text = "Kebele ${address.kebele}, ${address.street}",
-                color = Color.LightGray,
-                fontSize = 14.sp
+                color = AppColors.TextSecondary,
+                fontSize = AppTextSizes.small
             )
             if (address.landmark.isNotEmpty()) {
                 Text(
                     text = "Landmark: ${address.landmark}",
-                    color = Color.Gray,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 4.dp)
+                    color = AppColors.TextMuted,
+                    fontSize = AppTextSizes.caption,
+                    modifier = Modifier.padding(top = AppSpacing.xSmall)
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -165,11 +169,11 @@ fun AddressItem(
             ) {
                 if (!address.isDefault) {
                     TextButton(onClick = onSetDefault) {
-                        Text("Set Default", color = Color(0xFFF16B24))
+                        Text("Set Default", color = AppColors.Primary)
                     }
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Gray)
+                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = AppColors.TextMuted)
                 }
             }
         }

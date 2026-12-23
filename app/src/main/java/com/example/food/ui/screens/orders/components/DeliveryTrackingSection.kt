@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.orders.components
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -57,29 +61,29 @@ fun DeliveryTrackingSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp)
+            .padding(vertical = AppSpacing.mediumSmall)
     ) {
         Text(
             text = "Delivery Tracking",
-            fontSize = 18.sp,
+            fontSize = AppTextSizes.subheading,
             fontWeight = FontWeight.Bold,
-            color = Color.White
+            color = AppColors.TextPrimary
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
 
         if (isCancelled) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF2A1A1A),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.Red)
+                color = AppColors.Card,
+                shape = AppShapes.small,
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Error)
             ) {
                 Text(
                     text = "Order Cancelled",
-                    color = Color.Red,
+                    color = AppColors.Error,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp),
-                    fontSize = 16.sp
+                    modifier = Modifier.padding(AppSpacing.medium),
+                    fontSize = AppTextSizes.body
                 )
             }
             return
@@ -88,21 +92,21 @@ fun DeliveryTrackingSection(
         if (delivererAssigned) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1A1A1A),
-                shape = RoundedCornerShape(12.dp)
+                color = AppColors.BackgroundSecondary,
+                shape = AppShapes.small
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(AppSpacing.medium),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(text = "Assigned deliverer", fontSize = 12.sp, color = Color.Gray)
-                        Text(text = order.delivererName.ifBlank { "Student" }, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(text = "Assigned deliverer", fontSize = AppTextSizes.caption, color = AppColors.TextMuted)
+                        Text(text = order.delivererName.ifBlank { "Student" }, fontSize = AppTextSizes.body, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
                         if (order.delivererPhone.isNotBlank()) {
-                            Text(text = order.delivererPhone, fontSize = 13.sp, color = Color.LightGray)
+                            Text(text = order.delivererPhone, fontSize = AppTextSizes.small, color = AppColors.TextSecondary)
                         }
                     }
 
@@ -112,26 +116,29 @@ fun DeliveryTrackingSection(
                                 val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${order.delivererPhone}"))
                                 context.startActivity(intent)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009B4D)),
-                            shape = RoundedCornerShape(8.dp)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AppColors.Success,
+                                contentColor = AppColors.OnSuccess
+                            ),
+                            shape = AppShapes.small
                         ) {
                             Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Call", fontSize = 12.sp)
+                            Spacer(modifier = Modifier.width(AppSpacing.xSmall))
+                            Text("Call", fontSize = AppTextSizes.caption)
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
         }
 
         // Progress Steps List
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF1A1A1A),
-            shape = RoundedCornerShape(12.dp)
+            color = AppColors.BackgroundSecondary,
+            shape = AppShapes.small
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(AppSpacing.medium)) {
                 DeliveryStepRow("Order Placed", isPlaced, isAccepted)
                 DeliveryStepRow("Accepted", isAccepted, isPreparing)
                 DeliveryStepRow("Preparing", isPreparing, isReady)
@@ -149,7 +156,7 @@ fun DeliveryStepRow(title: String, isDone: Boolean, isCurrent: Boolean, isLast: 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = AppSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -158,27 +165,27 @@ fun DeliveryStepRow(title: String, isDone: Boolean, isCurrent: Boolean, isLast: 
                 .clip(CircleShape)
                 .background(
                     when {
-                        isDone -> Color(0xFF009B4D)
-                        isCurrent -> Color(0xFFF16B24)
-                        else -> Color(0xFF333333)
+                        isDone -> AppColors.Success
+                        isCurrent -> AppColors.Primary
+                        else -> AppColors.Border
                     }
                 ),
             contentAlignment = Alignment.Center
         ) {
             if (isDone) {
-                Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Check, contentDescription = null, tint = AppColors.OnSuccess, modifier = Modifier.size(14.dp))
             } else if (isCurrent) {
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Color.White))
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onPrimary))
             }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
 
         Text(
             text = title,
-            fontSize = 14.sp,
+            fontSize = AppTextSizes.small,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (isDone || isCurrent) Color.White else Color.Gray
+            color = if (isDone || isCurrent) AppColors.TextPrimary else AppColors.TextMuted
         )
     }
 }

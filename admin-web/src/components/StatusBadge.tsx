@@ -4,15 +4,15 @@ type Tone = "green" | "amber" | "red" | "blue" | "purple" | "neutral";
 
 const TONE_MAP: Record<Tone, string> = {
   green:
-    "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#22C55E]/10 dark:text-[#4ADE80] dark:border-[#22C55E]/25",
+    "bg-zf-success/10 text-zf-success border-zf-success/30 dark:bg-zf-success/10 dark:text-zf-success dark:border-zf-success/30",
   amber:
-    "bg-amber-50 text-amber-700 border-amber-200 dark:bg-[#F59E0B]/10 dark:text-[#FBBF24] dark:border-[#F59E0B]/25",
-  red: "bg-red-50 text-red-700 border-red-200 dark:bg-[#EF4444]/10 dark:text-[#F87171] dark:border-[#EF4444]/25",
-  blue: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-[#3B82F6]/10 dark:text-[#60A5FA] dark:border-[#3B82F6]/25",
+    "bg-zf-warning/10 text-zf-warning border-zf-warning/30 dark:bg-zf-warning/10 dark:text-zf-warning dark:border-zf-warning/30",
+  red: "bg-zf-error/10 text-zf-error border-zf-error/30 dark:bg-zf-error/10 dark:text-zf-error dark:border-zf-error/30",
+  blue: "bg-zf-secondary/10 text-zf-secondary border-zf-secondary/30 dark:bg-zf-secondary/10 dark:text-zf-secondary dark:border-zf-secondary/30",
   purple:
-    "bg-purple-50 text-purple-700 border-purple-200 dark:bg-[#A855F7]/10 dark:text-[#C084FC] dark:border-[#A855F7]/25",
+    "bg-zf-secondary/10 text-zf-secondary border-zf-secondary/30 dark:bg-zf-secondary/10 dark:text-zf-secondary dark:border-zf-secondary/30",
   neutral:
-    "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-[#6B7280]/10 dark:text-[#9CA3AF] dark:border-[#6B7280]/25",
+    "bg-zf-elevated text-zf-secondary-text border-zf-border dark:bg-zf-elevated dark:text-zf-secondary-text dark:border-zf-border",
 };
 
 export function inferStatusTone(status?: string | null): Tone {

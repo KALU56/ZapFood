@@ -1,5 +1,7 @@
 package com.example.food.ui.navigation
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -77,10 +79,52 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeliveryDining
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.res.stringResource
+import com.example.food.data.datastore.AppModePreferenceState
+import com.example.food.data.datastore.DeliveryPreferences
+import com.example.food.data.model.AppMode
+import com.example.food.data.model.AppModePolicy
+import com.example.food.data.model.OrderStatus
+import com.example.food.ui.components.LocalModeSwitchState
+import com.example.food.ui.components.ModeSwitchState
+import com.example.food.ui.viewmodel.DeliveryViewModel
+import com.example.food.ui.components.AppBottomBar
+import com.example.food.ui.components.BottomNavItem
+import com.example.food.ui.components.systemAnimationsEnabled
+import androidx.compose.foundation.layout.navigationBarsPadding
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavigation(
     navController: NavHostController,
@@ -99,6 +143,90 @@ fun AppNavigation(
     val user by userViewModel.user.collectAsState()
     val userRole = user?.role ?: com.example.food.data.model.UserRole.CUSTOMER
     NotificationPermissionPrompt(user?.userId)
+
+    val context = LocalContext.current
+    val deliveryPreferences = remember(context) {
+        DeliveryPreferences(context.applicationContext)
+    }
+    val deliveryViewModel: DeliveryViewModel = viewModel()
+    val deliveryState by deliveryViewModel.uiState.collectAsState()
+    val modePreference by deliveryPreferences.observeAppMode(user?.userId)
+        .collectAsState(initial = AppModePreferenceState())
+    var appMode by rememberSaveable { mutableStateOf(AppMode.CUSTOMER) }
+    var selectedDeliveryTab by rememberSaveable { mutableIntStateOf(0) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    var showGuide by rememberSaveable { mutableStateOf(false) }
+    var lastSignedInUserId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(
+        user?.userId,
+        user?.role,
+        user?.deliveryStatus,
+        user?.isActive,
+        modePreference.isLoaded,
+        modePreference.savedMode,
+        appMode,
+        deliveryState.activeDelivery?.orderId
+    ) {
+        val loadedUser = user
+        val activeExists = deliveryState.activeDelivery != null &&
+            deliveryState.activeDelivery?.status != OrderStatus.DELIVERED
+        val decision = AppModePolicy.resolve(
+            currentMode = appMode,
+            savedMode = modePreference.savedMode,
+            savedUserId = loadedUser?.userId,
+            currentUserId = loadedUser?.userId,
+            deliveryStatus = loadedUser?.deliveryStatus,
+            isActive = loadedUser?.isActive == true,
+            role = loadedUser?.role ?: com.example.food.data.model.UserRole.CUSTOMER,
+            activeDeliveryExists = activeExists
+        )
+        if (decision.leaveDeliveryWithMessage) {
+            snackbarHostState.showSnackbar(context.getString(R.string.mode_delivery_access_removed))
+        }
+        if (decision.mode != appMode) {
+            appMode = decision.mode
+            loadedUser?.userId?.let { userId ->
+                deliveryPreferences.setAppMode(userId, decision.mode)
+            }
+        }
+        if (!decision.showSwitch && appMode == AppMode.DELIVERY) {
+            appMode = AppMode.CUSTOMER
+        }
+        if (decision.showSwitch && loadedUser?.userId != null &&
+            !modePreference.guideSeen
+        ) {
+            showGuide = true
+        }
+    }
+
+    LaunchedEffect(user?.userId, user?.deliveryStatus, user?.isActive) {
+        val loadedUser = user
+        if (
+            loadedUser?.role == com.example.food.data.model.UserRole.CUSTOMER &&
+            loadedUser.deliveryStatus == "approved" &&
+            loadedUser.isActive
+        ) {
+            deliveryViewModel.startObserving(true)
+        } else {
+            deliveryViewModel.stopObserving()
+        }
+    }
+
+    LaunchedEffect(user?.userId) {
+        val userId = user?.userId
+        if (userId == null) {
+            appMode = AppMode.CUSTOMER
+            lastSignedInUserId?.let { signedOutUserId ->
+                scope.launch { deliveryPreferences.clearAppMode(signedOutUserId) }
+                lastSignedInUserId = null
+            }
+        } else {
+            lastSignedInUserId = userId
+        }
+    }
 
     val customerBottomBarRoutes = listOf(
         Screen.Home.route,
@@ -191,7 +319,9 @@ fun AppNavigation(
     // Redirect signed-in users to their role-specific entry point after profile loading.
     LaunchedEffect(user, currentRoute) {
         val loadedUser = user ?: return@LaunchedEffect
-        if (currentRoute == Screen.DeliveryBoard.route && loadedUser.deliveryStatus != "approved") {
+        if (currentRoute == Screen.DeliveryBoard.route &&
+            (loadedUser.deliveryStatus != "approved" || !loadedUser.isActive)
+        ) {
             navController.navigate(Screen.Profile.route) {
                 popUpTo(Screen.DeliveryBoard.route) { inclusive = true }
             }
@@ -218,8 +348,66 @@ fun AppNavigation(
 
     }
 
+    val approvedAndActive =
+        user?.role == com.example.food.data.model.UserRole.CUSTOMER &&
+            user?.deliveryStatus == "approved" &&
+            user?.isActive == true
+    val activeDeliveryExists = deliveryState.activeDelivery != null &&
+        deliveryState.activeDelivery?.status != OrderStatus.DELIVERED
+
+    fun changeMode(target: AppMode) {
+        val canSwitch = approvedAndActive
+        val nextMode = if (target == AppMode.DELIVERY && !canSwitch) {
+            AppMode.CUSTOMER
+        } else {
+            target
+        }
+        if (!canSwitch && target == AppMode.DELIVERY) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.mode_delivery_access_removed)
+                )
+            }
+            return
+        }
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        appMode = nextMode
+        selectedDeliveryTab = 0
+        val userId = user?.userId
+        if (userId != null) {
+            scope.launch { deliveryPreferences.setAppMode(userId, nextMode) }
+        }
+        navController.navigate(
+            if (nextMode == AppMode.DELIVERY) Screen.DeliveryBoard.route else Screen.Home.route
+        ) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                context.getString(
+                    if (nextMode == AppMode.DELIVERY) R.string.mode_delivery_on
+                    else R.string.mode_customer_on
+                )
+            )
+        }
+    }
+
+    val modeSwitchState = ModeSwitchState(
+        show = approvedAndActive,
+        mode = appMode,
+        onModeChange = ::changeMode
+    )
+
+    CompositionLocalProvider(LocalModeSwitchState provides modeSwitchState) {
     Scaffold(
-        containerColor = if (userRole == com.example.food.data.model.UserRole.VENDOR || userRole == com.example.food.data.model.UserRole.ADMIN) androidx.compose.ui.graphics.Color(0xFF0F0F0F) else androidx.compose.ui.graphics.Color.Unspecified,
+        containerColor = if (userRole == com.example.food.data.model.UserRole.VENDOR || userRole == com.example.food.data.model.UserRole.ADMIN) AppColors.Background else androidx.compose.ui.graphics.Color.Unspecified,
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding().padding(bottom = 72.dp)
+            )
+        },
         bottomBar = {
             if (userRole == com.example.food.data.model.UserRole.VENDOR) {
                 // Vendor Merchant OS Navigation
@@ -239,28 +427,93 @@ fun AppNavigation(
                     )
                 }
             } else if (userRole == com.example.food.data.model.UserRole.CUSTOMER) {
-                // Customer Navigation
-                if (currentRoute in customerBottomBarRoutes) {
-                    BottomNavBar(
-                        currentRoute = currentRoute,
-                        onNavigate = { route ->
-                            navController.navigate(route) {
-                                popUpTo(Screen.Home.route) {
-                                    saveState = true
+                when {
+                    appMode == AppMode.DELIVERY && currentRoute == Screen.DeliveryBoard.route ->
+                        AppBottomBar(
+                            items = listOf(
+                                BottomNavItem.DeliveryAvailable,
+                                BottomNavItem.DeliveryActive,
+                                BottomNavItem.DeliveryHistory
+                            ),
+                            currentRoute = when (selectedDeliveryTab) {
+                                1 -> BottomNavItem.DeliveryActive.route
+                                2 -> BottomNavItem.DeliveryHistory.route
+                                else -> Screen.DeliveryBoard.route
+                            },
+                            onNavigate = { route ->
+                                selectedDeliveryTab = when (route) {
+                                    BottomNavItem.DeliveryActive.route -> 1
+                                    BottomNavItem.DeliveryHistory.route -> 2
+                                    else -> 0
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    currentRoute in customerBottomBarRoutes ->
+                        AppBottomBar(
+                            items = listOf(
+                                BottomNavItem.Home,
+                                BottomNavItem.Menu,
+                                BottomNavItem.Cart,
+                                BottomNavItem.Profile
+                            ),
+                            currentRoute = currentRoute,
+                            onNavigate = { route ->
+                                navController.navigate(route) {
+                                    popUpTo(Screen.Home.route) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        )
                 }
             }
         }
     ) { innerPadding ->
-        NavHost(
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            if (appMode == AppMode.CUSTOMER && activeDeliveryExists && approvedAndActive) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppSpacing.mediumSmall, vertical = AppSpacing.small),
+                    colors = CardDefaults.cardColors(
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.mediumSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mode_active_delivery_banner),
+                            style = androidx.compose.material3.MaterialTheme.typography.labelLarge
+                        )
+                        Button(onClick = { changeMode(AppMode.DELIVERY) }) {
+                            Text(stringResource(R.string.mode_active_delivery_open))
+                        }
+                    }
+                }
+            }
+            NavHost(
             navController = navController,
             startDestination = Screen.Splash.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.weight(1f),
+            enterTransition = {
+                if (systemAnimationsEnabled(context)) {
+                    fadeIn(tween(300, easing = FastOutSlowInEasing))
+                } else {
+                    EnterTransition.None
+                }
+            },
+            exitTransition = {
+                if (systemAnimationsEnabled(context)) {
+                    fadeOut(tween(300, easing = FastOutSlowInEasing))
+                } else {
+                    ExitTransition.None
+                }
+            }
         ) {
         
             composable(route = Screen.Splash.route) {
@@ -476,8 +729,11 @@ fun AppNavigation(
                     ) {
                         CircularProgressIndicator()
                     }
-                    user?.deliveryStatus == "approved" -> DeliveryDashboardScreen(
+                    user?.deliveryStatus == "approved" && user?.isActive == true -> DeliveryDashboardScreen(
                         userViewModel = userViewModel,
+                        deliveryViewModel = deliveryViewModel,
+                        initialTab = selectedDeliveryTab,
+                        onTabSelected = { selectedDeliveryTab = it },
                         onLogout = {
                             navController.navigate(Screen.Welcome.route) {
                                 popUpTo(0) { inclusive = true }
@@ -644,12 +900,12 @@ fun AppNavigation(
 
             composable(route = Screen.AdminWebsite.route) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(AppSpacing.large),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text("Admin works on the website")
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(AppSpacing.medium))
                     Button(
                         onClick = {
                             authViewModel.logout {
@@ -786,7 +1042,52 @@ fun AppNavigation(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+            }
         }
+        if (showGuide) {
+            ModalBottomSheet(
+                onDismissRequest = {
+                    showGuide = false
+                    user?.userId?.let { userId ->
+                        scope.launch { deliveryPreferences.markGuideSeen(userId) }
+                    }
+                },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(AppSpacing.large),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Default.DeliveryDining,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
+                    Text(
+                        stringResource(R.string.mode_guide_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Spacer(modifier = Modifier.height(AppSpacing.small))
+                    Text(stringResource(R.string.mode_guide_line_one))
+                    Text(stringResource(R.string.mode_guide_line_two))
+                    Spacer(modifier = Modifier.height(AppSpacing.medium))
+                    Button(
+                        onClick = {
+                            showGuide = false
+                            user?.userId?.let { userId ->
+                                scope.launch { deliveryPreferences.markGuideSeen(userId) }
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.mode_guide_got_it))
+                    }
+                }
+            }
+        }
+    }
     }
 }
 

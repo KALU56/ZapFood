@@ -1,5 +1,8 @@
 package com.example.food.ui.components
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,29 +22,30 @@ fun CustomSnackbar(
     snackbarData: SnackbarData,
     isError: Boolean = false
 ) {
-    val backgroundColor = if (isError) Color(0xFFD32F2F) else Color(0xFF388E3C)
+    val backgroundColor = if (isError) AppColors.Error else AppColors.Success
+    val contentColor = if (isError) MaterialTheme.colorScheme.onError else AppColors.OnSuccess
     val icon = if (isError) Icons.Default.Error else Icons.Default.CheckCircle
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .background(backgroundColor, RoundedCornerShape(8.dp))
-            .padding(16.dp)
+            .padding(AppSpacing.medium)
+            .background(backgroundColor, AppShapes.small)
+            .padding(AppSpacing.medium)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = if (isError) "Error" else "Success",
-                tint = Color.White,
+                tint = contentColor,
                 modifier = Modifier.size(24.dp)
             )
             Text(
                 text = snackbarData.visuals.message,
-                color = Color.White,
+                color = contentColor,
                 fontWeight = FontWeight.Medium,
                 style = MaterialTheme.typography.bodyMedium
             )

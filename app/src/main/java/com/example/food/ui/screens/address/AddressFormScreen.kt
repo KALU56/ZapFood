@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.address
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -50,7 +53,7 @@ fun AddressFormScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(AppColors.Background)
     ) {
         TopNavBar(
             title = if (addressId == null) "Add Address" else "Edit Address",
@@ -60,7 +63,7 @@ fun AddressFormScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
+                .padding(AppSpacing.large)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -70,7 +73,7 @@ fun AddressFormScreen(
                 placeholder = "Address Label (e.g. Home, Work)",
                 leadingIcon = Icons.Default.Label
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             
             CustomTextField(
                 value = city,
@@ -78,7 +81,7 @@ fun AddressFormScreen(
                 placeholder = "City",
                 leadingIcon = Icons.Default.LocationCity
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -89,7 +92,7 @@ fun AddressFormScreen(
                         leadingIcon = Icons.Default.Map
                     )
                 }
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.medium))
                 Box(modifier = Modifier.weight(1f)) {
                     CustomTextField(
                         value = woreda,
@@ -99,7 +102,7 @@ fun AddressFormScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -110,7 +113,7 @@ fun AddressFormScreen(
                         leadingIcon = Icons.Default.Map
                     )
                 }
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.medium))
                 Box(modifier = Modifier.weight(1f)) {
                     CustomTextField(
                         value = street,
@@ -120,7 +123,7 @@ fun AddressFormScreen(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = landmark,
@@ -128,7 +131,7 @@ fun AddressFormScreen(
                 placeholder = "Landmark (e.g. Near Unity University)",
                 leadingIcon = Icons.Default.Flag
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = phoneNumber,
@@ -137,7 +140,7 @@ fun AddressFormScreen(
                 leadingIcon = Icons.Default.Phone
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.large))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -146,9 +149,9 @@ fun AddressFormScreen(
                 Checkbox(
                     checked = isDefault,
                     onCheckedChange = { isDefault = it },
-                    colors = CheckboxDefaults.colors(checkedColor = Color(0xFFF16B24))
+                    colors = CheckboxDefaults.colors(checkedColor = AppColors.Primary)
                 )
-                Text("Set as default delivery address", color = Color.White, fontSize = 14.sp)
+                Text("Set as default delivery address", color = AppColors.TextPrimary, fontSize = AppTextSizes.small)
             }
 
             Spacer(modifier = Modifier.height(48.dp))
@@ -176,12 +179,12 @@ fun AddressFormScreen(
                     }
                 },
                 enabled = !isLoading && subcity.isNotEmpty() && woreda.isNotEmpty(),
-                backgroundColor = Color(0xFFF16B24)
+                backgroundColor = AppColors.Primary
             )
 
             if (isLoading) {
-                Spacer(modifier = Modifier.height(16.dp))
-                CircularProgressIndicator(color = Color(0xFFF16B24))
+                Spacer(modifier = Modifier.height(AppSpacing.medium))
+                CircularProgressIndicator(color = AppColors.Primary)
             }
         }
     }

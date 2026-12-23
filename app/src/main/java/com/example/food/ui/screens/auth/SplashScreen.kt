@@ -1,5 +1,6 @@
 package com.example.food.ui.screens.auth
 
+import com.example.food.ui.theme.AppTextSizes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,7 +49,7 @@ fun SplashScreen(
         Text(
             text = "ZapFood",
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 40.sp,
+            fontSize = AppTextSizes.hero,
             fontWeight = FontWeight.Bold,
             letterSpacing = 2.sp
         )

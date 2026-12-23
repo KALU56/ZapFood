@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.auth
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -64,39 +68,39 @@ fun SignUpScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0F0F))
+            .background(AppColors.Background)
     ) {
         TopNavBar(title = "Sign Up", onBackClick = onNavigateToLogin)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = AppSpacing.large)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             Text(
                 text = "Create Account",
-                fontSize = 28.sp,
+                fontSize = AppTextSizes.headline,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = AppColors.TextPrimary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             Text(
                 text = "Join ZapFood today",
-                fontSize = 16.sp,
-                color = Color.Gray
+                fontSize = AppTextSizes.body,
+                color = AppColors.TextMuted
             )
             
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
 
             // Role Selector
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF1A1A1A), RoundedCornerShape(12.dp))
-                    .padding(4.dp)
+                    .background(AppColors.BackgroundSecondary, AppShapes.small)
+                    .padding(AppSpacing.xSmall)
             ) {
                 RoleTab(
                     text = "Customer",
@@ -112,7 +116,7 @@ fun SignUpScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.large))
 
             CustomTextField(
                 value = fullName,
@@ -124,7 +128,7 @@ fun SignUpScreen(
                 leadingIcon = Icons.Default.Person,
                 errorText = fullNameError
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = email,
@@ -137,7 +141,7 @@ fun SignUpScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 errorText = emailError
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = password,
@@ -156,11 +160,11 @@ fun SignUpScreen(
                 trailingIcon = {
                     val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = Color.Gray)
+                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = AppColors.TextMuted)
                     }
                 }
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = confirmPassword,
@@ -176,22 +180,22 @@ fun SignUpScreen(
                 trailingIcon = {
                     val image = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = Color.Gray)
+                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = AppColors.TextMuted)
                     }
                 }
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
             
             PrimaryButton(
                 text = "Create Account",
                 onClick = { viewModel.register(fullName, email, password, selectedRole) },
                 enabled = isFormValid && authState !is AdvancedAuthState.Loading,
                 isLoading = authState is AdvancedAuthState.Loading,
-                backgroundColor = Color(0xFFF16B24)
+                backgroundColor = AppColors.Primary
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             
             val context = LocalContext.current
             OutlinedButton(
@@ -199,41 +203,41 @@ fun SignUpScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF16B24)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF16B24))
+                shape = AppShapes.small,
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Primary),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Primary)
             ) {
                 Icon(
                     imageVector = Icons.Default.AccountCircle,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
                 Text(text = "Sign Up with Google", fontWeight = FontWeight.Bold)
             }
 
             if (authState is AdvancedAuthState.Error) {
                 Text(
                     text = (authState as AdvancedAuthState.Error).message,
-                    color = Color(0xFFE57373),
-                    modifier = Modifier.padding(top = 16.dp)
+                    color = AppColors.Error,
+                    modifier = Modifier.padding(top = AppSpacing.medium)
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
             Row(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(text = "Already have an account? ", color = Color.Gray)
+                Text(text = "Already have an account? ", color = AppColors.TextMuted)
                 Text(
                     text = "Log In",
-                    color = Color(0xFFF16B24),
+                    color = AppColors.Primary,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onNavigateToLogin() }
                 )
             }
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
         }
     }
 }
@@ -244,15 +248,15 @@ fun RoleTab(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Mo
         modifier = modifier
             .height(48.dp)
             .clickable { onClick() },
-        color = if (isSelected) Color(0xFFF16B24) else Color.Transparent,
-        shape = RoundedCornerShape(8.dp)
+        color = if (isSelected) AppColors.Primary else Color.Transparent,
+        shape = AppShapes.small
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                color = if (isSelected) Color.White else Color.Gray,
+                color = if (isSelected) AppColors.TextPrimary else AppColors.TextMuted,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = AppTextSizes.small
             )
         }
     }

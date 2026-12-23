@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.vendor.components
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppShapes
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
@@ -41,17 +44,17 @@ fun VendorDeliverySection(
 
     val context = LocalContext.current
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.small),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+        shape = AppShapes.small
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
             Text(
                 stringResource(R.string.delivery_section_title),
-                fontSize = 14.sp,
+                fontSize = AppTextSizes.small,
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             Text(
                 text = if (order.delivererId.isBlank()) {
                     stringResource(R.string.delivery_waiting_deliverer)
@@ -61,14 +64,14 @@ fun VendorDeliverySection(
                         order.delivererName.ifBlank { order.delivererId }
                     )
                 },
-                fontSize = 13.sp
+                fontSize = AppTextSizes.small
             )
             if (order.delivererPhone.isNotBlank()) {
                 Text(
                     stringResource(R.string.delivery_phone, order.delivererPhone),
-                    fontSize = 13.sp
+                    fontSize = AppTextSizes.small
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
                 Button(
                     onClick = {
                         context.startActivity(
@@ -79,7 +82,7 @@ fun VendorDeliverySection(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.Phone, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AppSpacing.small))
                     Text(stringResource(R.string.call_deliverer))
                 }
             }
@@ -87,13 +90,13 @@ fun VendorDeliverySection(
                 DeliveryScreenPolicy.primaryAction(order, DeliveryActor.VENDOR) ==
                 DeliveryAction.HAND_OVER
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
                 Text(
                     stringResource(R.string.vendor_handover_payment_note),
-                    fontSize = 12.sp,
+                    fontSize = AppTextSizes.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppSpacing.small))
                 Button(
                     onClick = onHandOver,
                     enabled = !isWriting,
@@ -107,7 +110,7 @@ fun VendorDeliverySection(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AppSpacing.small))
                     }
                     Text(
                         if (isWriting) stringResource(R.string.delivery_write_in_progress)

@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.vendor
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,6 +24,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.components.AppearanceSettingsCard
+import com.example.food.ui.viewmodel.SettingsViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.VendorStateManager
 import com.example.food.ui.viewmodel.VerifyEtKeyViewModel
@@ -31,11 +37,13 @@ fun VendorStoreScreen(
     userViewModel: UserViewModel,
     vendorStateManager: VendorStateManager,
     onLogout: () -> Unit,
-    verifyEtKeyViewModel: VerifyEtKeyViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    verifyEtKeyViewModel: VerifyEtKeyViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    settingsViewModel: SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val user by userViewModel.user.collectAsState()
     val vendor by vendorStateManager.vendor.collectAsState()
     val verifyEtKeyState by verifyEtKeyViewModel.uiState.collectAsState()
+    val theme by settingsViewModel.theme.collectAsState()
     var accountType by remember { mutableStateOf("") }
     var accountNumber by remember { mutableStateOf("") }
     var accountName by remember { mutableStateOf("") }
@@ -57,14 +65,14 @@ fun VendorStoreScreen(
     }
     
     Scaffold(
-        containerColor = Color(0xFF0F0F0F),
+        containerColor = AppColors.Background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { TopNavBar(title = "Store Settings") }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumLarge)
         ) {
             // Profile Header
             item {
@@ -82,11 +90,18 @@ fun VendorStoreScreen(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppearanceSettingsCard(
+                    theme = theme,
+                    onThemeSelected = { settingsViewModel.setTheme(it) }
+                )
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)) {
                     Text(
                         "Receiving account",
-                        color = Color.White,
-                        fontSize = 18.sp,
+                        color = AppColors.TextPrimary,
+                        fontSize = AppTextSizes.subheading,
                         fontWeight = FontWeight.Bold
                     )
                     OutlinedTextField(
@@ -134,11 +149,11 @@ fun VendorStoreScreen(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)) {
                     Text(
                         "verify.et API key",
-                        color = Color.White,
-                        fontSize = 18.sp,
+                        color = AppColors.TextPrimary,
+                        fontSize = AppTextSizes.subheading,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -147,7 +162,7 @@ fun VendorStoreScreen(
                         } else {
                             "No verify.et key saved."
                         },
-                        color = Color.Gray
+                        color = AppColors.TextMuted
                     )
                     OutlinedTextField(
                         value = verifyEtKeyInput,
@@ -160,7 +175,7 @@ fun VendorStoreScreen(
                     verifyEtKeyState.error?.let { error ->
                         Text(error, color = MaterialTheme.colorScheme.error)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)) {
                         Button(
                             onClick = {
                                 verifyEtKeyViewModel.save(vendorId, verifyEtKeyInput) { result ->
@@ -213,15 +228,15 @@ fun VendorStoreScreen(
 
             // Logout Button
             item {
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(AppSpacing.xLarge))
                 Button(
                     onClick = onLogout,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.1f), contentColor = Color.Red),
-                    shape = RoundedCornerShape(16.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Error.copy(alpha = 0.1f), contentColor = AppColors.Error),
+                    shape = AppShapes.medium
                 ) {
                     Icon(Icons.Default.Logout, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(AppSpacing.mediumSmall))
                     Text("Logout from Portal")
                 }
             }
@@ -233,24 +248,24 @@ fun VendorStoreScreen(
 fun StoreProfileHeader(name: String, email: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF1A1A1A),
-        shape = RoundedCornerShape(24.dp)
+        color = AppColors.BackgroundSecondary,
+        shape = AppShapes.large
     ) {
-        Row(modifier = Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(AppSpacing.large), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFF16B24)),
+                    .background(AppColors.Primary),
                 contentAlignment = Alignment.Center
             ) {
                 val initial = if (name.isNotEmpty()) name.take(1).uppercase() else "V"
-                Text(initial, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(initial, color = AppColors.TextPrimary, fontSize = AppTextSizes.section, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(AppSpacing.medium))
             Column {
-                Text(name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(email, color = Color.Gray, fontSize = 14.sp)
+                Text(name, color = AppColors.TextPrimary, fontSize = AppTextSizes.title, fontWeight = FontWeight.Bold)
+                Text(email, color = AppColors.TextMuted, fontSize = AppTextSizes.small)
             }
         }
     }
@@ -263,33 +278,33 @@ fun StoreStatusCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = if (isOnline) Color(0xFF4CAF50).copy(alpha = 0.1f) else Color.Red.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (isOnline) Color(0xFF4CAF50).copy(alpha = 0.3f) else Color.Red.copy(alpha = 0.3f))
+        color = if (isOnline) AppColors.Success.copy(alpha = 0.1f) else AppColors.Error.copy(alpha = 0.1f),
+        shape = AppShapes.medium,
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (isOnline) AppColors.Success.copy(alpha = 0.3f) else AppColors.Error.copy(alpha = 0.3f))
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AppSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
                 Text(
                     text = if (isOnline) "Store is Online" else "Store is Offline",
-                    color = if (isOnline) Color(0xFF4CAF50) else Color.Red,
+                    color = if (isOnline) AppColors.Success else AppColors.Error,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = if (isOnline) "Customers can place orders now" else "You are not receiving new orders",
-                    color = Color.Gray, 
-                    fontSize = 12.sp
+                    color = AppColors.TextMuted,
+                    fontSize = AppTextSizes.caption
                 )
             }
             Switch(
                 checked = isOnline,
                 onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color(0xFF4CAF50),
-                    checkedTrackColor = Color(0xFF4CAF50).copy(alpha = 0.5f)
+                    checkedThumbColor = AppColors.Success,
+                    checkedTrackColor = AppColors.Success.copy(alpha = 0.5f)
                 )
             )
         }

@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.auth
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,7 +66,7 @@ fun LoginScreen(
 
     Scaffold(
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
-        containerColor = Color(0xFF0F0F0F)
+        containerColor = AppColors.Background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -74,21 +78,21 @@ fun LoginScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .padding(AppSpacing.large),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
             Text(
                 text = "Welcome Back!",
-                fontSize = 28.sp,
+                fontSize = AppTextSizes.headline,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = AppColors.TextPrimary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             Text(
                 text = "Please log in to your account",
-                fontSize = 16.sp,
-                color = Color.Gray
+                fontSize = AppTextSizes.body,
+                color = AppColors.TextMuted
             )
             Spacer(modifier = Modifier.height(48.dp))
 
@@ -103,7 +107,7 @@ fun LoginScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 errorText = emailError
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
 
             CustomTextField(
                 value = password,
@@ -119,35 +123,35 @@ fun LoginScreen(
                 trailingIcon = {
                     val image = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = Color.Gray)
+                        Icon(imageVector = image, contentDescription = "Toggle password visibility", tint = AppColors.TextMuted)
                     }
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
                 Text(
                     text = "Forgot Password?",
-                    color = Color(0xFFF16B24),
+                    color = AppColors.Primary,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.clickable { onNavigateToForgotPassword() }
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
             
             PrimaryButton(
                 text = "Log In",
                 onClick = { viewModel.login(email, password) },
                 enabled = email.isNotEmpty() && password.isNotEmpty() && authState !is AdvancedAuthState.Loading && emailError == null && passwordError == null,
                 isLoading = authState is AdvancedAuthState.Loading,
-                backgroundColor = Color(0xFFF16B24)
+                backgroundColor = AppColors.Primary
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.medium))
             
             val context = LocalContext.current
             OutlinedButton(
@@ -155,16 +159,16 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF16B24)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF16B24))
+                shape = AppShapes.small,
+                border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Primary),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Primary)
             ) {
                 Icon(
                     imageVector = Icons.Default.AccountCircle, // Placeholder for Google Icon
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.mediumSmall))
                 Text(text = "Sign In with Google", fontWeight = FontWeight.Bold)
             }
 
@@ -177,15 +181,15 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(text = "Don't have an account? ", color = Color.Gray)
+                Text(text = "Don't have an account? ", color = AppColors.TextMuted)
                 Text(
                     text = "Sign Up",
-                    color = Color(0xFFF16B24),
+                    color = AppColors.Primary,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onNavigateToSignUp() }
                 )
             }
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.xLarge))
         }
     }
 }

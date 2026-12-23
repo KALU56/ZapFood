@@ -101,7 +101,7 @@ export default function LoginPage() {
   const slide = HERO_SLIDES[activeSlide];
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-[#140B02]">
+    <div className="relative min-h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-zf-background-secondary">
       {/* Full-bleed food photography background */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -138,14 +138,8 @@ export default function LoginPage() {
         {/* Top Bar */}
         <div className="flex items-center justify-between zf-enter">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#161515] flex items-center justify-center shadow-lg">
-              <span
-                className="text-xl font-extrabold bg-clip-text text-transparent"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(180deg, #FFC233 0%, #F58A07 100%)",
-                }}
-              >
+            <div className="h-10 w-10 rounded-xl bg-zf-elevated flex items-center justify-center shadow-lg">
+              <span className="text-xl font-extrabold text-zf-primary">
                 Z
               </span>
             </div>
@@ -155,7 +149,7 @@ export default function LoginPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-sm font-medium text-[#FBAE05]">
+            <span className="hidden sm:inline text-sm font-medium text-zf-primary">
               Admin Operations
             </span>
             <ThemeToggle />
@@ -168,7 +162,7 @@ export default function LoginPage() {
             <span className="block">{slide.line1}</span>
             <span className="block">{slide.line2}</span>
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-white/85 max-w-md leading-relaxed">
+          <p className="mt-4 text-sm sm:text-base text-zf-text/85 max-w-md leading-relaxed">
             {slide.subline}
           </p>
 
@@ -184,8 +178,8 @@ export default function LoginPage() {
                   onClick={() => setActiveSlide(idx)}
                   className={`h-2 rounded-full transition-all cursor-pointer ${
                     active
-                      ? "w-8 bg-[#F59A08]"
-                      : "w-2 bg-white/55 hover:bg-white/80"
+                      ? "w-8 bg-zf-primary"
+                      : "w-2 bg-zf-card/55 hover:bg-zf-card/80"
                   }`}
                 />
               );
@@ -196,25 +190,25 @@ export default function LoginPage() {
 
       {/* Right Card Panel */}
       <div className="relative z-10 w-full lg:w-[540px] xl:w-[600px] p-4 sm:p-5 lg:py-5 lg:pr-5 lg:pl-0 flex items-stretch">
-        <div className="zf-enter w-full rounded-[20px] bg-[#FEFEFE] dark:bg-[#111318] border border-transparent dark:border-[#1E222B] shadow-2xl flex items-center justify-center px-6 py-10 sm:px-12 lg:px-14">
+        <div className="zf-enter w-full rounded-[20px] bg-zf-card dark:bg-zf-card border border-transparent dark:border-zf-border shadow-2xl flex items-center justify-center px-6 py-10 sm:px-12 lg:px-14">
           <div className="w-full max-w-[420px]">
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-black dark:text-white">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zf-text dark:text-zf-text">
               Welcome Back!
             </h1>
-            <p className="mt-2 text-sm sm:text-[15px] text-[#5F636B] dark:text-[#9CA3AF]">
+            <p className="mt-2 text-sm sm:text-[15px] text-zf-secondary-text dark:text-zf-secondary-text">
               Log in to manage ZapFood vendors, orders, and platform health.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               {displayError && (
-                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 text-xs text-red-700 dark:text-red-300">
-                  <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-zf-error/10 dark:bg-zf-error/10 border border-zf-error/30 dark:border-zf-error/30 text-xs text-zf-error dark:text-zf-error">
+                  <AlertCircle className="h-4 w-4 text-zf-error dark:text-zf-error shrink-0 mt-0.5" />
                   <span>{displayError}</span>
                 </div>
               )}
 
               {resetNotice && (
-                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-xs text-emerald-700 dark:text-emerald-300">
+                <div className="p-3 rounded-xl bg-zf-success/10 dark:bg-zf-success/10 border border-zf-success/30 dark:border-zf-success/30 text-xs text-zf-success dark:text-zf-success">
                   {resetNotice}
                 </div>
               )}
@@ -222,7 +216,7 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-black dark:text-[#E5E7EB] mb-2"
+                  className="block text-sm font-medium text-zf-text dark:text-zf-secondary-text mb-2"
                 >
                   Email
                 </label>
@@ -233,7 +227,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Input your email"
-                  className="w-full h-12 rounded-[10px] border border-[#E2E4E7] dark:border-[#262B36] bg-white dark:bg-[#090A0D] px-4 text-sm text-black dark:text-white placeholder:text-[#95999F] dark:placeholder:text-[#6B7280] focus:border-[#F59A08] focus:outline-none transition-colors"
+                  className="w-full h-12 rounded-[10px] border border-zf-border dark:border-zf-border bg-zf-card dark:bg-zf-background px-4 text-sm text-zf-text dark:text-zf-text placeholder:text-zf-secondary-text dark:placeholder:text-zf-muted focus:border-zf-primary focus:outline-none transition-colors"
                   required
                 />
               </div>
@@ -241,7 +235,7 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="block text-sm font-medium text-black dark:text-[#E5E7EB] mb-2"
+                  className="block text-sm font-medium text-zf-text dark:text-zf-secondary-text mb-2"
                 >
                   Password
                 </label>
@@ -253,7 +247,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Input your password"
-                    className="w-full h-12 rounded-[10px] border border-[#E2E4E7] dark:border-[#262B36] bg-white dark:bg-[#090A0D] pl-4 pr-11 text-sm text-black dark:text-white placeholder:text-[#95999F] dark:placeholder:text-[#6B7280] focus:border-[#F59A08] focus:outline-none transition-colors"
+                    className="w-full h-12 rounded-[10px] border border-zf-border dark:border-zf-border bg-zf-card dark:bg-zf-background pl-4 pr-11 text-sm text-zf-text dark:text-zf-text placeholder:text-zf-secondary-text dark:placeholder:text-zf-muted focus:border-zf-primary focus:outline-none transition-colors"
                     required
                   />
                   <button
@@ -262,7 +256,7 @@ export default function LoginPage() {
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#898D94] hover:text-black dark:hover:text-white cursor-pointer"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zf-secondary-text hover:text-zf-text dark:hover:text-white cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -278,17 +272,17 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setRememberMe((v) => !v)}
-                  className="inline-flex items-center gap-2.5 text-[#5F636B] dark:text-[#9CA3AF] cursor-pointer"
+                  className="inline-flex items-center gap-2.5 text-zf-secondary-text dark:text-zf-secondary-text cursor-pointer"
                 >
                   <span
                     className={`h-5 w-5 rounded-[6px] border flex items-center justify-center transition-colors ${
                       rememberMe
-                        ? "bg-[#161515] border-[#161515] dark:bg-[#F59A08] dark:border-[#F59A08]"
-                        : "bg-white border-[#E2E4E7] dark:bg-[#090A0D] dark:border-[#262B36]"
+                        ? "bg-zf-elevated border-zf-border dark:bg-zf-primary dark:border-zf-primary"
+                        : "bg-zf-card border-zf-border dark:bg-zf-background dark:border-zf-border"
                     }`}
                   >
                     {rememberMe && (
-                      <Check className="h-3.5 w-3.5 text-white dark:text-black stroke-[3]" />
+                      <Check className="h-3.5 w-3.5 text-white dark:text-zf-text stroke-[3]" />
                     )}
                   </span>
                   <span>Remember Me</span>
@@ -297,7 +291,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleForgotPassword}
-                  className="font-medium text-[#F59A08] hover:underline cursor-pointer"
+                  className="font-medium text-zf-primary hover:underline cursor-pointer"
                 >
                   Forgot Password?
                 </button>
@@ -308,14 +302,14 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 rounded-full bg-[#161515] hover:bg-black hover:shadow-lg dark:bg-[#1F232C] dark:hover:bg-[#2A2F3A] text-[#F59A08] font-semibold text-sm transition-all disabled:opacity-50 cursor-pointer"
+                  className="w-full h-12 rounded-full bg-zf-primary hover:bg-zf-primary/90 dark:bg-zf-primary dark:hover:bg-zf-primary/90 text-zf-background font-semibold text-sm transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? "Signing in..." : "Login"}
                 </button>
               </div>
             </form>
 
-            <p className="mt-8 text-center text-xs text-[#898D94] dark:text-[#6B7280]">
+            <p className="mt-8 text-center text-xs text-zf-secondary-text dark:text-zf-muted">
               Authorized ZapFood administrators only.
             </p>
           </div>

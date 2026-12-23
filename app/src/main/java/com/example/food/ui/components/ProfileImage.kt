@@ -1,5 +1,7 @@
 package com.example.food.ui.components
 
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -8,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -84,13 +87,13 @@ fun ProfileImage(
 @Composable
 private fun InitialsFallback(displayName: String?, modifier: Modifier) {
     Box(
-        modifier = modifier.background(Color(0xFF1E88E5)),
+        modifier = modifier.background(AppColors.Secondary),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = displayName?.take(2)?.uppercase() ?: "??",
-            color = Color.White,
-            fontSize = 28.sp,
+            color = MaterialTheme.colorScheme.onSecondary,
+            fontSize = AppTextSizes.headline,
             fontWeight = FontWeight.Bold
         )
     }

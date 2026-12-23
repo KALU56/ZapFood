@@ -12,6 +12,87 @@ import java.util.Date
 
 class DeliveryFeatureTest {
     @Test
+    fun appModeNotApprovedAlwaysCustomerAndHidden() {
+        val decision = AppModePolicy.resolve(
+            currentMode = AppMode.DELIVERY,
+            savedMode = AppMode.DELIVERY,
+            savedUserId = "student",
+            currentUserId = "student",
+            deliveryStatus = "pending",
+            isActive = true,
+            role = UserRole.CUSTOMER
+        )
+        assertEquals(AppMode.CUSTOMER, decision.mode)
+        assertFalse(decision.showSwitch)
+    }
+
+    @Test
+    fun appModeApprovedActiveRestoresSavedDelivery() {
+        val decision = AppModePolicy.resolve(
+            currentMode = AppMode.CUSTOMER,
+            savedMode = AppMode.DELIVERY,
+            savedUserId = "student",
+            currentUserId = "student",
+            deliveryStatus = "approved",
+            isActive = true,
+            role = UserRole.CUSTOMER
+        )
+        assertEquals(AppMode.DELIVERY, decision.mode)
+        assertTrue(decision.showSwitch)
+    }
+
+    @Test
+    fun appModeSavedDeliveryFallsBackWhenInactiveOrApprovalLost() {
+        val decision = AppModePolicy.resolve(
+            currentMode = AppMode.DELIVERY,
+            savedMode = AppMode.DELIVERY,
+            savedUserId = "student",
+            currentUserId = "student",
+            deliveryStatus = "approved",
+            isActive = false,
+            role = UserRole.CUSTOMER
+        )
+        assertEquals(AppMode.CUSTOMER, decision.mode)
+        assertTrue(decision.leaveDeliveryWithMessage)
+    }
+
+    @Test
+    fun appModeDifferentUserFallsBackToCustomer() {
+        val decision = AppModePolicy.resolve(
+            currentMode = AppMode.CUSTOMER,
+            savedMode = AppMode.DELIVERY,
+            savedUserId = "old-user",
+            currentUserId = "new-user",
+            deliveryStatus = "approved",
+            isActive = true,
+            role = UserRole.CUSTOMER
+        )
+        assertEquals(AppMode.CUSTOMER, decision.mode)
+        assertTrue(decision.showSwitch)
+    }
+
+    @Test
+    fun appModeApprovalRemovedWhileDeliveryRequiresExitMessage() {
+        val decision = AppModePolicy.resolve(
+            currentMode = AppMode.DELIVERY,
+            savedMode = AppMode.DELIVERY,
+            savedUserId = "student",
+            currentUserId = "student",
+            deliveryStatus = "none",
+            isActive = true,
+            role = UserRole.CUSTOMER
+        )
+        assertEquals(AppMode.CUSTOMER, decision.mode)
+        assertTrue(decision.leaveDeliveryWithMessage)
+    }
+
+    @Test
+    fun appModeActiveDeliveryBannerOnlyInCustomerMode() {
+        assertTrue(AppModePolicy.activeDeliveryBannerFlag(AppMode.CUSTOMER, true))
+        assertFalse(AppModePolicy.activeDeliveryBannerFlag(AppMode.DELIVERY, true))
+        assertFalse(AppModePolicy.activeDeliveryBannerFlag(AppMode.CUSTOMER, false))
+    }
+    @Test
     fun applicationRequiresEveryField() {
         val valid = DeliveryApplicationForm(
             studentId = "DBU-123",

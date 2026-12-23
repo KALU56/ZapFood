@@ -1,5 +1,8 @@
 package com.example.food.ui.screens.orders
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,14 +100,14 @@ fun OrderHistoryScreen(
                         CircularProgressIndicator()
                         Text(
                             stringResource(R.string.customer_history_loading),
-                            modifier = Modifier.padding(top = 12.dp)
+                            modifier = Modifier.padding(top = AppSpacing.mediumSmall)
                         )
                     }
                 }
             }
             is Resource.Error -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(AppSpacing.large),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -132,8 +135,8 @@ fun OrderHistoryScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(padding),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(AppSpacing.medium),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
                     ) {
                         items(orders, key = { it.orderId }) { order ->
                             OrderHistoryCard(
@@ -188,11 +191,11 @@ fun OrderHistoryCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = colors.surfaceVariant,
-        shape = RoundedCornerShape(16.dp)
+        shape = AppShapes.medium
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -211,7 +214,7 @@ fun OrderHistoryCard(
                             R.string.customer_order_number,
                             order.orderId.take(8).uppercase()
                         ),
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = AppSpacing.small),
                         fontWeight = FontWeight.Bold,
                         color = colors.onSurface
                     )
@@ -268,7 +271,7 @@ fun OrderHistoryCard(
                     onClick = onCancel,
                     enabled = !isCancelling,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = AppShapes.small
                 ) {
                     if (isCancelling) {
                         CircularProgressIndicator(
@@ -277,7 +280,7 @@ fun OrderHistoryCard(
                         )
                         Text(
                             stringResource(R.string.customer_cancelling_order),
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = AppSpacing.small)
                         )
                     } else {
                         Text(stringResource(R.string.customer_cancel_order))
@@ -315,17 +318,17 @@ fun OrderHistoryCard(
 @Composable
 private fun PaymentBadge(status: PaymentStatus) {
     val color = when (status) {
-        PaymentStatus.PAID -> Color(0xFF2E7D32)
+        PaymentStatus.PAID -> AppColors.Success
         PaymentStatus.FAILED -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         color = color.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(8.dp)
+        shape = AppShapes.small
     ) {
         Text(
             paymentStatusLabel(status),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = 5.dp),
             color = color,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
@@ -336,16 +339,16 @@ private fun PaymentBadge(status: PaymentStatus) {
 @Composable
 fun StatusBadge(status: OrderStatus) {
     val color = when (status) {
-        OrderStatus.PLACED -> Color(0xFFE68A00)
-        OrderStatus.ACCEPTED, OrderStatus.PREPARING -> Color(0xFF1976D2)
-        OrderStatus.READY, OrderStatus.PICKED_UP -> Color(0xFF2E7D32)
-        OrderStatus.DELIVERED, OrderStatus.COMPLETED -> Color(0xFF00897B)
+        OrderStatus.PLACED -> AppColors.Primary
+        OrderStatus.ACCEPTED, OrderStatus.PREPARING -> AppColors.Secondary
+        OrderStatus.READY, OrderStatus.PICKED_UP -> AppColors.Success
+        OrderStatus.DELIVERED, OrderStatus.COMPLETED -> AppColors.Success
         OrderStatus.CANCELLED, OrderStatus.REJECTED -> MaterialTheme.colorScheme.error
     }
-    Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
+    Surface(color = color.copy(alpha = 0.12f), shape = AppShapes.small) {
         Text(
             orderStatusLabel(status),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = 5.dp),
             color = color,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold

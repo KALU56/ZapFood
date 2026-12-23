@@ -2,8 +2,26 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-zf-background: #0d0d0f;
+  --color-zf-background-secondary: #151518;
+  --color-zf-card: #1c1c20;
+  --color-zf-elevated: #242429;
+  --color-zf-primary: #ff6b00;
+  --color-zf-secondary: #3185f5;
+  --color-zf-text: #ffffff;
+  --color-zf-secondary-text: #a1a1aa;
+  --color-zf-muted: #71717a;
+  --color-zf-border: #303036;
+  --color-zf-disabled: #55555c;
+  --color-zf-success: #22c55e;
+  --color-zf-warning: #f59e0b;
+  --color-zf-error: #ef4444;
+  --font-cursive: "Segoe Print", "Comic Sans MS", cursive;
+}
+
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 .dark {
@@ -11,15 +29,16 @@
 }
 
 body {
-  background-color: #f8fafc;
-  color: #09090b;
+  background-color: var(--color-zf-background);
+  color: var(--color-zf-text);
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-.dark body {
-  background-color: #090a0d;
-  color: #f3f4f6;
+h1,
+h2,
+h3 {
+  font-family: var(--font-cursive);
 }
 
 .tabular-nums {

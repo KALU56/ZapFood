@@ -28,7 +28,7 @@ export default function DashboardPage() {
   return (
     <Layout title="Dashboard" subtitle="Current campus food app activity">
       {error && (
-        <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mb-4 text-sm text-zf-error dark:text-zf-error">
           {error}
         </p>
       )}
@@ -41,19 +41,19 @@ export default function DashboardPage() {
         ].map(([label, count]) => (
           <section
             key={label}
-            className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-[#1E222B] dark:bg-[#111318]"
+            className="rounded-xl border border-zf-border bg-zf-card p-5 dark:border-zf-border dark:bg-zf-card"
           >
-            <h2 className="text-sm text-zinc-600 dark:text-[#9CA3AF]">
+            <h2 className="text-sm text-zf-secondary-text dark:text-zf-secondary-text">
               {label}
             </h2>
-            <p className="mt-2 text-3xl font-semibold tabular-nums text-zinc-900 dark:text-white">
+            <p className="mt-2 text-3xl font-semibold tabular-nums text-zf-text dark:text-zf-text">
               {loading ? "…" : count}
             </p>
           </section>
         ))}
       </div>
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-[#1E222B] dark:bg-[#111318]/50">
-        <p className="text-xs text-zinc-500 dark:text-[#9CA3AF]">
+      <div className="rounded-xl border border-zf-border bg-zf-background-secondary p-4 dark:border-zf-border dark:bg-zf-card/50">
+        <p className="text-xs text-zf-muted dark:text-zf-secondary-text">
           Admin sees totals only. Payment checks are done by the vendor.
         </p>
       </div>

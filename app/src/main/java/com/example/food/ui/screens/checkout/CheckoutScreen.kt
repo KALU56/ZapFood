@@ -1,5 +1,9 @@
 package com.example.food.ui.screens.checkout
 
+import com.example.food.ui.theme.AppSpacing
+import com.example.food.ui.theme.AppTextSizes
+import com.example.food.ui.theme.AppColors
+import com.example.food.ui.theme.AppShapes
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,8 +67,14 @@ fun CheckoutScreen(
 
     val cartVendorId = remember(cartState.meals) { cartState.meals.firstOrNull()?.first?.vendorId ?: "" }
     LaunchedEffect(cartVendorId) {
-        if (cartVendorId.isNotEmpty()) {
-            checkoutViewModel.loadVendor(cartVendorId)
+        checkoutViewModel.loadVendor(cartVendorId)
+    }
+    val vendorStatusKnown = cartVendorId.isNotEmpty() && uiState.vendorStatusLoadedFor == cartVendorId
+    val checkoutVendorIsOpen = vendorStatusKnown && uiState.vendor?.isOpenForCustomers() == true
+    LaunchedEffect(cartVendorId, uiState.vendorStatusLoadedFor, uiState.vendor) {
+        if (vendorStatusKnown && !checkoutVendorIsOpen) {
+            cartViewModel.removeMealsFromVendor(cartVendorId)
+            snackbarHostState.showSnackbar("This vendor is closed; its items were removed from your cart.")
         }
     }
 
@@ -83,7 +93,7 @@ fun CheckoutScreen(
         bottomBar = {
             CheckoutBottomBar(
                 totalAmount = if (uiState.orderType == OrderType.DELIVERY) subtotal else total,
-                enabled = cartState.meals.isNotEmpty(),
+                enabled = cartState.meals.isNotEmpty() && checkoutVendorIsOpen,
                 amountLabel = stringResource(
                     if (uiState.orderType == OrderType.DELIVERY) {
                         R.string.customer_checkout_food_payment_now
@@ -183,7 +193,7 @@ fun CheckoutScreen(
             if (cartState.meals.isEmpty()) {
                 item {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.xLarge),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -192,6 +202,22 @@ fun CheckoutScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            } else if (!vendorStatusKnown) {
+                item {
+                    Text(
+                        "Checking vendor availability...",
+                        modifier = Modifier.padding(AppSpacing.xLarge),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else if (!checkoutVendorIsOpen) {
+                item {
+                    Text(
+                        "This vendor is closed. Its items are being removed from your cart.",
+                        modifier = Modifier.padding(AppSpacing.xLarge),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
                 item {
@@ -215,7 +241,7 @@ fun CheckoutScreen(
                         )
                         OrderType.TAKEAWAY -> Text(
                             "Pick up your order from the vendor when it is ready.",
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(AppSpacing.medium),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         OrderType.ONSITE -> DineInSection(uiState.dineInInfo)    { checkoutViewModel.updateDineInInfo(it) }
@@ -255,19 +281,19 @@ fun OrderSummarySection(
     total: Double,
     orderType: OrderType = OrderType.TAKEAWAY
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(AppSpacing.medium)) {
         Text("Order Summary", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = AppShapes.medium,
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(AppSpacing.medium)) {
                 cartState.meals.forEach { pair ->
                     SummaryRow(pair.first.name, "x${pair.second}", "ETB ${pair.first.price * pair.second}")
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(modifier = Modifier.padding(vertical = AppSpacing.small))
                 if (orderType == OrderType.DELIVERY) {
                     SummaryRow(
                         stringResource(R.string.customer_checkout_food_paid_to_vendor, cartState.subtotal),
@@ -284,7 +310,7 @@ fun OrderSummarySection(
                     if (deliveryFee > 0) SummaryRow("Delivery Fee", "", "ETB $deliveryFee")
                 }
                 if (packagingFee > 0) SummaryRow("Packaging Fee", "", "ETB $packagingFee")
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(AppSpacing.small))
                 SummaryRow("Total", "", "ETB $total", isBold = true)
             }
         }
@@ -293,12 +319,12 @@ fun OrderSummarySection(
 
 @Composable
 fun SummaryRow(label: String, qty: String, price: String, isBold: Boolean = false, isNegative: Boolean = false) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xSmall), horizontalArrangement = Arrangement.SpaceBetween) {
         Row {
             Text(label, fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal)
-            if (qty.isNotEmpty()) Text(" $qty", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically))
+            if (qty.isNotEmpty()) Text(" $qty", color = AppColors.TextMuted, fontSize = AppTextSizes.caption, modifier = Modifier.align(Alignment.CenterVertically))
         }
-        Text(price, fontWeight = if (isBold) FontWeight.Bold else FontWeight.Medium, color = if (isNegative) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface)
+        Text(price, fontWeight = if (isBold) FontWeight.Bold else FontWeight.Medium, color = if (isNegative) AppColors.Success else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -307,21 +333,21 @@ fun DeliverySection(
     details: DeliveryDetails,
     onUpdate: (DeliveryDetails) -> Unit
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(AppSpacing.medium)) {
         Text(
             stringResource(R.string.customer_checkout_delivery_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.small))
 
         val grouped = com.example.food.core.DropOffPoints.list.groupBy { it.group }
         grouped.forEach { (group, points) ->
             val groupHeader = points.first().groupLabel
             val groupColor = when (group) {
-                com.example.food.core.DropOffGroup.FEMALE_DORM -> Color(0xFFAD1457)
-                com.example.food.core.DropOffGroup.MALE_DORM -> Color(0xFF1565C0)
-                com.example.food.core.DropOffGroup.GATE -> Color(0xFF2E7D32)
+                com.example.food.core.DropOffGroup.FEMALE_DORM -> AppColors.Secondary
+                com.example.food.core.DropOffGroup.MALE_DORM -> AppColors.Secondary
+                com.example.food.core.DropOffGroup.GATE -> AppColors.Success
                 com.example.food.core.DropOffGroup.OTHER -> MaterialTheme.colorScheme.primary
             }
             val groupIcon = when (group) {
@@ -331,11 +357,11 @@ fun DeliverySection(
                 com.example.food.core.DropOffGroup.OTHER -> Icons.Default.Place
             }
             Row(
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                modifier = Modifier.padding(top = AppSpacing.small, bottom = AppSpacing.xSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(groupIcon, contentDescription = null, tint = groupColor)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AppSpacing.small))
                 Text(
                     groupHeader,
                     style = MaterialTheme.typography.labelLarge,
@@ -362,48 +388,48 @@ fun DeliverySection(
                         .fillMaxWidth()
                         .clickable { selectPoint() }
                         .heightIn(min = 48.dp)
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = AppSpacing.xSmall),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
                         selected = details.dropOffKey == point.key,
                         onClick = { selectPoint() }
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AppSpacing.small))
                     Text(point.displayName, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
         if (details.dropOffGroup in listOf("MALE_DORM", "FEMALE_DORM")) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AppSpacing.small))
             OutlinedTextField(
                 value = details.room,
                 onValueChange = { if (it.length <= 10) onUpdate(details.copy(room = it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.customer_checkout_room)) },
-                shape = RoundedCornerShape(12.dp),
+                shape = AppShapes.small,
                 singleLine = true
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.small))
         OutlinedTextField(
             value = details.note,
             onValueChange = { if (it.length <= 60) onUpdate(details.copy(note = it)) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.customer_checkout_note)) },
-            shape = RoundedCornerShape(12.dp),
+            shape = AppShapes.small,
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
         OutlinedTextField(
             value = details.contactPhone ?: "",
             onValueChange = { onUpdate(details.copy(contactPhone = it)) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.customer_checkout_phone)) },
-            shape = RoundedCornerShape(12.dp),
+            shape = AppShapes.small,
             leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) }
         )
     }
@@ -411,16 +437,16 @@ fun DeliverySection(
 
 @Composable
 fun DineInSection(details: DineInDetails, onUpdate: (DineInDetails) -> Unit) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(AppSpacing.medium)) {
         Text("On-site", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.small))
         OutlinedTextField(
             value = details.tableNumber,
             onValueChange = { onUpdate(details.copy(tableNumber = it)) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Table or seat") },
             placeholder = { Text("For example, Table 4 or Library seat 2") },
-            shape = RoundedCornerShape(12.dp),
+            shape = AppShapes.small,
             singleLine = true
         )
     }
@@ -432,10 +458,10 @@ fun PaymentMethodSection(
     orderType: OrderType,
     onPaymentTypeSelected: (PaymentType) -> Unit
 ) {
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(AppSpacing.medium)) {
         Text("Payment Method", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(modifier = Modifier.height(AppSpacing.small))
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)) {
             if (orderType != OrderType.DELIVERY) {
                 FilterChip(
                     selected = selectedPaymentType == PaymentType.CASH,
@@ -449,7 +475,7 @@ fun PaymentMethodSection(
                 label = { Text("Transfer") }
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AppSpacing.small))
         Text(
             text = if (orderType == OrderType.DELIVERY) {
                 stringResource(R.string.customer_checkout_delivery_transfer)
@@ -472,7 +498,7 @@ fun CheckoutBottomBar(
     onPlaceOrder: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxWidth(), shadowElevation = 16.dp) {
-        Row(modifier = Modifier.padding(16.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(modifier = Modifier.padding(AppSpacing.medium).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text(amountLabel, style = MaterialTheme.typography.labelSmall)
                 Text("ETB $totalAmount", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
@@ -481,9 +507,9 @@ fun CheckoutBottomBar(
                 onClick = onPlaceOrder,
                 enabled = !isLoading && enabled,
                 modifier = Modifier.height(56.dp).width(160.dp),
-                shape = RoundedCornerShape(16.dp)
+                shape = AppShapes.medium
             ) {
-                if (isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
+                if (isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = AppColors.TextPrimary)
                 else Text("Place Order", fontWeight = FontWeight.Bold)
             }
         }
