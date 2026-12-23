@@ -17,9 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 object AppSpacing {
-    val xxSmall = 8.dp
+    val xxSmall = 4.dp
     val xSmall = 8.dp
     val small = 8.dp
+    val mediumCompact = 12.dp
     val mediumSmall = 16.dp
     val medium = 16.dp
     val mediumLarge = 24.dp
@@ -101,7 +102,9 @@ data class SemanticColors(
     val success: Color,
     val onSuccess: Color,
     val warning: Color,
-    val onWarning: Color
+    val onWarning: Color,
+    val info: Color,
+    val onInfo: Color
 )
 
 val LocalSemanticColors = staticCompositionLocalOf {
@@ -109,7 +112,9 @@ val LocalSemanticColors = staticCompositionLocalOf {
         AppPalette.DarkSuccess,
         AppPalette.DarkOnSuccess,
         AppPalette.DarkWarning,
-        AppPalette.DarkOnWarning
+        AppPalette.DarkOnWarning,
+        AppPalette.DarkInfo,
+        AppPalette.DarkOnInfo
     )
 }
 
@@ -127,14 +132,18 @@ fun FoodTheme(
             AppPalette.DarkSuccess,
             AppPalette.DarkOnSuccess,
             AppPalette.DarkWarning,
-            AppPalette.DarkOnWarning
+            AppPalette.DarkOnWarning,
+            AppPalette.DarkInfo,
+            AppPalette.DarkOnInfo
         )
     } else {
         SemanticColors(
             AppPalette.LightSuccess,
             AppPalette.LightOnSuccess,
             AppPalette.LightWarning,
-            AppPalette.LightOnWarning
+            AppPalette.LightOnWarning,
+            AppPalette.LightInfo,
+            AppPalette.LightOnInfo
         )
     }
 

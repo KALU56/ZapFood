@@ -15,7 +15,7 @@ enum class VendorType(val displayName: String) {
 
 enum class ServiceTag(val displayName: String, val icon: String) {
     DELIVERY("Delivery", "🚚"),
-    DINE_IN("Dine-in", "🍽️"),
+    DINE_IN("Dine-in", "Dine-in"),
     TAKEAWAY("Takeaway", "🥡"),
     CHEF_AT_HOME("Chef at Home", "👨‍🍳")
 }

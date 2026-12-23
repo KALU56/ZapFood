@@ -48,6 +48,10 @@ internal object AppPalette {
     val LightOnWarning = Color.White
     val LightInverseSurface = Color(0xFF27272A)
     val LightInverseOnSurface = Color(0xFFF4F4F5)
+    val DarkInfo = Color(0xFF60A5FA)
+    val DarkOnInfo = DarkBackground
+    val LightInfo = Color(0xFF1D4ED8)
+    val LightOnInfo = Color.White
 }
 
 object AppColors {
@@ -84,7 +88,7 @@ object AppColors {
     val Error: Color
         @Composable get() = MaterialTheme.colorScheme.error
     val Information: Color
-        @Composable get() = MaterialTheme.colorScheme.secondary
+        @Composable get() = MaterialTheme.semanticColors.info
 }
 
 val PrimaryOrange: Color
