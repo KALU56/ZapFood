@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settingsRepo = remember { SettingsRepository(applicationContext) }
-            val appTheme by settingsRepo.theme.collectAsState(initial = AppTheme.DARK)
+            val appTheme by settingsRepo.theme.collectAsState(initial = AppTheme.LIGHT)
             val isDark = ThemeManager.shouldUserDarkTheme(appTheme)
             FoodTheme(darkTheme = isDark) {
                 Surface(
