@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.food.ui.navigation.Screen
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
 
 // Vendor Merchant OS Navigation — Kitchen-focused, NO customer discovery tabs.
 sealed class VendorNavItem(val title: String, val icon: ImageVector, val route: String) {
@@ -35,6 +38,9 @@ fun VendorBottomNavBar(
     )
     val orange = AppColors.Primary
     NavigationBar(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp),
         containerColor = AppColors.BackgroundSecondary,
         tonalElevation = 0.dp
     ) {

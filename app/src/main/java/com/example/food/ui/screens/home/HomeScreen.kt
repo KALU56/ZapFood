@@ -44,6 +44,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.example.food.ui.components.LocalModeSwitchState
 import com.example.food.ui.components.ModeSwitchState
 import com.example.food.data.model.AppMode
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun HomeScreen(
@@ -63,9 +64,9 @@ fun HomeScreen(
     val colorScheme = MaterialTheme.colorScheme
 
     val foodFilters = listOf(
-        FoodFilter("Fasting", "🌱", com.example.food.data.model.FoodType.FASTING, null),
-        FoodFilter("Meat", "🍖", com.example.food.data.model.FoodType.NON_FASTING, com.example.food.data.model.DietType.MEAT),
-        FoodFilter("Vegan", "🥬", null, com.example.food.data.model.DietType.VEGAN)
+        FoodFilter("Fasting", Icons.Default.Eco, com.example.food.data.model.FoodType.FASTING, null),
+        FoodFilter("Meat", Icons.Default.Restaurant, com.example.food.data.model.FoodType.NON_FASTING, com.example.food.data.model.DietType.MEAT),
+        FoodFilter("Vegan", Icons.Default.Spa, null, com.example.food.data.model.DietType.VEGAN)
     )
 
     var selectedFilter by remember { mutableStateOf<FoodFilter?>(null) }
@@ -118,7 +119,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                 com.example.food.ui.components.onboarding.FeatureDiscoveryHint(
                     text = "Find Nearby Restaurants",
-                    icon = "📍",
+                    icon = Icons.Default.LocationOn,
                     modifier = Modifier.fillMaxWidth().clickable { onNavigateToVendorDiscovery() }
                 )
             }
@@ -214,7 +215,12 @@ fun FilterChip(
             modifier = Modifier.padding(horizontal = AppSpacing.medium, vertical = AppSpacing.small),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = filter.icon, fontSize = AppTextSizes.body)
+            Icon(
+                imageVector = filter.icon,
+                contentDescription = null,
+                tint = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
             Spacer(modifier = Modifier.width(AppSpacing.small))
             Text(
                 text = filter.name,
@@ -440,7 +446,7 @@ fun SectionHeader(title: String, onActionClick: () -> Unit) {
 
 data class FoodFilter(
     val name: String, 
-    val icon: String, 
+    val icon: ImageVector,
     val foodType: com.example.food.data.model.FoodType?, 
     val dietType: com.example.food.data.model.DietType?
 )

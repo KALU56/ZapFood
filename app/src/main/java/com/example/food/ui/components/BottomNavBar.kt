@@ -37,6 +37,8 @@ import com.example.food.ui.theme.FoodTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -108,7 +110,13 @@ fun AppBottomBar(
         },
         label = "mode_bottom_bar_items"
     ) { visibleItems ->
-        NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+        NavigationBar(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(80.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp
+        ) {
             visibleItems.forEach { item ->
                 val selected = currentRoute == item.route
                 NavigationBarItem(

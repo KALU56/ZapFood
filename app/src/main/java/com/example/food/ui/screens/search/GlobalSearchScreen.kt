@@ -195,7 +195,7 @@ fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
             FilterChip(
                 selected = isFasting,
                 onClick = onFastingToggle,
-                label = { Text("🌱 Fasting Foods") },
+                label = { Text("Fasting Foods") },
                 leadingIcon = { if (isFasting) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 shape = AppShapes.small
             )
@@ -204,7 +204,7 @@ fun QuickFilterBar(isFasting: Boolean, onFastingToggle: () -> Unit) {
             FilterChip(
                 selected = false,
                 onClick = {},
-                label = { Text("🍖 Non-Fasting") },
+                label = { Text("Non-Fasting") },
                 shape = AppShapes.small
             )
         }

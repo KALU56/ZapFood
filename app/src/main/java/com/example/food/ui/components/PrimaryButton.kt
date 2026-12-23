@@ -29,7 +29,7 @@ fun PrimaryButton(
             .fillMaxWidth()
             .height(56.dp),
         enabled = enabled && !isLoading,
-        shape = AppShapes.small,
+        shape = AppShapes.medium,
         colors = ButtonDefaults.buttonColors(
             containerColor = backgroundColor,
             contentColor = contentColor,

@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,9 +45,10 @@ fun ContextualTooltip(
                 modifier = Modifier.padding(AppSpacing.mediumSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "✨",
-                    fontSize = AppTextSizes.title,
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(end = AppSpacing.mediumSmall)
                 )
                 Text(
@@ -70,7 +73,7 @@ fun ContextualTooltip(
 @Composable
 fun FeatureDiscoveryHint(
     text: String,
-    icon: String,
+    icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -79,7 +82,12 @@ fun FeatureDiscoveryHint(
             .padding(horizontal = AppSpacing.mediumSmall, vertical = AppSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = icon, fontSize = AppTextSizes.small)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = AppColors.Primary,
+            modifier = Modifier.size(18.dp)
+        )
         Spacer(modifier = Modifier.width(AppSpacing.small))
         Text(
             text = text,
