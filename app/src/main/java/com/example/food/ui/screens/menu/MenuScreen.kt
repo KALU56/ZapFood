@@ -72,13 +72,29 @@ fun MenuScreen(
         .values
         .sortedBy { group -> group.first().businessName.lowercase() }
 
+    val cartState by cartViewModel.cartState.collectAsState()
+    val cartCount = cartState.meals.sumOf { it.second }
+
     Scaffold(
         topBar = {
             TopNavBar(
                 title = "Meals",
                 actions = {
                     IconButton(onClick = onNavigateToCart) {
-                        Icon(Icons.Default.ShoppingCart, contentDescription = "Open cart")
+                        androidx.compose.material3.BadgedBox(
+                            badge = {
+                                if (cartCount > 0) {
+                                    androidx.compose.material3.Badge(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError
+                                    ) {
+                                        Text(if (cartCount > 99) "99+" else cartCount.toString())
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.ShoppingCart, contentDescription = "Open cart")
+                        }
                     }
                 }
             )

@@ -73,12 +73,13 @@ class DeliveryViewModel : ViewModel() {
         }
     }
 
-    fun setAvailableWatching(available: Boolean) {
-        if (!isObserving || isWatchingOpenDeliveries == available) return
+    fun setAvailableWatching(available: Boolean, forceRefresh: Boolean = false) {
+        if (!isObserving) return
+        if (isWatchingOpenDeliveries == available && !forceRefresh) return
         isWatchingOpenDeliveries = available
         if (available) {
             _uiState.update {
-                it.copy(openDeliveries = emptyList(), isLoading = true, errorMessage = null)
+                it.copy(isLoading = true, errorMessage = null)
             }
             observeOpenDeliveries()
         } else {
@@ -272,8 +273,11 @@ class DeliveryViewModel : ViewModel() {
             val guarded = AppNetworkGuard.guard.run("release_delivery:$orderId") { manager.release(orderId) }
             when (val result = guarded) {
                 is NetworkGuardResult.Success -> when (val action = result.value) {
-                    is Resource.Success -> _uiState.update {
-                        it.copy(isUpdating = false, successMessage = "Delivery released.")
+                    is Resource.Success -> {
+                        _uiState.update {
+                            it.copy(isUpdating = false, successMessage = "Delivery released.")
+                        }
+                        if (isWatchingOpenDeliveries) setAvailableWatching(true, forceRefresh = true)
                     }
                     is Resource.Error -> _uiState.update {
                         it.copy(isUpdating = false, errorMessage = friendlyError(action.message))
@@ -304,8 +308,11 @@ class DeliveryViewModel : ViewModel() {
             val guarded = AppNetworkGuard.guard.run("update_delivery:$orderId") { action(orderId) }
             when (val result = guarded) {
                 is NetworkGuardResult.Success -> when (val value = result.value) {
-                    is Resource.Success -> _uiState.update {
-                        it.copy(isUpdating = false, successMessage = "Delivery status updated.")
+                    is Resource.Success -> {
+                        _uiState.update {
+                            it.copy(isUpdating = false, successMessage = "Delivery status updated.")
+                        }
+                        if (isWatchingOpenDeliveries) setAvailableWatching(true, forceRefresh = true)
                     }
                     is Resource.Error -> _uiState.update {
                         it.copy(isUpdating = false, errorMessage = friendlyError(value.message))

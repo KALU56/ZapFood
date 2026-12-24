@@ -67,12 +67,15 @@ object CustomerOrderPolicy {
         paymentStatus: PaymentStatus,
         delivererClaimed: Boolean
     ): CustomerOrderAction = when {
-        status == OrderStatus.READY &&
+        status != OrderStatus.CANCELLED &&
+            status != OrderStatus.REJECTED &&
             paymentStatus in setOf(PaymentStatus.AWAITING_PAYMENT, PaymentStatus.INITIATED) ->
             CustomerOrderAction.PAY_NOW
         paymentStatus == PaymentStatus.PENDING_CHECK ->
             CustomerOrderAction.WAITING_FOR_PAYMENT_CHECK
-        status == OrderStatus.READY && paymentStatus == PaymentStatus.FAILED ->
+        status != OrderStatus.CANCELLED &&
+            status != OrderStatus.REJECTED &&
+            paymentStatus == PaymentStatus.FAILED ->
             CustomerOrderAction.RETRY_PAYMENT
         type == OrderType.DELIVERY &&
             status == OrderStatus.READY &&

@@ -153,24 +153,6 @@ fun DeliveryBoardScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (hasActiveDelivery) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = AppSpacing.mediumSmall),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
-                            ) {
-                                com.example.food.ui.components.InfoBanner(
-                                    text = stringResource(R.string.delivery_active_block_hint),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                OutlinedButton(
-                                    onClick = onNavigateToActive,
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) {
-                                    Text(stringResource(R.string.delivery_open_my_delivery))
-                                }
-                            }
-                        }
                     }
                 }
                 Switch(
@@ -178,6 +160,30 @@ fun DeliveryBoardScreen(
                     onCheckedChange = onAvailableChange,
                     modifier = Modifier.heightIn(min = 48.dp)
                 )
+            }
+            if (hasActiveDelivery) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = AppSpacing.medium,
+                            end = AppSpacing.medium,
+                            bottom = AppSpacing.medium
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+                ) {
+                    com.example.food.ui.components.InfoBanner(
+                        text = stringResource(R.string.delivery_active_block_hint),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = onNavigateToActive,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.delivery_open_my_delivery))
+                    }
+                }
             }
             AnimatedVisibility(visible = stats.deliveries > 0 || stats.averageStars != null) {
                 Row(

@@ -231,11 +231,11 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
         }
         val current = DeliveryScreenPolicy.delivererStep(order)
         val currentIndex = when (current) {
-            DelivererStep.CLAIMED,
-            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> 0
-            DelivererStep.ON_THE_WAY -> 1
-            DelivererStep.ARRIVED -> 2
-            DelivererStep.DELIVERED -> 3
+            DelivererStep.CLAIMED -> 0
+            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> 1
+            DelivererStep.ON_THE_WAY -> 2
+            DelivererStep.ARRIVED -> 3
+            DelivererStep.DELIVERED -> 4
         }
         StepTimeline(
             labels = listOf(

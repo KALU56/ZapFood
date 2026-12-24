@@ -194,6 +194,9 @@ fun AppNavigation(
     }
     val deliveryViewModel: DeliveryViewModel = viewModel()
     val deliveryState by deliveryViewModel.uiState.collectAsState()
+    val cartState by cartViewModel.cartState.collectAsState()
+    val vendorOrdersRes by orderViewModel.vendorOrders.collectAsState()
+    val userOrdersRes by orderViewModel.userOrders.collectAsState()
     val modePreference by deliveryPreferences.observeAppMode(user?.userId)
         .collectAsState(initial = AppModePreferenceState())
     var appMode by rememberSaveable { mutableStateOf(AppMode.CUSTOMER) }
@@ -455,8 +458,18 @@ fun AppNavigation(
             if (userRole == com.example.food.data.model.UserRole.VENDOR) {
                 // Vendor Merchant OS Navigation
                 if (currentRoute in vendorBottomBarRoutes) {
+                    val vendorActiveCount = (vendorOrdersRes as? com.example.food.core.util.Resource.Success)?.data.orEmpty()
+                        .count {
+                            it.status in setOf(
+                                OrderStatus.PLACED,
+                                OrderStatus.ACCEPTED,
+                                OrderStatus.PREPARING,
+                                OrderStatus.READY
+                            )
+                        }
                     com.example.food.ui.components.VendorBottomNavBar(
                         currentRoute = currentRoute,
+                        activeOrdersBadgeCount = vendorActiveCount,
                         onNavigate = { route ->
                             navController.navigate(route) {
                                 popUpTo(Screen.VendorDashboard.route) {
@@ -483,6 +496,8 @@ fun AppNavigation(
                                 2 -> BottomNavItem.DeliveryHistory.route
                                 else -> Screen.DeliveryBoard.route
                             },
+                            deliveryAvailableBadgeCount = deliveryState.openDeliveries.size,
+                            deliveryActiveBadgeCount = deliveryState.activeDeliveries.size,
                             onNavigate = { route ->
                                 selectedDeliveryTab = when (route) {
                                     BottomNavItem.DeliveryActive.route -> 1
@@ -500,6 +515,7 @@ fun AppNavigation(
                                 BottomNavItem.Profile
                             ),
                             currentRoute = currentRoute,
+                            cartBadgeCount = cartState.meals.sumOf { it.second },
                             onNavigate = { route ->
                                 navController.navigate(route) {
                                     popUpTo(Screen.Home.route) {
