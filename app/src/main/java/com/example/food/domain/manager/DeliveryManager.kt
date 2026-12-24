@@ -22,7 +22,7 @@ class DeliveryManager(
 
     suspend fun markDelivered(orderId: String): Resource<Unit> = repository.markDelivered(orderId)
 
-    fun observeMyActiveDelivery(): Flow<Resource<Order?>> = repository.observeMyActiveDelivery()
+    fun observeMyActiveDeliveries(): Flow<Resource<List<Order>>> = repository.observeMyActiveDeliveries()
 
     fun observeMyCompletedDeliveries(): Flow<Resource<List<Order>>> =
         repository.observeMyCompletedDeliveries()

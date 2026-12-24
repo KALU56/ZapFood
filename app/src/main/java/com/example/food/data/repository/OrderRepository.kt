@@ -104,6 +104,7 @@ class OrderRepository {
                             OrderTimeline(
                                 orderId = order.orderId,
                                 history = emptyList<OrderStatusHistory>(),
+                                items = order.items,
                                 currentStatus = order.status,
                                 orderType = order.type,
                                 dropOffKey = order.dropOffKey,

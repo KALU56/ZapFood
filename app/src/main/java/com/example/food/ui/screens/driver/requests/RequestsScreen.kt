@@ -36,7 +36,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +52,10 @@ import com.example.food.core.DropOffPoints
 import com.example.food.data.model.DeliveryAreaFilterPolicy
 import com.example.food.data.model.Order
 import com.example.food.data.model.DeliveryHistoryCalculator
+import com.example.food.data.model.ActiveDeliveryLimit
 import com.example.food.ui.viewmodel.DeliveryViewModel
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import kotlinx.coroutines.delay
 import java.util.Calendar
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,7 +63,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.food.ui.components.EmptyState
 import com.example.food.ui.components.FilterChipRow
-import com.example.food.ui.components.InfoBanner
 import com.example.food.ui.components.SectionCard
 import com.example.food.ui.components.StatTile
 import com.example.food.ui.components.StatusDot
@@ -71,15 +75,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.runtime.collectAsState
-import com.example.food.core.connectivity.AppConnectivity
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 fun DeliveryBoardScreen(
     viewModel: DeliveryViewModel,
     onNavigateToActive: () -> Unit,
     isAvailable: Boolean = true,
+    delivererId: String = "",
     areaFilters: Set<String> = setOf(DeliveryAreaFilterPolicy.ALL),
     deliveryGender: String = "",
     onAvailableChange: (Boolean) -> Unit = {},
@@ -87,7 +89,10 @@ fun DeliveryBoardScreen(
     onRetry: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
-    val isOnline by (AppConnectivity.isOnline ?: MutableStateFlow(true)).collectAsState(initial = true)
+    val hasActiveDelivery = ActiveDeliveryLimit.hasActiveDelivery(
+        state.activeDeliveries,
+        delivererId
+    )
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val openOrders = remember(state.openDeliveries, deliveryGender, areaFilters, isAvailable) {
         if (!isAvailable) emptyList() else state.openDeliveries
@@ -105,16 +110,6 @@ fun DeliveryBoardScreen(
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = AppSpacing.medium, vertical = AppSpacing.mediumSmall)
     ) {
-        if (!isOnline) {
-            InfoBanner(
-                text = stringResource(R.string.delivery_offline_alert),
-                modifier = Modifier.padding(bottom = AppSpacing.mediumSmall)
-            )
-        }
-        InfoBanner(
-            text = stringResource(R.string.delivery_local_alert_disclaimer),
-            modifier = Modifier.padding(bottom = AppSpacing.mediumSmall)
-        )
         val stats = DeliveryHistoryCalculator.calculate(state.historyDeliveries)
         val todayDeliveries = remember(state.historyDeliveries) {
             val today = Calendar.getInstance()
@@ -150,12 +145,31 @@ fun DeliveryBoardScreen(
                         ) { available ->
                             Text(
                                 stringResource(
-                                    if (available) R.string.mode_available
+                                    if (hasActiveDelivery) R.string.delivery_active_block_hint
+                                    else if (available) R.string.mode_available
                                     else R.string.mode_not_available
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        if (hasActiveDelivery) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = AppSpacing.mediumSmall),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
+                            ) {
+                                com.example.food.ui.components.InfoBanner(
+                                    text = stringResource(R.string.delivery_active_block_hint),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedButton(
+                                    onClick = onNavigateToActive,
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text(stringResource(R.string.delivery_open_my_delivery))
+                                }
+                            }
                         }
                     }
                 }
@@ -285,11 +299,27 @@ fun DeliveryBoardScreen(
                     )
                 }
             } else {
-                EmptyState(
-                    title = stringResource(R.string.mode_no_deliveries_right_now),
-                    message = stringResource(R.string.mode_new_orders_help),
-                    modifier = Modifier.weight(1f)
-                )
+                if (hasActiveDelivery) {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(stringResource(R.string.delivery_active_block_hint))
+                        OutlinedButton(
+                            onClick = onNavigateToActive,
+                            modifier = Modifier.padding(top = AppSpacing.small)
+                        ) {
+                            Text(stringResource(R.string.delivery_open_my_delivery))
+                        }
+                    }
+                } else {
+                    EmptyState(
+                        title = stringResource(R.string.mode_no_deliveries_right_now),
+                        message = stringResource(R.string.mode_new_orders_help),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         } else {
             LazyColumn(
@@ -319,6 +349,8 @@ fun DeliveryBoardScreen(
                             vendorAddress = state.openVendorAddresses[order.vendorId].orEmpty(),
                             orderedMinutes = ((nowMillis - order.createdAt).coerceAtLeast(0L) / 60_000L).toInt(),
                             isAccepting = state.isClaiming,
+                            hasActiveDelivery = hasActiveDelivery,
+                            onOpenMyDelivery = onNavigateToActive,
                             onAccept = { viewModel.claim(order.orderId) }
                         )
                     }
@@ -342,8 +374,11 @@ fun DeliveryOrderCard(
     vendorAddress: String,
     orderedMinutes: Int,
     isAccepting: Boolean,
+    hasActiveDelivery: Boolean = false,
+    onOpenMyDelivery: () -> Unit = {},
     onAccept: () -> Unit
 ) {
+    var detailsExpanded by rememberSaveable(request.orderId) { mutableStateOf(false) }
     val group = DropOffPoints.list.firstOrNull { it.key == request.dropOffKey }?.group
     val title = when (request.dropOffGroup) {
         "MALE_DORM" -> stringResource(R.string.delivery_group_male_dorm)
@@ -386,9 +421,10 @@ fun DeliveryOrderCard(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
-            }
-            if (vendorAddress.isNotBlank()) {
-                Text(stringResource(R.string.delivery_vendor_place, vendorAddress))
+                CardDetailsToggle(
+                    expanded = detailsExpanded,
+                    onToggle = { detailsExpanded = !detailsExpanded }
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -404,12 +440,17 @@ fun DeliveryOrderCard(
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
-            Text(
-                stringResource(
-                    R.string.delivery_food_total,
-                    "%,.2f".format(request.foodTotal)
+            ExpandableCardDetails(expanded = detailsExpanded) {
+                if (vendorAddress.isNotBlank()) {
+                    Text(stringResource(R.string.delivery_vendor_place, vendorAddress))
+                }
+                Text(
+                    stringResource(
+                        R.string.delivery_food_total,
+                        "%,.2f".format(request.foodTotal)
+                    )
                 )
-            )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -420,24 +461,36 @@ fun DeliveryOrderCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(
-                    onClick = onAccept,
-                    enabled = !isAccepting,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                Column(horizontalAlignment = Alignment.End) {
+                    Button(
+                        onClick = onAccept,
+                        enabled = !isAccepting && !hasActiveDelivery,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                     ) {
-                        if (isAccepting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (isAccepting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(AppSpacing.small))
+                            }
+                            Text(
+                                stringResource(
+                                    if (hasActiveDelivery) R.string.delivery_finish_current_first
+                                    else R.string.delivery_claim
+                                )
                             )
-                            Spacer(modifier = Modifier.width(AppSpacing.small))
                         }
-                        Text(stringResource(R.string.delivery_claim))
+                    }
+                    if (hasActiveDelivery) {
+                        androidx.compose.material3.TextButton(onClick = onOpenMyDelivery) {
+                            Text(stringResource(R.string.delivery_open_my_delivery))
+                        }
                     }
                 }
             }

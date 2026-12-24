@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.food.data.model.Address
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.AddressViewModel
 import com.example.food.ui.viewmodel.UserViewModel
@@ -95,6 +98,9 @@ fun AddressItem(
     onDelete: () -> Unit,
     onEdit: () -> Unit
 ) {
+    var detailsExpanded by rememberSaveable(address.label, address.street) {
+        mutableStateOf(false)
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -138,27 +144,30 @@ fun AddressItem(
                         )
                     }
                 }
+                CardDetailsToggle(
+                    expanded = detailsExpanded,
+                    onToggle = { detailsExpanded = !detailsExpanded }
+                )
             }
 
-            Spacer(modifier = Modifier.height(AppSpacing.small))
-            
-            Text(
-                text = "${address.city}, ${address.subcity}, Woreda ${address.woreda}",
-                color = AppColors.TextSecondary,
-                fontSize = AppTextSizes.small
-            )
-            Text(
-                text = "Kebele ${address.kebele}, ${address.street}",
-                color = AppColors.TextSecondary,
-                fontSize = AppTextSizes.small
-            )
-            if (address.landmark.isNotEmpty()) {
+            ExpandableCardDetails(expanded = detailsExpanded) {
                 Text(
-                    text = "Landmark: ${address.landmark}",
-                    color = AppColors.TextMuted,
-                    fontSize = AppTextSizes.caption,
-                    modifier = Modifier.padding(top = AppSpacing.xSmall)
+                    text = "${address.city}, ${address.subcity}, Woreda ${address.woreda}",
+                    color = AppColors.TextSecondary,
+                    fontSize = AppTextSizes.small
                 )
+                Text(
+                    text = "Kebele ${address.kebele}, ${address.street}",
+                    color = AppColors.TextSecondary,
+                    fontSize = AppTextSizes.small
+                )
+                if (address.landmark.isNotEmpty()) {
+                    Text(
+                        text = "Landmark: ${address.landmark}",
+                        color = AppColors.TextMuted,
+                        fontSize = AppTextSizes.caption
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.medium))

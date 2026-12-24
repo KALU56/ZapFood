@@ -32,7 +32,9 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,9 +73,13 @@ import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.OrderStatus
 import com.example.food.data.model.OrderTimeline
 import com.example.food.data.model.OrderType
+import com.example.food.data.model.DeliveryArrivalCardPolicy
+import com.example.food.data.model.DeliveryArrivalCardState
 import com.example.food.data.model.Vendor
 import com.example.food.domain.manager.DeliveryRating
 import com.example.food.ui.components.PaymentBankSelector
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.OrderTrackingViewModel
 import com.example.food.ui.viewmodel.UserViewModel
@@ -193,6 +200,14 @@ fun OrderTrackingContent(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
     ) {
         TrackingHeaderCard(timeline)
+        if (timeline.orderType == OrderType.DELIVERY) {
+            DeliveryArrivalCard(
+                timeline = timeline,
+                isOrderCustomer = isOrderCustomer,
+                isSubmittingProblem = problemSubmitting,
+                onReportProblem = { showProblemDialog = true }
+            )
+        }
         Text(
             text = stringResource(R.string.customer_order_status, statusLabel(timeline.currentStatus)),
             style = MaterialTheme.typography.headlineSmall,
@@ -217,23 +232,6 @@ fun OrderTrackingContent(
                 contactError = contactError,
                 isOrderCustomer = isOrderCustomer
             )
-            if (timeline.arrivedAt != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.medium,
-                    color = AppColors.Success.copy(alpha = 0.16f)
-                ) {
-                    Text(
-                        stringResource(
-                            R.string.customer_deliverer_arrived,
-                            DropOffPoints.displayNameForKey(timeline.dropOffKey)
-                        ),
-                        modifier = Modifier.padding(AppSpacing.medium),
-                        color = AppColors.Success,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
         }
 
         if (timeline.paymentType == com.example.food.data.model.PaymentType.TRANSFER) {
@@ -245,15 +243,6 @@ fun OrderTrackingContent(
             )
         }
 
-        if (timeline.orderType == OrderType.DELIVERY &&
-            timeline.currentStatus == OrderStatus.DELIVERED
-        ) {
-            DeliveryResultCard(
-                timeline = timeline,
-                isOrderCustomer = isOrderCustomer,
-                onReportProblem = { showProblemDialog = true }
-            )
-        }
     }
 
     if (showProblemDialog) {
@@ -370,16 +359,29 @@ private fun DropOffAndDelivererCard(
     isOrderCustomer: Boolean
 ) {
     val context = LocalContext.current
+    var showDetails by rememberSaveable(timeline.orderId) { mutableStateOf(false) }
+    val hasDetails = (isOrderCustomer &&
+        (contact?.room?.isNotBlank() == true || contact?.note?.isNotBlank() == true)) ||
+        timeline.delivererId.isNotBlank()
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(AppSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
-            Text(
-                stringResource(R.string.customer_drop_off_point),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.customer_drop_off_point),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (hasDetails) {
+                    CardDetailsToggle(
+                        expanded = showDetails,
+                        onToggle = { showDetails = !showDetails }
+                    )
+                }
+            }
             Text(DropOffPoints.displayNameForKey(timeline.dropOffKey))
             when {
                 !isOrderCustomer -> Unit
@@ -388,11 +390,6 @@ private fun DropOffAndDelivererCard(
                     stringResource(R.string.customer_private_contact_error),
                     color = MaterialTheme.colorScheme.error
                 )
-                contact?.room?.isNotBlank() == true ->
-                    Text(stringResource(R.string.customer_room, contact.room))
-            }
-            if (isOrderCustomer && !contactError && contact?.note?.isNotBlank() == true) {
-                Text(stringResource(R.string.customer_drop_off_note, contact.note))
             }
 
             if (timeline.delivererId.isBlank()) {
@@ -408,31 +405,43 @@ private fun DropOffAndDelivererCard(
                     ),
                     fontWeight = FontWeight.Bold
                 )
-                if (timeline.delivererPhone.isNotBlank()) {
-                    Text(timeline.delivererPhone)
-                    Button(
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_DIAL,
-                                    Uri.parse("tel:${timeline.delivererPhone}")
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    ) {
-                        androidx.compose.material3.Icon(Icons.Default.Phone, contentDescription = null)
-                        Text(
-                            stringResource(R.string.customer_call_deliverer),
-                            modifier = Modifier.padding(start = AppSpacing.small)
-                        )
+            }
+            ExpandableCardDetails(expanded = showDetails && hasDetails) {
+                if (isOrderCustomer && !contactError) {
+                    contact?.room?.takeIf(String::isNotBlank)?.let {
+                        Text(stringResource(R.string.customer_room, it))
+                    }
+                    contact?.note?.takeIf(String::isNotBlank)?.let {
+                        Text(stringResource(R.string.customer_drop_off_note, it))
                     }
                 }
-                Text(
-                    stringResource(R.string.customer_pay_deliverer_fee),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+                if (timeline.delivererId.isNotBlank()) {
+                    if (timeline.delivererPhone.isNotBlank()) {
+                        Text(timeline.delivererPhone)
+                        Button(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_DIAL,
+                                        Uri.parse("tel:${timeline.delivererPhone}")
+                                    )
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        ) {
+                            androidx.compose.material3.Icon(Icons.Default.Phone, contentDescription = null)
+                            Text(
+                                stringResource(R.string.customer_call_deliverer),
+                                modifier = Modifier.padding(start = AppSpacing.small)
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.customer_pay_deliverer_fee),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
@@ -577,66 +586,148 @@ private fun TransferPaymentCard(
 }
 
 @Composable
-private fun DeliveryResultCard(
+private fun DeliveryArrivalCard(
     timeline: OrderTimeline,
     isOrderCustomer: Boolean,
+    isSubmittingProblem: Boolean,
     onReportProblem: () -> Unit
 ) {
     val pickedUpAt = timeline.pickedUpAt?.toDate()?.time
     val arrivedAt = timeline.arrivedAt?.toDate()?.time
-    val resultState = CustomerOrderPolicy.deliveryResult(
+    val cardState = DeliveryArrivalCardPolicy.state(
         timeline.currentStatus,
-        pickedUpAt,
-        arrivedAt
+        arrivedAtPresent = arrivedAt != null
     )
-    Card(modifier = Modifier.fillMaxWidth()) {
+    if (cardState == DeliveryArrivalCardState.BEFORE_PICKUP) return
+
+    val arrived = cardState == DeliveryArrivalCardState.ARRIVED
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (arrived) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surface
+        )
+    ) {
         Column(
             modifier = Modifier.padding(AppSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
         ) {
-            when (resultState) {
-                CustomerDeliveryResultState.DELIVERED_WITH_RATING -> {
-                    val rating = DeliveryRating.calculate(
-                        requireNotNull(pickedUpAt),
-                        requireNotNull(arrivedAt)
+            when (cardState) {
+                DeliveryArrivalCardState.ON_THE_WAY -> {
+                    Text(
+                        stringResource(R.string.customer_arrival_on_way),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    pickedUpAt?.let { pickupMillis ->
+                        Text(
+                            stringResource(
+                                R.string.customer_arrival_pickup_time,
+                                android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                                    .format(java.util.Date(pickupMillis))
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                DeliveryArrivalCardState.ARRIVED -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.small),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Text(
+                            stringResource(
+                                R.string.customer_arrival_message,
+                                DropOffPoints.displayNameForKey(timeline.dropOffKey)
+                            ),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                    timeline.delivererName.trim().split(Regex("\\s+")).firstOrNull()
+                        ?.takeIf(String::isNotBlank)?.let { firstName ->
+                            Text(
+                                stringResource(R.string.customer_arrival_deliverer, firstName),
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    Text(
+                        stringResource(
+                            R.string.customer_arrival_summary,
+                            timeline.businessName.ifBlank {
+                                stringResource(R.string.customer_vendor)
+                            },
+                            timeline.items.sumOf { it.quantity },
+                            timeline.foodTotal
+                        ),
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
-                        stringResource(R.string.customer_delivered_in, rating!!.minutes),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        stringResource(R.string.customer_wait_at_dropoff),
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxSmall)) {
-                        repeat(5) { index ->
-                            androidx.compose.material3.Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = if (index < rating.stars) AppColors.Warning
-                                else MaterialTheme.colorScheme.outline
+                    if (isOrderCustomer) {
+                        if (timeline.problemReported) {
+                            Text(
+                                stringResource(R.string.customer_problem_reported),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold
                             )
+                        } else {
+                            Button(
+                                onClick = onReportProblem,
+                                enabled = !isSubmittingProblem,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.primary
+                                )
+                            ) {
+                                if (isSubmittingProblem) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    Text(stringResource(R.string.customer_report_problem))
+                                }
+                            }
                         }
                     }
                 }
-                CustomerDeliveryResultState.DELIVERED_WITHOUT_RATING ->
+                DeliveryArrivalCardState.DELIVERED -> {
+                    val rating = if (pickedUpAt != null && arrivedAt != null) {
+                        DeliveryRating.calculate(pickedUpAt, arrivedAt)
+                    } else {
+                        null
+                    }
                     Text(
-                        stringResource(R.string.customer_delivered),
+                        rating?.let { stringResource(R.string.customer_delivered_in, it.minutes) }
+                            ?: stringResource(R.string.customer_delivered),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                CustomerDeliveryResultState.NOT_DELIVERED -> Unit
-            }
-            if (timeline.problemReported) {
-                Text(
-                    stringResource(R.string.customer_problem_reported),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            } else if (timeline.arrivedAt != null && isOrderCustomer) {
-                Button(
-                    onClick = onReportProblem,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                ) {
-                    Text(stringResource(R.string.customer_report_problem))
+                    rating?.let { deliveryRating ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxSmall)) {
+                            repeat(5) { index ->
+                                androidx.compose.material3.Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = if (index < deliveryRating.stars) AppColors.Warning
+                                    else MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
+                    }
                 }
+                DeliveryArrivalCardState.BEFORE_PICKUP -> Unit
             }
         }
     }

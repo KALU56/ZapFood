@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Notification
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.components.CardDetailsToggle
 import com.example.food.ui.viewmodel.NotificationViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 
@@ -160,6 +162,7 @@ fun NotificationItem(
     notification: Notification,
     onClick: () -> Unit
 ) {
+    var messageExpanded by rememberSaveable(notification.id) { mutableStateOf(false) }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -242,6 +245,10 @@ fun NotificationItem(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    CardDetailsToggle(
+                        expanded = messageExpanded,
+                        onToggle = { messageExpanded = !messageExpanded }
+                    )
                 }
                 
                 Spacer(modifier = Modifier.height(AppSpacing.xSmall))
@@ -250,7 +257,7 @@ fun NotificationItem(
                     text = notification.message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    maxLines = if (messageExpanded) 3 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

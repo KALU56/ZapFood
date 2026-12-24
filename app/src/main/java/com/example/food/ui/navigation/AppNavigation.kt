@@ -89,6 +89,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -124,19 +125,12 @@ import com.example.food.ui.components.AppBottomBar
 import com.example.food.ui.components.BottomNavItem
 import com.example.food.ui.components.systemAnimationsEnabled
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.statusBarsPadding
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.delay
 import com.example.food.core.connectivity.AppConnectivity
 import com.example.food.core.connectivity.AppNetworkGuard
-import com.example.food.core.connectivity.ConnectionBannerController
-import com.example.food.core.connectivity.ConnectionBannerState
 import com.example.food.core.connectivity.NetworkGuardEvent
 import com.example.food.core.connectivity.NetworkGuardResult
-import com.example.food.ui.components.InfoBanner
+import com.example.food.ui.components.LocalConnectivityOnline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,19 +148,24 @@ fun AppNavigation(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(navController) {
+        navController.currentBackStackEntryFlow.collectLatest { entry ->
+            entry.savedStateHandle.getStateFlow("feedback_submitted", false)
+                .collectLatest { submitted ->
+                    if (submitted) {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.customer_feedback_thanks)
+                        )
+                        entry.savedStateHandle["feedback_submitted"] = false
+                    }
+                }
+        }
+    }
+    var isOnline by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         AppConnectivity.start(context.applicationContext)
-    }
-    val offlineBannerController = remember { ConnectionBannerController() }
-    var offlineBannerState by remember { mutableStateOf<ConnectionBannerState>(ConnectionBannerState.Hidden) }
-    val isOnline by (AppConnectivity.isOnline ?: MutableStateFlow(true)).collectAsState(initial = true)
-
-    LaunchedEffect(isOnline) {
-        offlineBannerState = offlineBannerController.onConnectivityChanged(isOnline)
-        if (offlineBannerState == ConnectionBannerState.BackOnline) {
-            delay(2_000)
-            offlineBannerState = offlineBannerController.hideBackOnline()
-        }
+        checkNotNull(AppConnectivity.isOnline) { "Connectivity observer did not start" }
+            .collect { isOnline = it }
     }
 
     LaunchedEffect(Unit) {
@@ -211,11 +210,10 @@ fun AppNavigation(
         modePreference.isLoaded,
         modePreference.savedMode,
         appMode,
-        deliveryState.activeDelivery?.orderId
+        deliveryState.activeDeliveries.map { it.orderId }
     ) {
         val loadedUser = user
-        val activeExists = deliveryState.activeDelivery != null &&
-            deliveryState.activeDelivery?.status != OrderStatus.DELIVERED
+        val activeExists = deliveryState.activeDeliveries.isNotEmpty()
         val decision = AppModePolicy.resolve(
             currentMode = appMode,
             savedMode = modePreference.savedMode,
@@ -395,8 +393,7 @@ fun AppNavigation(
         user?.role == com.example.food.data.model.UserRole.CUSTOMER &&
             user?.deliveryStatus == "approved" &&
             user?.isActive == true
-    val activeDeliveryExists = deliveryState.activeDelivery != null &&
-        deliveryState.activeDelivery?.status != OrderStatus.DELIVERED
+    val activeDeliveryExists = deliveryState.activeDeliveries.isNotEmpty()
 
     fun changeMode(target: AppMode) {
         val canSwitch = approvedAndActive
@@ -442,7 +439,10 @@ fun AppNavigation(
         onModeChange = ::changeMode
     )
 
-    CompositionLocalProvider(LocalModeSwitchState provides modeSwitchState) {
+    CompositionLocalProvider(
+        LocalModeSwitchState provides modeSwitchState,
+        LocalConnectivityOnline provides isOnline
+    ) {
     Scaffold(
         containerColor = if (userRole == com.example.food.data.model.UserRole.VENDOR || userRole == com.example.food.data.model.UserRole.ADMIN) AppColors.Background else androidx.compose.ui.graphics.Color.Unspecified,
         snackbarHost = {
@@ -518,24 +518,6 @@ fun AppNavigation(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            AnimatedVisibility(
-                visible = offlineBannerState != ConnectionBannerState.Hidden,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                val bannerText = if (offlineBannerState == ConnectionBannerState.Offline) {
-                    context.getString(R.string.connectivity_offline)
-                } else {
-                    context.getString(R.string.connectivity_back_online)
-                }
-                InfoBanner(
-                    text = bannerText,
-                    modifier = Modifier.padding(
-                        horizontal = AppSpacing.mediumSmall,
-                        vertical = AppSpacing.small
-                    )
-                )
-            }
             if (appMode == AppMode.CUSTOMER && activeDeliveryExists && approvedAndActive) {
                 Card(
                     modifier = Modifier
@@ -867,7 +849,9 @@ fun AppNavigation(
                     orderViewModel = orderViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToFeedback = { orderId ->
-                        navController.navigate(Screen.Feedback.createRoute(orderId))
+                        navController.navigate(Screen.Feedback.createRoute(orderId)) {
+                            launchSingleTop = true
+                        }
                     },
                     onNavigateToTracking = { orderId ->
                         navController.navigate(Screen.OrderTracking.createRoute(orderId))
@@ -995,6 +979,20 @@ fun AppNavigation(
                 FeedbackScreen(
                     orderId = orderId,
                     onNavigateBack = { navController.popBackStack() },
+                    onSubmitSuccess = {
+                        if (orderId != null) {
+                            orderViewModel.fetchOrderReview(orderId, forceRefresh = true)
+                            navController.previousBackStackEntry?.savedStateHandle
+                                ?.set("feedback_submitted", true)
+                        }
+                        navController.popBackStack()
+                    },
+                    onAlreadyReviewed = {
+                        if (orderId != null) {
+                            orderViewModel.fetchOrderReview(orderId, forceRefresh = true)
+                        }
+                        navController.popBackStack()
+                    },
                     userViewModel = userViewModel
                 )
             }

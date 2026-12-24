@@ -46,6 +46,7 @@ fun TopNavBar(
             }
         },
         actions = {
+            OfflineStatusIcon()
             actions()
         },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

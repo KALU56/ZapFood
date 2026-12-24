@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.Order
-import com.example.food.data.model.Vendor
 import com.example.food.domain.manager.DeliveryManager
 import com.example.food.data.repository.VendorRepository
 import kotlinx.coroutines.Job
@@ -22,10 +21,8 @@ import com.example.food.core.connectivity.NetworkGuardResult
 data class DeliveryUiState(
     val openDeliveries: List<Order> = emptyList(),
     val openVendorAddresses: Map<String, String> = emptyMap(),
-    val activeDelivery: Order? = null,
-    val customerContact: DeliveryContact? = null,
-    val isContactLoading: Boolean = false,
-    val activeVendor: Vendor? = null,
+    val activeDeliveries: List<Order> = emptyList(),
+    val customerContactsByOrder: Map<String, DeliveryContact?> = emptyMap(),
     val historyDeliveries: List<Order> = emptyList(),
     val isLoading: Boolean = false,
     val isActiveLoading: Boolean = false,
@@ -45,16 +42,15 @@ class DeliveryViewModel : ViewModel() {
     private var openDeliveriesJob: Job? = null
     private var activeDeliveryJob: Job? = null
     private var historyDeliveriesJob: Job? = null
-    private var contactJob: Job? = null
+    private val contactJobs = mutableMapOf<String, Job>()
     private var isObserving = false
     private var isWatchingOpenDeliveries = false
-    private var observedActiveOrderId: String? = null
     private val loadedVendorAddresses = mutableMapOf<String, String>()
 
     fun startObserving(watchOpenDeliveries: Boolean) {
         if (!isObserving) {
             isObserving = true
-            observeMyActiveDelivery()
+            observeMyActiveDeliveries()
             observeMyCompletedDeliveries()
         }
         setAvailableWatching(watchOpenDeliveries)
@@ -68,7 +64,7 @@ class DeliveryViewModel : ViewModel() {
                         isActiveLoading = false,
                         isHistoryLoading = false,
                         errorMessage = if (it.openDeliveries.isEmpty() &&
-                            it.activeDelivery == null &&
+                            it.activeDeliveries.isEmpty() &&
                             it.historyDeliveries.isEmpty()
                         ) "No connection" else it.errorMessage
                     )
@@ -98,7 +94,10 @@ class DeliveryViewModel : ViewModel() {
         openDeliveriesJob?.cancel()
         activeDeliveryJob?.cancel()
         historyDeliveriesJob?.cancel()
-        contactJob?.cancel()
+        contactJobs.values.forEach { it.cancel() }
+        contactJobs.clear()
+        contactJobs.values.forEach { it.cancel() }
+        contactJobs.clear()
         openDeliveriesJob = null
         activeDeliveryJob = null
         historyDeliveriesJob = null
@@ -170,31 +169,27 @@ class DeliveryViewModel : ViewModel() {
         }
     }
 
-    private fun observeMyActiveDelivery() {
+    private fun observeMyActiveDeliveries() {
         activeDeliveryJob?.cancel()
         activeDeliveryJob = viewModelScope.launch {
-            manager.observeMyActiveDelivery().collect { result ->
+            manager.observeMyActiveDeliveries().collect { result ->
                 when (result) {
                     is Resource.Success -> {
-                        val order = result.data
-                        val isNewOrder = order != null && observedActiveOrderId != order.orderId
+                        val orders = result.data.orEmpty().sortedBy { it.createdAt }
+                        val retainedIds = orders.mapTo(mutableSetOf<String>()) { it.orderId }
+                        contactJobs.keys.filterNot(retainedIds::contains).forEach { orderId ->
+                            contactJobs.remove(orderId)?.cancel()
+                        }
+                        val contacts = _uiState.value.customerContactsByOrder
+                            .filterKeys { key -> key in retainedIds }
                         _uiState.update {
                             it.copy(
-                                activeDelivery = order,
-                                customerContact = if (order == null || isNewOrder) null else it.customerContact,
-                                activeVendor = if (order == null || isNewOrder) null else it.activeVendor,
-                                isContactLoading = isNewOrder,
+                                activeDeliveries = orders,
+                                customerContactsByOrder = contacts,
                                 isActiveLoading = false
                             )
                         }
-                        contactJob?.cancel()
-                        if (order == null) {
-                            observedActiveOrderId = null
-                        } else if (observedActiveOrderId != order.orderId) {
-                            observedActiveOrderId = order.orderId
-                            loadCustomerContact(order.orderId)
-                            loadVendor(order.vendorId)
-                        }
+                        orders.forEach(::loadActiveOrderDetails)
                     }
                     is Resource.Error -> _uiState.update {
                         it.copy(errorMessage = friendlyError(result.message), isActiveLoading = false)
@@ -205,10 +200,11 @@ class DeliveryViewModel : ViewModel() {
         }
     }
 
-    private fun loadVendor(vendorId: String) {
-        viewModelScope.launch {
-            val vendor = vendorRepository.getVendorById(vendorId)
-            _uiState.update { it.copy(activeVendor = vendor) }
+    private fun loadActiveOrderDetails(order: Order) {
+        if (order.orderId !in _uiState.value.customerContactsByOrder &&
+            order.orderId !in contactJobs
+        ) {
+            loadCustomerContact(order.orderId)
         }
     }
 
@@ -226,16 +222,20 @@ class DeliveryViewModel : ViewModel() {
     }
 
     private fun loadCustomerContact(orderId: String) {
-        contactJob = viewModelScope.launch {
+        contactJobs[orderId] = viewModelScope.launch {
             when (val result = manager.getCustomerContact(orderId)) {
                 is Resource.Success -> _uiState.update {
-                    it.copy(customerContact = result.data, isContactLoading = false)
+                    val updatedContacts = it.customerContactsByOrder + (orderId to result.data)
+                    it.copy(
+                        customerContactsByOrder = updatedContacts,
+                    )
                 }
                 is Resource.Error -> _uiState.update {
-                    it.copy(errorMessage = friendlyError(result.message), isContactLoading = false)
+                    it.copy(errorMessage = friendlyError(result.message))
                 }
                 is Resource.Loading -> Unit
             }
+            contactJobs.remove(orderId)
         }
     }
 

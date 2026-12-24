@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Review
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import com.example.food.ui.components.TopNavBar
 import com.example.food.ui.viewmodel.FeedbackViewModel
 import java.text.SimpleDateFormat
@@ -207,6 +210,7 @@ fun RatingSummaryCard(
 
 @Composable
 fun FeedbackItemRow(feedback: Review) {
+    var commentExpanded by rememberSaveable(feedback.orderId) { mutableStateOf(false) }
     Card(
         colors = CardDefaults.cardColors(containerColor = AppColors.BackgroundSecondary),
         shape = AppShapes.medium,
@@ -232,6 +236,12 @@ fun FeedbackItemRow(feedback: Review) {
                     color = AppColors.TextMuted,
                     fontSize = AppTextSizes.caption
                 )
+                if (feedback.comment.isNotBlank()) {
+                    CardDetailsToggle(
+                        expanded = commentExpanded,
+                        onToggle = { commentExpanded = !commentExpanded }
+                    )
+                }
             }
             
             Spacer(modifier = Modifier.height(AppSpacing.small))
@@ -248,13 +258,14 @@ fun FeedbackItemRow(feedback: Review) {
             }
             
             if (feedback.comment.isNotBlank()) {
-                Spacer(modifier = Modifier.height(AppSpacing.small))
-                Text(
-                    text = feedback.comment,
-                    color = AppColors.TextSecondary,
-                    fontSize = AppTextSizes.small,
-                    lineHeight = 20.sp
-                )
+                ExpandableCardDetails(expanded = commentExpanded) {
+                    Text(
+                        text = feedback.comment,
+                        color = AppColors.TextSecondary,
+                        fontSize = AppTextSizes.small,
+                        lineHeight = 20.sp
+                    )
+                }
             }
         }
     }

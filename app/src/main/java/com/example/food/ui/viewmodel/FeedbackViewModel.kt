@@ -19,6 +19,9 @@ class FeedbackViewModel(
     private val reviewUseCase: ReviewUseCase = ReviewUseCase(),
     private val orderRepository: OrderRepository = OrderRepository()
 ) : ViewModel() {
+    private val _orderReviewState = MutableStateFlow<Resource<Review?>?>(null)
+    val orderReviewState: StateFlow<Resource<Review?>?> = _orderReviewState.asStateFlow()
+    private var checkedOrderId: String? = null
 
     private val _vendorFeedbackState = MutableStateFlow<Resource<List<Review>>>(Resource.Loading())
     val vendorFeedbackState: StateFlow<Resource<List<Review>>> = _vendorFeedbackState.asStateFlow()
@@ -54,6 +57,29 @@ class FeedbackViewModel(
                 is NetworkGuardResult.Failure ->
                     onResult(Resource.Error("Could not reach the server. Check your connection and try again."))
                 is NetworkGuardResult.Duplicate -> Unit
+            }
+        }
+    }
+
+    fun checkExistingReview(orderId: String, forceRefresh: Boolean = false) {
+        if (
+            !forceRefresh && checkedOrderId == orderId &&
+            _orderReviewState.value !is Resource.Error && _orderReviewState.value != null
+        ) return
+        checkedOrderId = orderId
+        _orderReviewState.value = Resource.Loading()
+        viewModelScope.launch {
+            val guarded = AppNetworkGuard.guard.run("review_check:$orderId") {
+                reviewUseCase.getReviewByOrderId(orderId)
+            }
+            _orderReviewState.value = when (guarded) {
+                is NetworkGuardResult.Success -> guarded.value
+                is NetworkGuardResult.Offline ->
+                    Resource.Error("No internet. This action needs a connection. Try again when you are online.")
+                is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure ->
+                    Resource.Error("Could not reach the server. Check your connection and try again.")
+                is NetworkGuardResult.Duplicate ->
+                    Resource.Error("Could not reach the server. Check your connection and try again.")
             }
         }
     }

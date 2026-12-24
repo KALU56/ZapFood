@@ -36,6 +36,7 @@ import com.example.food.data.model.Meal
 import com.example.food.data.model.Vendor
 import com.example.food.data.model.VendorType
 import com.example.food.ui.components.MealImage
+import com.example.food.ui.components.OfflineStatusIcon
 import com.example.food.ui.viewmodel.SearchMode
 import com.example.food.ui.viewmodel.SearchViewModel
 
@@ -139,6 +140,7 @@ fun SearchHeader(
                     modifier = Modifier.weight(1f)
                 )
             }
+            OfflineStatusIcon()
         }
 
         OutlinedTextField(

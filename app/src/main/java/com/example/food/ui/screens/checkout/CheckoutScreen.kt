@@ -26,6 +26,7 @@ import com.example.food.core.util.Resource
 import com.example.food.R
 import com.example.food.data.model.*
 import com.example.food.ui.components.OrderTypeSelector
+import com.example.food.ui.components.OfflineStatusIcon
 import com.example.food.ui.components.PaymentBankSelector
 import com.example.food.ui.viewmodel.*
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -87,7 +88,8 @@ fun CheckoutScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                actions = { OfflineStatusIcon() }
             )
         },
         bottomBar = {

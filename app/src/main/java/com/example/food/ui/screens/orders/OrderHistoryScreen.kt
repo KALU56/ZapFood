@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeliveryDining
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -36,8 +37,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +58,12 @@ import com.example.food.data.model.OrderStatus
 import com.example.food.data.model.OrderStatusTransition
 import com.example.food.data.model.OrderType
 import com.example.food.data.model.PaymentStatus
+import com.example.food.data.model.OrderFeedbackPolicy
+import com.example.food.data.model.OrderFeedbackState
+import com.example.food.data.model.Review
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import kotlinx.coroutines.launch
@@ -72,6 +81,7 @@ fun OrderHistoryScreen(
 ) {
     val user by userViewModel.user.collectAsState()
     val ordersState by orderViewModel.userOrders.collectAsState()
+    val orderReviews by orderViewModel.orderReviews.collectAsState()
     val pendingWrites by orderViewModel.pendingOrderWrites.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -116,6 +126,10 @@ fun OrderHistoryScreen(
             }
             is Resource.Success -> {
                 val orders = state.data.orEmpty()
+                LaunchedEffect(orders.map { it.orderId to it.status }) {
+                    orders.filter(OrderStatusTransition::canReview)
+                        .forEach { orderViewModel.fetchOrderReview(it.orderId) }
+                }
                 if (orders.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxSize().padding(padding),
@@ -159,7 +173,11 @@ fun OrderHistoryScreen(
                                     }
                                 },
                                 onLeaveFeedback = { onNavigateToFeedback(order.orderId) },
-                                onNavigateToTracking = onNavigateToTracking
+                                onNavigateToTracking = onNavigateToTracking,
+                                reviewState = orderReviews[order.orderId],
+                                onRetryReview = {
+                                    orderViewModel.fetchOrderReview(order.orderId, forceRefresh = true)
+                                }
                             )
                         }
                     }
@@ -176,8 +194,11 @@ fun OrderHistoryCard(
     isCancelling: Boolean,
     onCancel: () -> Unit,
     onLeaveFeedback: () -> Unit,
-    onNavigateToTracking: (String) -> Unit
+    onNavigateToTracking: (String) -> Unit,
+    reviewState: Resource<Review?>? = null,
+    onRetryReview: () -> Unit = {}
 ) {
+    var detailsExpanded by rememberSaveable(order.orderId) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -211,6 +232,10 @@ fun OrderHistoryCard(
                     )
                 }
                 StatusBadge(order.status)
+                CardDetailsToggle(
+                    expanded = detailsExpanded,
+                    onToggle = { detailsExpanded = !detailsExpanded }
+                )
             }
             Text(
                 stringResource(
@@ -224,21 +249,23 @@ fun OrderHistoryCard(
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
-            if (order.type == OrderType.DELIVERY) {
-                Text(
-                    stringResource(
-                        R.string.customer_history_drop_off,
-                        com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey)
-                    ),
-                    color = colors.onSurfaceVariant
-                )
-            }
-            order.items.forEach { item ->
-                Text(
-                    "${item.quantity}x ${item.name}",
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
+            ExpandableCardDetails(expanded = detailsExpanded) {
+                if (order.type == OrderType.DELIVERY) {
+                    Text(
+                        stringResource(
+                            R.string.customer_history_drop_off,
+                            com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey)
+                        ),
+                        color = colors.onSurfaceVariant
+                    )
+                }
+                order.items.forEach { item ->
+                    Text(
+                        "${item.quantity}x ${item.name}",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
             HorizontalDivider(color = colors.outline.copy(alpha = 0.3f))
             Row(
@@ -295,11 +322,56 @@ fun OrderHistoryCard(
                 }
             }
             if (OrderStatusTransition.canReview(order)) {
-                Button(
-                    onClick = onLeaveFeedback,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(R.string.customer_leave_feedback))
+                when (reviewState) {
+                    is Resource.Success -> {
+                        val review = reviewState.data
+                        when (OrderFeedbackPolicy.state(review != null)) {
+                            OrderFeedbackState.SHOW_RATE -> Button(
+                                onClick = onLeaveFeedback,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) {
+                                Text(stringResource(R.string.customer_leave_feedback))
+                            }
+                            OrderFeedbackState.SHOW_RATED -> Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.customer_you_rated_order),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Row(
+                                    modifier = Modifier.padding(start = AppSpacing.small),
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxSmall)
+                                ) {
+                                    repeat(5) { index ->
+                                        androidx.compose.material3.Icon(
+                                            imageVector = Icons.Default.Star,
+                                            contentDescription = null,
+                                            tint = if (index < review!!.rating) colors.primary
+                                            else colors.outline
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    is Resource.Error -> androidx.compose.material3.TextButton(
+                        onClick = onRetryReview,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.customer_review_check_error))
+                    }
+                    else -> Box(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                    }
                 }
             }
         }

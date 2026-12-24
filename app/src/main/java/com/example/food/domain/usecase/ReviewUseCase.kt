@@ -37,4 +37,7 @@ class ReviewUseCase(
 
     fun getVendorReviews(vendorId: String): Flow<Resource<List<Review>>> =
         reviewRepository.getVendorReviews(vendorId)
+
+    suspend fun getReviewByOrderId(orderId: String): Resource<Review?> =
+        reviewRepository.getReviewByOrderId(orderId)
 }

@@ -116,6 +116,7 @@ fun ScreenHeader(
                 )
             }
         }
+        OfflineStatusIcon()
         action()
     }
 }
@@ -431,7 +432,7 @@ fun EmptyState(
 @Composable
 private fun InfoBannerPreview() {
     FoodTheme(darkTheme = false) {
-        InfoBanner("Keep the app open to receive new delivery alerts.")
+        InfoBanner("Information message.")
     }
 }
 

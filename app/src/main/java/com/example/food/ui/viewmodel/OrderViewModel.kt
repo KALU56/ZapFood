@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.food.core.util.Resource
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderStatus
+import com.example.food.data.model.Review
 import com.example.food.data.model.User
+import com.example.food.data.repository.ReviewRepository
 import com.example.food.domain.usecase.OrderUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,7 @@ import com.example.food.core.connectivity.NetworkGuardResult
 class OrderViewModel(
     private val orderUseCase: OrderUseCase = OrderUseCase()
 ) : ViewModel() {
+    private val reviewRepository = ReviewRepository()
 
     private val _userOrders = MutableStateFlow<Resource<List<Order>>>(Resource.Loading())
     val userOrders: StateFlow<Resource<List<Order>>> = _userOrders.asStateFlow()
@@ -28,6 +31,8 @@ class OrderViewModel(
     val vendorOrders: StateFlow<Resource<List<Order>>> = _vendorOrders.asStateFlow()
     private val _pendingOrderWrites = MutableStateFlow<Set<String>>(emptySet())
     val pendingOrderWrites: StateFlow<Set<String>> = _pendingOrderWrites.asStateFlow()
+    private val _orderReviews = MutableStateFlow<Map<String, Resource<Review?>>>(emptyMap())
+    val orderReviews: StateFlow<Map<String, Resource<Review?>>> = _orderReviews.asStateFlow()
 
     private var userOrdersJob: Job? = null
     private var observedCustomerId: String? = null
@@ -65,6 +70,26 @@ class OrderViewModel(
         userOrdersJob?.cancel()
         userOrdersJob = null
         fetchUserOrders(userId)
+    }
+
+    fun fetchOrderReview(orderId: String, forceRefresh: Boolean = false) {
+        if (!forceRefresh && orderId in _orderReviews.value) return
+        _orderReviews.update { it + (orderId to Resource.Loading()) }
+        viewModelScope.launch {
+            val guarded = AppNetworkGuard.guard.run("review_check:$orderId") {
+                reviewRepository.getReviewByOrderId(orderId)
+            }
+            val result = when (guarded) {
+                is NetworkGuardResult.Success -> guarded.value
+                is NetworkGuardResult.Offline ->
+                    Resource.Error("No internet. This action needs a connection. Try again when you are online.")
+                is NetworkGuardResult.Timeout, is NetworkGuardResult.Failure ->
+                    Resource.Error("Could not reach the server. Check your connection and try again.")
+                is NetworkGuardResult.Duplicate ->
+                    Resource.Error("Could not reach the server. Check your connection and try again.")
+            }
+            _orderReviews.update { it + (orderId to result) }
+        }
     }
 
     fun retryFetchVendorOrders(vendorId: String) {
