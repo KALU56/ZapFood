@@ -135,3 +135,19 @@ export interface AdminDashboardCounts {
   totalVendors: number;
   monthOrders: number;
 }
+
+export interface AdminAnalyticsData {
+  counts: AdminDashboardCounts;
+  totalRevenue: number;
+  monthRevenue: number;
+  completedOrdersCount: number;
+  activeOrdersCount: number;
+  cancelledOrdersCount: number;
+  deliveryOrdersCount: number;
+  takeawayOrdersCount: number;
+  onsiteOrdersCount: number;
+  totalUsersCount: number;
+  customersCount: number;
+  approvedDeliverersCount: number;
+  recentOrders: Order[];
+}

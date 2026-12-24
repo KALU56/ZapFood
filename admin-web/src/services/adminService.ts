@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/config/firebase";
 import type {
+  AdminAnalyticsData,
   AdminDashboardCounts,
   DelivererPerformanceOrder,
   Order,
@@ -279,6 +280,96 @@ export function observeAdminDashboardCounts(
   ];
 
   return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+}
+
+export function observeAdminAnalytics(
+  onData: (analytics: AdminAnalyticsData) => void,
+  onError: (message: string) => void,
+): () => void {
+  const db = getFirebaseDb();
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+  const monthStartMs = startOfMonth.getTime();
+
+  let vendorsDocs: Vendor[] | null = null;
+  let usersDocs: User[] | null = null;
+  let ordersDocs: Order[] | null = null;
+
+  const emit = () => {
+    if (!vendorsDocs || !usersDocs || !ordersDocs) return;
+
+    const pendingVendors = vendorsDocs.filter((v) => v.status === "pending").length;
+    const totalVendors = vendorsDocs.length;
+    const pendingDeliverers = usersDocs.filter((u) => u.deliveryStatus === "pending").length;
+    const approvedDeliverersCount = usersDocs.filter((u) => u.deliveryStatus === "approved").length;
+    const customersCount = usersDocs.filter((u) => u.role === "CUSTOMER").length;
+    const totalUsersCount = usersDocs.length;
+
+    const monthOrders = ordersDocs.filter((o) => o.createdAt >= monthStartMs).length;
+    const monthRevenue = ordersDocs
+      .filter((o) => (o.status === "DELIVERED" || o.status === "COMPLETED") && o.createdAt >= monthStartMs)
+      .reduce((sum, o) => sum + (o.total || 0), 0);
+    const totalRevenue = ordersDocs
+      .filter((o) => o.status === "DELIVERED" || o.status === "COMPLETED")
+      .reduce((sum, o) => sum + (o.total || 0), 0);
+
+    const completedOrdersCount = ordersDocs.filter((o) => o.status === "DELIVERED" || o.status === "COMPLETED").length;
+    const activeOrdersCount = ordersDocs.filter((o) =>
+      ["PLACED", "ACCEPTED", "PREPARING", "READY", "PICKED_UP"].includes(o.status)
+    ).length;
+    const cancelledOrdersCount = ordersDocs.filter((o) => o.status === "CANCELLED" || o.status === "REJECTED").length;
+
+    const deliveryOrdersCount = ordersDocs.filter((o) => o.type === "DELIVERY").length;
+    const takeawayOrdersCount = ordersDocs.filter((o) => o.type === "TAKEAWAY").length;
+    const onsiteOrdersCount = ordersDocs.filter((o) => o.type === "ONSITE").length;
+
+    const recentOrders = [...ordersDocs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 50);
+
+    onData({
+      counts: {
+        pendingVendors,
+        pendingDeliverers,
+        totalVendors,
+        monthOrders,
+      },
+      totalRevenue,
+      monthRevenue,
+      completedOrdersCount,
+      activeOrdersCount,
+      cancelledOrdersCount,
+      deliveryOrdersCount,
+      takeawayOrdersCount,
+      onsiteOrdersCount,
+      totalUsersCount,
+      customersCount,
+      approvedDeliverersCount,
+      recentOrders,
+    });
+  };
+
+  const handleError = (error: Error) => onError(error.message);
+
+  const unsub1 = onSnapshot(collection(db, "vendors"), (snapshot) => {
+    vendorsDocs = snapshot.docs.map((d) => mapVendor(d.id, d.data()));
+    emit();
+  }, handleError);
+
+  const unsub2 = onSnapshot(collection(db, "users"), (snapshot) => {
+    usersDocs = snapshot.docs.map((d) => mapUser(d.id, d.data()));
+    emit();
+  }, handleError);
+
+  const unsub3 = onSnapshot(collection(db, "orders"), (snapshot) => {
+    ordersDocs = snapshot.docs.map((d) => mapOrder(d.id, d.data()));
+    emit();
+  }, handleError);
+
+  return () => {
+    unsub1();
+    unsub2();
+    unsub3();
+  };
 }
 
 export function observeDeliverers(
