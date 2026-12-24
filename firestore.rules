@@ -649,5 +649,32 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create, update, delete: if false;
     }
+
+    // System configuration (e.g. billing receiving account and fee rate).
+    match /system_config/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        || (signedIn()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && userData(request.auth.uid).get('role', '') == 'ADMIN');
+    }
+
+    // Monthly vendor platform fee records; vendors may only submit payment proof.
+    match /vendor_fees/{feeId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.vendorId == request.auth.uid);
+
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.vendorId == request.auth.uid
+          && onlyChanged(['paymentRef', 'status', 'submittedAt'])
+          && request.resource.data.status == 'PENDING_CHECK'
+          && resource.data.status in ['UNPAID', 'REJECTED']
+          && request.resource.data.paymentRef is string
+          && request.resource.data.paymentRef.size() > 0
+          && request.resource.data.paymentRef.size() <= 128);
+    }
   }
 }
