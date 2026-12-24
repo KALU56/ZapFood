@@ -26,6 +26,7 @@ import com.example.food.ui.viewmodel.OrderViewModel
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.core.util.Resource
 import com.example.food.ui.components.TopNavBar
+import com.example.food.ui.screens.vendor.components.VendorPlatformFeeCard
 
 @Composable
 fun VendorDashboardScreen(
@@ -140,6 +141,15 @@ fun VendorDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onNavigateToFeedback
                 )
+            }
+
+            vendor?.let { currentVendor ->
+                item {
+                    VendorPlatformFeeCard(
+                        vendor = currentVendor,
+                        orders = (ordersState as? Resource.Success)?.data.orEmpty()
+                    )
+                }
             }
 
             // Urgent Notifications / Pending

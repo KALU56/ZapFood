@@ -48,6 +48,7 @@ export interface Vendor {
   profileCompleted: boolean;
   isActive: boolean;
   createdAt: number;
+  approvedAt?: number | null;
   latitude?: number | null;
   longitude?: number | null;
 }
@@ -244,4 +245,30 @@ export interface AdminDashboardData {
   categoryDistribution: { category: string; count: number }[];
   fastingRatio: number;
   hourlyDistribution: Record<number, number>;
+}
+
+export interface BillingConfig {
+  feeRate: number;
+  accountType: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export type VendorFeeStatus = "UNPAID" | "PENDING_CHECK" | "PAID" | "REJECTED";
+
+export interface VendorFeeRecord {
+  id: string;
+  vendorId: string;
+  vendorName: string;
+  cycleIndex: number;
+  cycleStart: number;
+  cycleEnd: number;
+  totalSales: number;
+  feeRate: number;
+  feeAmount: number;
+  status: VendorFeeStatus;
+  paymentRef?: string | null;
+  notifiedAt?: number | null;
+  submittedAt?: number | null;
+  paidAt?: number | null;
 }

@@ -53,6 +53,7 @@ data class Vendor(
     @get:com.google.firebase.firestore.PropertyName("isActive")
     val isActive: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    val approvedAt: Long? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val status: String = "pending"
