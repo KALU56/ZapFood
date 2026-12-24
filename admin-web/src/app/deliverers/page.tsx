@@ -96,9 +96,9 @@ export default function DeliverersPage() {
     return (
       <article
         key={deliverer.userId}
-        className="rounded-lg border border-zf-border p-4 dark:border-zf-border"
+        className="rounded-lg border border-zf-border bg-zf-card p-4"
       >
-        <div className="grid gap-4 xl:grid-cols-[minmax(15rem,1.5fr)_repeat(5,minmax(5rem,0.7fr))_auto]">
+        <div className="grid gap-4 md:grid-cols-[minmax(11rem,1.3fr)_repeat(5,minmax(3.5rem,0.7fr))_auto] md:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-zf-text dark:text-zf-text">
@@ -138,7 +138,7 @@ export default function DeliverersPage() {
             label="Problem reports"
             value={ordersLoading ? "…" : String(stats?.problemReports ?? 0)}
           />
-          <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
             {status === "pending" ? (
               <>
                 <button
