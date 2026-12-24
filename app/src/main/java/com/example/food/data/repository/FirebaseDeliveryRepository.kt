@@ -35,38 +35,37 @@ class FirebaseDeliveryRepository(
             return@callbackFlow
         }
         trySend(Resource.Loading())
-        val listener = try {
-            val user = db.collection("users").document(uid).get().await()
-            val deliveryGender = user.getString("deliveryGender").orEmpty()
-            orders
-                .whereEqualTo("type", OrderType.DELIVERY.name)
-                .whereEqualTo("delivererId", "")
-                .whereEqualTo("status", OrderStatus.READY.name)
-                .whereEqualTo("paymentStatus", PaymentStatus.PAID.name)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) {
-                        trySend(Resource.Error(error.localizedMessage ?: "Failed to observe open deliveries"))
-                    } else {
-                        try {
-                            val deliveries = snapshot?.documents
-                                ?.map { document ->
-                                    document.toSafeOrder()
-                                }
-                                .orEmpty()
-                                .let {
-                                    DeliveryAreaFilterPolicy.filter(it, uid, deliveryGender)
-                                }
-                            trySend(Resource.Success(deliveries))
-                        } catch (e: Exception) {
-                            trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
-                        }
+
+        var deliveryGender = ""
+        db.collection("users").document(uid).get()
+            .addOnSuccessListener { doc ->
+                deliveryGender = doc.getString("deliveryGender").orEmpty()
+            }
+
+        val listener = orders
+            .whereEqualTo("type", OrderType.DELIVERY.name)
+            .whereEqualTo("delivererId", "")
+            .whereEqualTo("status", OrderStatus.READY.name)
+            .whereEqualTo("paymentStatus", PaymentStatus.PAID.name)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(Resource.Error(error.localizedMessage ?: "Failed to observe open deliveries"))
+                } else {
+                    try {
+                        val deliveries = snapshot?.documents
+                            ?.map { document ->
+                                document.toSafeOrder()
+                            }
+                            .orEmpty()
+                            .let {
+                                DeliveryAreaFilterPolicy.filter(it, uid, deliveryGender)
+                            }
+                        trySend(Resource.Success(deliveries))
+                    } catch (e: Exception) {
+                        trySend(Resource.Error(e.localizedMessage ?: "Failed to parse open deliveries"))
                     }
                 }
-        } catch (e: Exception) {
-            trySend(Resource.Error(e.localizedMessage ?: "Failed to load deliverer profile"))
-            close()
-            return@callbackFlow
-        }
+            }
         awaitClose { listener.remove() }
     }
 
@@ -79,6 +78,7 @@ class FirebaseDeliveryRepository(
         }
         trySend(Resource.Loading())
         val listener = orders
+            .whereEqualTo("type", OrderType.DELIVERY.name)
             .whereEqualTo("delivererId", uid)
             .whereEqualTo("status", OrderStatus.DELIVERED.name)
             .addSnapshotListener { snapshot, error ->
@@ -106,6 +106,7 @@ class FirebaseDeliveryRepository(
         val userRef = db.collection("users").document(uid)
         val orderRef = orders.document(orderId)
         val activeDeliveries = orders
+            .whereEqualTo("type", OrderType.DELIVERY.name)
             .whereEqualTo("delivererId", uid)
             .whereIn(
                 "status",
@@ -236,6 +237,7 @@ class FirebaseDeliveryRepository(
         }
         trySend(Resource.Loading())
         val listener = orders
+            .whereEqualTo("type", OrderType.DELIVERY.name)
             .whereEqualTo("delivererId", uid)
             .whereIn(
                 "status",

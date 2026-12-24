@@ -91,10 +91,12 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = 100.dp)
         ) {
         if (mealsState is Resource.Error) {
+            val errorMsg = (mealsState as Resource.Error).message
+            val isOfflineError = errorMsg.isNullOrBlank() || errorMsg.contains("No connection", ignoreCase = true)
             item {
                 com.example.food.ui.components.EmptyState(
-                    title = stringResource(R.string.no_connection_title),
-                    message = stringResource(R.string.no_connection_description),
+                    title = if (isOfflineError) stringResource(R.string.no_connection_title) else "Could not load menu",
+                    message = if (isOfflineError) stringResource(R.string.no_connection_description) else errorMsg!!,
                     actionLabel = stringResource(R.string.network_retry),
                     onAction = { mealViewModel.fetchMeals() }
                 )

@@ -317,10 +317,12 @@ class OrderRepository {
             ) {
                 "The payment reference changed while it was being checked."
             }
-            val orderTotal = orderSnapshot.getDouble("total") ?: 0.0
-            val amountToRecord = verifiedAmount ?: orderTotal
-            require(method == "manual" || amountToRecord >= orderTotal) {
-                "Verified amount is below the order total."
+            val foodTotal = orderSnapshot.getDouble("foodTotal")
+                ?: orderSnapshot.getDouble("total")
+                ?: 0.0
+            val amountToRecord = verifiedAmount ?: foodTotal
+            require(method == "manual" || amountToRecord >= foodTotal) {
+                "Verified amount is below the food total."
             }
             val paymentRef = firestore.collection("paymentRefs").document(reference)
             val paymentRefSnapshot = transaction.get(paymentRef)

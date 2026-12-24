@@ -1,7 +1,9 @@
 package com.example.food.ui.screens.driver
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
@@ -60,6 +62,7 @@ fun DeliveryDashboardScreen(
 
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
     LaunchedEffect(selectedTab) { onTabSelected(selectedTab) }
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
 
     LaunchedEffect(state.errorMessage, state.successMessage) {
         val message = state.errorMessage ?: state.successMessage ?: return@LaunchedEffect
@@ -160,10 +163,21 @@ fun DeliveryDashboardScreen(
                             maxLines = 1
                         )
                     },
+                    navigationIcon = {
+                        IconButton(onClick = { selectedTab = 0 }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
                     ),
-                    actions = { OfflineStatusIcon() }
+                    actions = {
+                        OfflineStatusIcon()
+                        ModeSwitchAction()
+                    }
                 )
             }
         },

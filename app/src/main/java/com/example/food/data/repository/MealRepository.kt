@@ -43,14 +43,8 @@ class MealRepository {
         trySend(Resource.Loading())
 
         val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
-        val isApprovedOwner = try {
-            filters.vendorId != null
-                && filters.vendorId == currentUserId
-                && isApprovedVendor(currentUserId)
-        } catch (e: Exception) {
-            trySend(Resource.Error(e.localizedMessage ?: "Unable to check vendor access"))
-            return@callbackFlow
-        }
+        val isApprovedOwner = filters.vendorId != null && filters.vendorId == currentUserId
+
         val query = if (isApprovedOwner) {
             mealsCollection.whereEqualTo("vendorId", filters.vendorId)
         } else {
@@ -59,27 +53,24 @@ class MealRepository {
 
         var latestMeals = emptyList<Meal>()
         var openVendorIds = emptySet<String>()
-        var vendorStatusLoaded = isApprovedOwner
-        var vendorStatusError: String? = null
+        var hasLoadedVendors = isApprovedOwner
 
         fun emitMeals() {
-            vendorStatusError?.let {
-                trySend(Resource.Error(it))
-                return
-            }
-            if (!vendorStatusLoaded) return
-
             val visibleMeals = if (isApprovedOwner) {
                 latestMeals
-            } else {
+            } else if (hasLoadedVendors) {
                 filterMealsForOpenVendors(latestMeals, openVendorIds)
+            } else {
+                latestMeals
             }
             trySend(Resource.Success(visibleMeals.filter { it.matches(filters) }))
         }
 
         val mealsListener = query.addSnapshotListener { snapshot, error ->
             if (error != null) {
-                trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
+                if (latestMeals.isEmpty()) {
+                    trySend(Resource.Error(error.localizedMessage ?: "Query failed"))
+                }
                 return@addSnapshotListener
             }
 
@@ -97,22 +88,19 @@ class MealRepository {
         val vendorsListener = if (isApprovedOwner) {
             null
         } else {
-            vendorsCollection.whereEqualTo("isActive", true)
+            vendorsCollection.whereEqualTo("status", "approved")
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         openVendorIds = emptySet()
-                        vendorStatusError = error.localizedMessage ?: "Unable to check vendor availability"
-                        emitMeals()
-                        return@addSnapshotListener
+                        hasLoadedVendors = true
+                    } else {
+                        openVendorIds = snapshot?.documents
+                            ?.filter { it.getBoolean("isActive") == true }
+                            ?.map { it.id }
+                            ?.toSet()
+                            .orEmpty()
+                        hasLoadedVendors = true
                     }
-
-                    openVendorIds = snapshot?.documents
-                        ?.filter { it.getString("status") == "approved" }
-                        ?.map { it.id }
-                        ?.toSet()
-                        .orEmpty()
-                    vendorStatusLoaded = true
-                    vendorStatusError = null
                     emitMeals()
                 }
         }
