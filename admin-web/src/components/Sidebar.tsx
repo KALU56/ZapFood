@@ -9,6 +9,12 @@ import {
   Store,
   ShoppingBag,
   Bike,
+  Receipt,
+  CreditCard,
+  BarChart3,
+  LifeBuoy,
+  Megaphone,
+  SlidersHorizontal,
   LogOut,
   X,
 } from "lucide-react";
@@ -19,7 +25,13 @@ const NAV_ITEMS = [
   { href: "/vendors", label: "Vendors", icon: Store },
   { href: "/vendor-totals", label: "Vendor Totals", icon: ShoppingBag },
   { href: "/deliverers", label: "Deliverers", icon: Bike },
+  { href: "/orders", label: "Orders", icon: Receipt },
+  { href: "/payments", label: "Payments", icon: CreditCard },
   { href: "/users", label: "Users", icon: Users },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/support", label: "Support", icon: LifeBuoy },
+  { href: "/broadcasts", label: "Broadcasts", icon: Megaphone },
+  { href: "/controls", label: "Control Center", icon: SlidersHorizontal },
 ];
 
 interface SidebarProps {

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.food.ui.components.MealImage
+import com.example.food.ui.components.OfflineStatusIcon
 import com.example.food.ui.components.ProfileImage
 import com.example.food.ui.viewmodel.UserViewModel
 import com.example.food.ui.viewmodel.MealViewModel
@@ -347,6 +348,7 @@ fun HomeHeader(
                     }
                 }
             }
+            OfflineStatusIcon()
         }
     }
 }
@@ -417,12 +419,6 @@ fun FeaturedPromoBanner() {
                     fontWeight = FontWeight.ExtraBold,
                     color = AppColors.TextPrimary,
                     lineHeight = 28.sp
-                )
-                Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
-                Text(
-                    text = "Order now and save big",
-                    fontSize = AppTextSizes.caption,
-                    color = AppColors.TextSecondary
                 )
             }
         }

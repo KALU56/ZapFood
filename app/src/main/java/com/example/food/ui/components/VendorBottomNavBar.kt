@@ -31,6 +31,7 @@ sealed class VendorNavItem(val title: String, val icon: ImageVector, val route: 
 @Composable
 fun VendorBottomNavBar(
     currentRoute: String?,
+    activeOrdersBadgeCount: Int = 0,
     onNavigate: (String) -> Unit
 ) {
     val items = listOf(
@@ -41,11 +42,13 @@ fun VendorBottomNavBar(
     )
     DynamicBottomNavigationBar(
         items = items.map { item ->
+            val count = if (item == VendorNavItem.Orders) activeOrdersBadgeCount else 0
             DynamicBottomNavItem(
                 title = item.title,
                 selectedIcon = item.icon,
                 inactiveIcon = item.icon,
-                route = item.route
+                route = item.route,
+                badgeCount = count
             )
         },
         currentRoute = currentRoute,

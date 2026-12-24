@@ -135,3 +135,113 @@ export interface AdminDashboardCounts {
   totalVendors: number;
   monthOrders: number;
 }
+
+export interface AdminAnalyticsData {
+  counts: AdminDashboardCounts;
+  totalRevenue: number;
+  monthRevenue: number;
+  completedOrdersCount: number;
+  activeOrdersCount: number;
+  cancelledOrdersCount: number;
+  deliveryOrdersCount: number;
+  takeawayOrdersCount: number;
+  onsiteOrdersCount: number;
+  totalUsersCount: number;
+  customersCount: number;
+  approvedDeliverersCount: number;
+  recentOrders: Order[];
+}
+
+export interface Payment {
+  paymentId: string;
+  orderId: string;
+  userId: string;
+  amount: number;
+  currency: string;
+  method: string;
+  status: string;
+  transactionRef?: string | null;
+  chapaRef?: string | null;
+  checkoutUrl?: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type TicketCategory = "PAYMENT" | "DELIVERY" | "TECHNICAL" | "GENERAL";
+export type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+export interface SupportTicket {
+  ticketId: string;
+  userId: string;
+  userName: string;
+  relatedOrderId?: string | null;
+  category: TicketCategory;
+  message: string;
+  status: TicketStatus;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface TicketResponse {
+  responseId: string;
+  ticketId: string;
+  senderId: string;
+  senderName: string;
+  message: string;
+  timestamp: number;
+}
+
+export interface Feedback {
+  feedbackId: string;
+  userId: string;
+  userName: string;
+  orderId?: string | null;
+  vendorId?: string | null;
+  vendorName?: string | null;
+  rating: number;
+  comment: string;
+  createdAt: number;
+}
+
+export interface SystemBroadcast {
+  id: string;
+  message: string;
+  timestamp: number;
+  senderId: string;
+  active: boolean;
+}
+
+export interface SystemConfig {
+  commissionRate: number;
+  maintenanceMode: boolean;
+}
+
+export interface AdminLog {
+  id: string;
+  adminId: string;
+  action: string;
+  details: string;
+  timestamp: number;
+}
+
+export interface AdminDashboardData {
+  totalRevenue: number;
+  totalOrders: number;
+  activeUsers: number;
+  pendingVendors: number;
+  activeVendors: number;
+  suspendedVendors: number;
+  liveOrders: number;
+  failedOrders: number;
+  todayOrders: number;
+  commission: number;
+  pendingPayout: number;
+  systemWarnings: number;
+  recentOrders: Order[];
+  allOrders: Order[];
+  revenueByDay: { day: string; revenue: number }[];
+  topSellingMeals: { mealId: string; name: string; count: number }[];
+  categoryDistribution: { category: string; count: number }[];
+  fastingRatio: number;
+  hourlyDistribution: Record<number, number>;
+}

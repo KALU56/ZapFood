@@ -3,42 +3,57 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-zf-background: #0d0d0f;
-  --color-zf-background-secondary: #151518;
-  --color-zf-card: #1c1c20;
-  --color-zf-elevated: #242429;
-  --color-zf-primary: #ff6b00;
-  --color-zf-secondary: #3185f5;
-  --color-zf-text: #ffffff;
-  --color-zf-secondary-text: #a1a1aa;
-  --color-zf-muted: #71717a;
-  --color-zf-border: #303036;
-  --color-zf-disabled: #55555c;
-  --color-zf-success: #22c55e;
-  --color-zf-warning: #f59e0b;
-  --color-zf-error: #ef4444;
-  --font-cursive: "Segoe Print", "Comic Sans MS", cursive;
+  --color-zf-background: var(--zf-background);
+  --color-zf-background-secondary: var(--zf-background-secondary);
+  --color-zf-card: var(--zf-card);
+  --color-zf-elevated: var(--zf-elevated);
+  --color-zf-primary: var(--zf-primary);
+  --color-zf-secondary: var(--zf-secondary);
+  --color-zf-text: var(--zf-text);
+  --color-zf-secondary-text: var(--zf-secondary-text);
+  --color-zf-muted: var(--zf-muted);
+  --color-zf-border: var(--zf-border);
+  --color-zf-disabled: var(--zf-disabled);
+  --color-zf-success: #16a34a;
+  --color-zf-warning: #d97706;
+  --color-zf-error: #dc2626;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --zf-background: #f8fafc;
+  --zf-background-secondary: #f1f5f9;
+  --zf-card: #ffffff;
+  --zf-elevated: #f1f5f9;
+  --zf-primary: #ea580c;
+  --zf-secondary: #2563eb;
+  --zf-text: #0f172a;
+  --zf-secondary-text: #475569;
+  --zf-muted: #64748b;
+  --zf-border: #e2e8f0;
+  --zf-disabled: #94a3b8;
 }
 
 .dark {
   color-scheme: dark;
+  --zf-background: #0d0d0f;
+  --zf-background-secondary: #151518;
+  --zf-card: #1c1c20;
+  --zf-elevated: #242429;
+  --zf-primary: #ff6b00;
+  --zf-secondary: #3185f5;
+  --zf-text: #f8fafc;
+  --zf-secondary-text: #a1a1aa;
+  --zf-muted: #71717a;
+  --zf-border: #2c2c34;
+  --zf-disabled: #55555c;
 }
 
 body {
-  background-color: var(--color-zf-background);
-  color: var(--color-zf-text);
+  background-color: var(--zf-background);
+  color: var(--zf-text);
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-cursive);
 }
 
 .tabular-nums {
@@ -48,7 +63,7 @@ h3 {
 @keyframes zfFadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -57,7 +72,7 @@ h3 {
 }
 
 .zf-enter {
-  animation: zfFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: zfFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

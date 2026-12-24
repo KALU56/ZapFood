@@ -34,6 +34,7 @@ import com.example.food.ui.components.ModeSwitchAction
 import com.example.food.ui.components.AppBottomBar
 import com.example.food.ui.components.BottomNavItem
 import com.example.food.ui.components.ScreenHeader
+import com.example.food.ui.components.OfflineStatusIcon
 import androidx.compose.foundation.layout.navigationBarsPadding
 import com.example.food.ui.navigation.Screen
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -83,6 +84,7 @@ fun DeliveryDashboardScreen(
         preferences.isLoaded,
         preferences.isAvailable,
         preferences.areaFilters,
+        state.activeDeliveries,
         state.openDeliveries,
         state.isLoading
     ) {
@@ -91,6 +93,7 @@ fun DeliveryDashboardScreen(
             deliverer?.deliveryStatus == "approved" &&
             preferences.isLoaded &&
             preferences.isAvailable &&
+            state.activeDeliveries.isEmpty() &&
             !state.isLoading
         ) {
             val candidates = newDeliveryDetector.onSnapshot(state.openDeliveries)
@@ -123,7 +126,7 @@ fun DeliveryDashboardScreen(
                     )
                 }
             }
-        } else if (!preferences.isAvailable || user == null) {
+        } else if (!preferences.isAvailable || user == null || state.activeDeliveries.isNotEmpty()) {
             newDeliveryDetector.reset()
         }
     }
@@ -159,7 +162,8 @@ fun DeliveryDashboardScreen(
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
-                    )
+                    ),
+                    actions = { OfflineStatusIcon() }
                 )
             }
         },
@@ -183,6 +187,7 @@ fun DeliveryDashboardScreen(
                             viewModel = deliveryViewModel,
                             onNavigateToActive = { selectedTab = 1 },
                             isAvailable = preferences.isAvailable,
+                            delivererId = user?.userId.orEmpty(),
                             areaFilters = preferences.areaFilters,
                             deliveryGender = user?.deliveryGender.orEmpty(),
                             onAvailableChange = { available ->

@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.DeliveryDining
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -48,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Path
@@ -107,15 +110,25 @@ fun BottomNavBar(currentRoute: String?, onNavigate: (String) -> Unit) {
 fun AppBottomBar(
     items: List<BottomNavItem>,
     currentRoute: String?,
+    cartBadgeCount: Int = 0,
+    deliveryAvailableBadgeCount: Int = 0,
+    deliveryActiveBadgeCount: Int = 0,
     onNavigate: (String) -> Unit
 ) {
     DynamicBottomNavigationBar(
         items = items.map { item ->
+            val count = when (item) {
+                BottomNavItem.Cart -> cartBadgeCount
+                BottomNavItem.DeliveryAvailable -> deliveryAvailableBadgeCount
+                BottomNavItem.DeliveryActive -> deliveryActiveBadgeCount
+                else -> 0
+            }
             DynamicBottomNavItem(
                 title = item.title,
                 selectedIcon = item.icon,
                 inactiveIcon = item.inactiveIcon,
-                route = item.route
+                route = item.route,
+                badgeCount = count
             )
         },
         currentRoute = currentRoute,
@@ -127,7 +140,8 @@ data class DynamicBottomNavItem(
     val title: String,
     val selectedIcon: ImageVector,
     val inactiveIcon: ImageVector,
-    val route: String
+    val route: String,
+    val badgeCount: Int = 0
 )
 
 @Composable
@@ -242,12 +256,29 @@ fun DynamicBottomNavigationBar(
                     style = Stroke(width = 1.dp.toPx())
                 )
             }
-            Icon(
-                imageVector = items[selectedIndex].selectedIcon,
-                contentDescription = items[selectedIndex].title,
-                tint = colorScheme.onPrimary,
-                modifier = Modifier.size(responsive.icon)
-            )
+            BadgedBox(
+                badge = {
+                    if (items[selectedIndex].badgeCount > 0) {
+                        Badge(
+                            containerColor = colorScheme.error,
+                            contentColor = colorScheme.onError
+                        ) {
+                            Text(
+                                if (items[selectedIndex].badgeCount > 99) "99+"
+                                else items[selectedIndex].badgeCount.toString(),
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            ) {
+                Icon(
+                    imageVector = items[selectedIndex].selectedIcon,
+                    contentDescription = items[selectedIndex].title,
+                    tint = colorScheme.onPrimary,
+                    modifier = Modifier.size(responsive.icon)
+                )
+            }
         }
 
         Row(
@@ -280,12 +311,29 @@ fun DynamicBottomNavigationBar(
                         )
                     )
                     if (!selected) {
-                        Icon(
-                            imageVector = item.inactiveIcon,
-                            contentDescription = item.title,
-                            tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(responsive.icon)
-                        )
+                        BadgedBox(
+                            badge = {
+                                if (item.badgeCount > 0) {
+                                    Badge(
+                                        containerColor = colorScheme.error,
+                                        contentColor = colorScheme.onError
+                                    ) {
+                                        Text(
+                                            if (item.badgeCount > 99) "99+"
+                                            else item.badgeCount.toString(),
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = item.inactiveIcon,
+                                contentDescription = item.title,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(responsive.icon)
+                            )
+                        }
                         Text(
                             text = item.title,
                             maxLines = 1,

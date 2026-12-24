@@ -12,8 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.food.ui.components.EmptyState
 import com.example.food.ui.components.SectionCard
@@ -66,18 +72,65 @@ import kotlinx.coroutines.delay
 @Composable
 fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
     val state by viewModel.uiState.collectAsState()
-    val order = state.activeDelivery
-    val contact = state.customerContact
-    val vendor = state.activeVendor
+    val activeOrders = state.activeDeliveries
+    var selectedOrderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedOrder = activeOrders.firstOrNull { it.orderId == selectedOrderId }
+    val order = selectedOrder ?: if (selectedOrderId == null && activeOrders.size == 1) {
+        activeOrders.single()
+    } else {
+        null
+    }
+    val contact = order?.let { state.customerContactsByOrder[it.orderId] }
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showDeliverConfirm by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activeOrders.map { it.orderId }) {
+        if (selectedOrderId != null && activeOrders.none { it.orderId == selectedOrderId }) {
+            selectedOrderId = null
+        }
+    }
 
     LaunchedEffect(order?.pickedUpAt) {
         while (true) {
             nowMillis = System.currentTimeMillis()
             delay(60_000)
         }
+    }
+
+    if (order == null && activeOrders.size > 1) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(AppSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
+        ) {
+            items(activeOrders, key = { it.orderId }) { activeOrder ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        selectedOrderId = activeOrder.orderId
+                    },
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AppSpacing.medium),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
+                    ) {
+                        Text(
+                            activeOrder.businessName.ifBlank {
+                                stringResource(R.string.delivery_vendor)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(DropOffPoints.displayNameForKey(activeOrder.dropOffKey))
+                        Text(stringResource(R.string.delivery_open_detail))
+                    }
+                }
+            }
+        }
+        return
     }
 
     if (order == null) {
@@ -112,6 +165,15 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.mediumSmall)
     ) {
+        if (selectedOrderId != null && activeOrders.size > 1) {
+            TextButton(onClick = { selectedOrderId = null }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                Text(
+                    stringResource(R.string.delivery_back_to_my_deliveries),
+                    modifier = Modifier.padding(start = AppSpacing.small)
+                )
+            }
+        }
         SectionCard {
             Column(
                 modifier = Modifier.padding(AppSpacing.medium),
@@ -123,8 +185,7 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        vendor?.businessName?.ifBlank { stringResource(R.string.delivery_vendor) }
-                            ?: stringResource(R.string.delivery_vendor),
+                        order.businessName.ifBlank { stringResource(R.string.delivery_vendor) },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
@@ -136,7 +197,7 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            stringResource(R.string.mode_fee_chip, 20),
+                            stringResource(R.string.delivery_fee_collect_customer),
                             modifier = Modifier.padding(horizontal = AppSpacing.small, vertical = AppSpacing.small),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -148,15 +209,33 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    stringResource(
+                        when (order.dropOffGroup) {
+                            "MALE_DORM" -> R.string.delivery_group_male_dorm
+                            "FEMALE_DORM" -> R.string.delivery_group_female_dorm
+                            "GATE" -> R.string.delivery_group_gate
+                            else -> R.string.delivery_group_other
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                order.items.forEach { item ->
+                    Text(
+                        stringResource(R.string.delivery_item_quantity, item.quantity, item.name),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
         }
         val current = DeliveryScreenPolicy.delivererStep(order)
         val currentIndex = when (current) {
-            DelivererStep.CLAIMED,
-            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> 0
-            DelivererStep.ON_THE_WAY -> 1
-            DelivererStep.ARRIVED -> 2
-            DelivererStep.DELIVERED -> 3
+            DelivererStep.CLAIMED -> 0
+            DelivererStep.WAITING_FOR_VENDOR_HANDOVER -> 1
+            DelivererStep.ON_THE_WAY -> 2
+            DelivererStep.ARRIVED -> 3
+            DelivererStep.DELIVERED -> 4
         }
         StepTimeline(
             labels = listOf(
@@ -179,56 +258,24 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 modifier = Modifier.padding(AppSpacing.medium),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
             ) {
-                Text(
-                    stringResource(R.string.delivery_vendor),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    stringResource(
-                        R.string.delivery_vendor_address,
-                        vendor?.businessAddress?.ifBlank { stringResource(R.string.delivery_not_provided) }
-                            ?: stringResource(R.string.delivery_not_provided)
-                    )
-                )
-                Text(
-                    stringResource(
-                        R.string.delivery_vendor_phone,
-                        vendor?.phoneNumber?.ifBlank { stringResource(R.string.delivery_not_provided) }
-                            ?: stringResource(R.string.delivery_not_provided)
-                    )
-                )
-                vendor?.phoneNumber?.takeIf { it.isNotBlank() }?.let { phone ->
-                        OutlinedButton(
-                        onClick = { context.startActivity(dialIntent(phone)) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.delivery_call_vendor))
-                    }
-                }
-            }
-        }
-
-        SectionCard {
-            Column(
-                modifier = Modifier.padding(AppSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.small)
-            ) {
-                Text(
-                    DropOffPoints.displayNameForKey(order.dropOffKey),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
                 if (contact == null) {
                     Text(
                         stringResource(
-                            if (state.isContactLoading) R.string.delivery_contact_loading
+                            if (order.orderId !in state.customerContactsByOrder)
+                                R.string.delivery_contact_loading
                             else R.string.delivery_contact_unavailable
                         )
                     )
                 } else {
-                    Text(stringResource(R.string.delivery_customer_phone, contact.phone))
-                    if (contact.room.isNotBlank()) {
+                    Text(
+                        stringResource(R.string.delivery_customer_phone, contact.phone),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (
+                        order.dropOffGroup in setOf("MALE_DORM", "FEMALE_DORM") &&
+                        contact.room.isNotBlank()
+                    ) {
                         Text(stringResource(R.string.delivery_room, contact.room))
                     }
                     if (contact.note.isNotBlank()) {
@@ -244,13 +291,6 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 }
             }
         }
-
-        Text(
-            stringResource(R.string.delivery_safety),
-            color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Bold
-        )
-        Text(stringResource(R.string.delivery_collect_fee), fontWeight = FontWeight.SemiBold)
 
         if (order.status == OrderStatus.PICKED_UP) {
             val pickedUpAt = order.pickedUpAt?.toDate()?.time
@@ -304,6 +344,11 @@ fun ActiveDeliveryScreen(viewModel: DeliveryViewModel) {
                 fontWeight = FontWeight.Bold
             )
         }
+        Text(
+            stringResource(R.string.delivery_handover_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         if (order.status != OrderStatus.PICKED_UP && order.status != OrderStatus.DELIVERED) {
             OutlinedButton(

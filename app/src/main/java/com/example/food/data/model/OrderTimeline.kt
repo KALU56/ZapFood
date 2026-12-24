@@ -9,6 +9,7 @@ import com.google.firebase.Timestamp
 data class OrderTimeline(
     val orderId: String,
     val history: List<OrderStatusHistory> = emptyList(),
+    val items: List<OrderItem> = emptyList(),
     val currentStatus: OrderStatus = OrderStatus.PLACED,
     val estimatedDeliveryTime: Long? = null,
     val orderType: OrderType = OrderType.DELIVERY,

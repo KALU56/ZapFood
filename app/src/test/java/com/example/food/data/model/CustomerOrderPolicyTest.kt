@@ -123,7 +123,7 @@ class CustomerOrderPolicyTest {
             )
         )
         assertEquals(
-            CustomerOrderAction.NONE,
+            CustomerOrderAction.PAY_NOW,
             CustomerOrderPolicy.nextExplanation(
                 OrderType.DELIVERY,
                 OrderStatus.PREPARING,

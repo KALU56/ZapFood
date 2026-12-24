@@ -49,7 +49,7 @@ class VerifyEtPaymentViewModel(
             .filter {
                 it.paymentType == PaymentType.TRANSFER &&
                     it.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                it.status == OrderStatus.READY
+                    it.status in setOf(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
             }
             .forEach { order ->
                 if (!hasKey) {
@@ -73,7 +73,7 @@ class VerifyEtPaymentViewModel(
         if (order.orderId in checkingOrderIds) return
         if (order.paymentType != PaymentType.TRANSFER ||
             order.paymentStatus != PaymentStatus.PENDING_CHECK ||
-        order.status != OrderStatus.READY
+            order.status !in setOf(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
         ) {
             return
         }

@@ -104,6 +104,7 @@ class OrderRepository {
                             OrderTimeline(
                                 orderId = order.orderId,
                                 history = emptyList<OrderStatusHistory>(),
+                                items = order.items,
                                 currentStatus = order.status,
                                 orderType = order.type,
                                 dropOffKey = order.dropOffKey,
@@ -298,8 +299,8 @@ class OrderRepository {
             require(orderSnapshot.getString("vendorId") == uid) {
                 "Only the order's vendor can check this payment."
             }
-            require(orderSnapshot.getString("status") == OrderStatus.READY.name) {
-                "Transfer payment can be checked after the order is ready."
+            require(orderSnapshot.getString("status") in activePaymentStatuses) {
+                "Transfer payment can only be checked for an active order."
             }
             require(orderSnapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
                 "This order does not use transfer payment."
@@ -363,8 +364,8 @@ class OrderRepository {
                 require(snapshot.getString("vendorId") == uid) {
                     "Only the order's vendor can update payment status."
                 }
-                require(snapshot.getString("status") == OrderStatus.READY.name) {
-                    "Transfer payment can be rejected after the order is ready."
+                require(snapshot.getString("status") in activePaymentStatuses) {
+                    "Transfer payment can only be rejected for an active order."
                 }
                 require(snapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
                     "This order does not use transfer payment."
@@ -399,14 +400,15 @@ class OrderRepository {
                 require(snapshot.getString("customerId") == uid) {
                     "Only the customer who placed this order can update payment details."
                 }
-                require(snapshot.getString("status") == OrderStatus.READY.name) {
-                    "Payment details can only be submitted when the order is ready."
+                require(snapshot.getString("status") in activePaymentStatuses) {
+                    "Payment details can only be submitted for an active order."
                 }
                 require(snapshot.getString("paymentType") == PaymentType.TRANSFER.name) {
                     "This order does not use transfer payment."
                 }
                 require(snapshot.getString("paymentStatus") in listOf(
                     PaymentStatus.AWAITING_PAYMENT.name,
+                    PaymentStatus.INITIATED.name,
                     PaymentStatus.FAILED.name
                 )) {
                     "Payment details can only be submitted when awaiting payment or after rejection."
@@ -426,5 +428,14 @@ class OrderRepository {
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Failed to resubmit payment details.")
         }
+    }
+
+    private companion object {
+        val activePaymentStatuses = listOf(
+            OrderStatus.PLACED.name,
+            OrderStatus.ACCEPTED.name,
+            OrderStatus.PREPARING.name,
+            OrderStatus.READY.name
+        )
     }
 }

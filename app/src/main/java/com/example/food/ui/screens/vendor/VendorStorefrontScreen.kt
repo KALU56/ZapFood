@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +36,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.food.data.model.Meal
 import com.example.food.data.model.Vendor
+import com.example.food.ui.components.OfflineStatusIcon
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import com.example.food.data.model.isOpenForCustomers
 import com.example.food.ui.components.MealImage
 import com.example.food.ui.viewmodel.VendorStorefrontViewModel
@@ -69,6 +73,7 @@ fun VendorStorefrontScreen(
                     IconButton(onClick = { /* Share */ }) {
                         Icon(Icons.Default.Share, contentDescription = "Share")
                     }
+                    OfflineStatusIcon()
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -379,6 +384,7 @@ fun VendorHeaderSection(vendor: Vendor) {
 
 @Composable
 fun VendorInfoCard(vendor: Vendor, reviewsCount: Int, onShowReviewsClick: () -> Unit) {
+    var descriptionExpanded by rememberSaveable(vendor.userId) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -390,11 +396,20 @@ fun VendorInfoCard(vendor: Vendor, reviewsCount: Int, onShowReviewsClick: () -> 
             fontWeight = FontWeight.Bold
         )
         
-        Text(
-            text = vendor.businessTypes.joinToString(" • ") { it.displayName },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = vendor.businessTypes.joinToString(" • ") { it.displayName },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            if (vendor.description.isNotBlank()) {
+                CardDetailsToggle(
+                    expanded = descriptionExpanded,
+                    onToggle = { descriptionExpanded = !descriptionExpanded }
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
 
@@ -415,12 +430,12 @@ fun VendorInfoCard(vendor: Vendor, reviewsCount: Int, onShowReviewsClick: () -> 
 
         Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
 
-        Text(
-            text = vendor.description,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
+        ExpandableCardDetails(expanded = descriptionExpanded) {
+            Text(
+                text = vendor.description,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }
 
@@ -522,14 +537,6 @@ fun MealCard(meal: Meal, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
                 
-                Text(
-                    text = meal.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
                 Spacer(modifier = Modifier.height(AppSpacing.small))
 
                 Row(

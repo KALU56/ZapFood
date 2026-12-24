@@ -31,6 +31,7 @@ import coil.compose.AsyncImage
 import com.example.food.data.model.Vendor
 import com.example.food.data.model.VendorType
 import com.example.food.data.model.isOpenForCustomers
+import com.example.food.ui.components.OfflineStatusIcon
 import com.example.food.ui.viewmodel.VendorDiscoveryViewModel
 
 @Composable
@@ -166,8 +167,10 @@ fun DiscoveryTopBar(
             Text(
                 "Explore Vendors",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
             )
+            OfflineStatusIcon()
         }
 
         OutlinedTextField(

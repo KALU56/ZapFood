@@ -3,6 +3,7 @@ package com.example.food.data.repository
 import com.example.food.core.util.Resource
 import com.example.food.data.model.DeliveryContact
 import com.example.food.data.model.DeliveryClaimPolicy
+import com.example.food.data.model.ActiveDeliveryLimit
 import com.example.food.data.model.DeliveryAreaFilterPolicy
 import com.example.food.data.model.Order
 import com.example.food.data.model.OrderActor
@@ -104,6 +105,19 @@ class FirebaseDeliveryRepository(
         val uid = auth.currentUser?.uid ?: error("Sign in before claiming a delivery.")
         val userRef = db.collection("users").document(uid)
         val orderRef = orders.document(orderId)
+        val activeDeliveries = orders
+            .whereEqualTo("delivererId", uid)
+            .whereIn(
+                "status",
+                listOf(OrderStatus.READY.name, OrderStatus.PICKED_UP.name)
+            )
+            .get()
+            .await()
+            .documents
+            .map { it.toSafeOrder() }
+        require(ActiveDeliveryLimit.canClaim(activeDeliveries, uid)) {
+            "Finish your current delivery first."
+        }
         db.runTransaction { transaction ->
             val user = transaction.get(userRef)
             val order = transaction.get(orderRef)
@@ -213,7 +227,7 @@ class FirebaseDeliveryRepository(
         Resource.Error(e.localizedMessage ?: "Failed to update delivery")
     }
 
-    override fun observeMyActiveDelivery(): Flow<Resource<Order?>> = callbackFlow {
+    override fun observeMyActiveDeliveries(): Flow<Resource<List<Order>>> = callbackFlow {
         val uid = auth.currentUser?.uid
         if (uid == null) {
             trySend(Resource.Error("Sign in to view your active delivery."))
@@ -225,13 +239,7 @@ class FirebaseDeliveryRepository(
             .whereEqualTo("delivererId", uid)
             .whereIn(
                 "status",
-                listOf(
-                    OrderStatus.ACCEPTED.name,
-                    OrderStatus.PREPARING.name,
-                    OrderStatus.READY.name,
-                    OrderStatus.PICKED_UP.name,
-                    OrderStatus.DELIVERED.name
-                )
+                listOf(OrderStatus.READY.name, OrderStatus.PICKED_UP.name)
             )
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -242,7 +250,11 @@ class FirebaseDeliveryRepository(
                             ?.map { document ->
                                 document.toSafeOrder()
                             }
-                            ?.maxByOrNull { it.createdAt }
+                            ?.filter {
+                                it.status in listOf(OrderStatus.READY, OrderStatus.PICKED_UP)
+                            }
+                            ?.sortedBy { it.createdAt }
+                            .orEmpty()
                         trySend(Resource.Success(active))
                     } catch (e: Exception) {
                         trySend(Resource.Error(e.localizedMessage ?: "Failed to parse active delivery"))

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,8 @@ import com.example.food.ui.viewmodel.VerifyEtKeyViewModel
 import com.example.food.ui.viewmodel.VerifyEtOrderState
 import com.example.food.ui.viewmodel.VerifyEtPaymentViewModel
 import com.example.food.core.util.TransferPayment
+import com.example.food.ui.components.CardDetailsToggle
+import com.example.food.ui.components.ExpandableCardDetails
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -276,6 +279,12 @@ fun VendorProfessionalOrderCard(
 ) {
     val dateFormat = remember { SimpleDateFormat("HH:mm, dd MMM", Locale.getDefault()) }
     var showConfirmPaid by remember { mutableStateOf(false) }
+    var showOrderDetails by rememberSaveable(order.orderId) { mutableStateOf(false) }
+    val hasOrderDetails = order.tableNote.isNotBlank() ||
+        order.items.isNotEmpty() ||
+        order.type == com.example.food.data.model.OrderType.DELIVERY ||
+        (order.paymentType == PaymentType.TRANSFER &&
+            order.paymentStatus == PaymentStatus.PENDING_CHECK)
     
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -314,47 +323,48 @@ fun VendorProfessionalOrderCard(
                         )
                     }
                 }
-            }
-            order.tableNote.takeIf { it.isNotBlank() }?.let { note ->
-                Text(
-                    text = "On-site note: $note",
-                    fontSize = AppTextSizes.caption,
-                    color = AppColors.TextSecondary
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(AppSpacing.medium))
-
-            order.items.forEach { item ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(text = "${item.quantity}x ${item.name}", fontSize = AppTextSizes.small, color = AppColors.TextSecondary)
-                    Text(text = "ETB ${"%,.0f".format(item.price * item.quantity)}", fontSize = AppTextSizes.small, color = AppColors.TextMuted)
+                if (hasOrderDetails) {
+                    CardDetailsToggle(
+                        expanded = showOrderDetails,
+                        onToggle = { showOrderDetails = !showOrderDetails }
+                    )
                 }
             }
-
-            Spacer(modifier = Modifier.height(AppSpacing.medium))
-
-            if (order.type == com.example.food.data.model.OrderType.DELIVERY) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = AppColors.ElevatedSurface,
-                    shape = AppShapes.small
-                ) {
-                    Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = AppColors.Primary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(AppSpacing.small))
-                            Text(text = "Delivery Area", fontSize = AppTextSizes.caption, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
-                        }
-                        Spacer(modifier = Modifier.height(AppSpacing.small))
-                        Text(
-                            text = com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey),
-                            fontSize = AppTextSizes.small,
-                            color = AppColors.TextSecondary
-                        )
+            ExpandableCardDetails(expanded = showOrderDetails && hasOrderDetails) {
+                order.tableNote.takeIf { it.isNotBlank() }?.let { note ->
+                    Text(
+                        text = "On-site note: $note",
+                        fontSize = AppTextSizes.caption,
+                        color = AppColors.TextSecondary
+                    )
+                }
+                order.items.forEach { item ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(text = "${item.quantity}x ${item.name}", fontSize = AppTextSizes.small, color = AppColors.TextSecondary)
+                        Text(text = "ETB ${"%,.0f".format(item.price * item.quantity)}", fontSize = AppTextSizes.small, color = AppColors.TextMuted)
                     }
                 }
-                Spacer(modifier = Modifier.height(AppSpacing.medium))
+                if (order.type == com.example.food.data.model.OrderType.DELIVERY) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = AppColors.ElevatedSurface,
+                        shape = AppShapes.small
+                    ) {
+                        Column(modifier = Modifier.padding(AppSpacing.mediumSmall)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = AppColors.Primary, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(AppSpacing.small))
+                                Text(text = "Delivery Area", fontSize = AppTextSizes.caption, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
+                            }
+                            Spacer(modifier = Modifier.height(AppSpacing.small))
+                            Text(
+                                text = com.example.food.core.DropOffPoints.displayNameForKey(order.dropOffKey),
+                                fontSize = AppTextSizes.small,
+                                color = AppColors.TextSecondary
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.medium))
@@ -397,29 +407,30 @@ fun VendorProfessionalOrderCard(
             if (order.paymentType == PaymentType.TRANSFER &&
                 order.paymentStatus == PaymentStatus.PENDING_CHECK
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = AppColors.ElevatedSurface,
-                    shape = AppShapes.small
-                ) {
-                    Column(
-                        modifier = Modifier.padding(AppSpacing.mediumSmall),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
+                ExpandableCardDetails(expanded = showOrderDetails && hasOrderDetails) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = AppColors.ElevatedSurface,
+                        shape = AppShapes.small
                     ) {
-                        Text("Transfer payment details", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
-                        Text("Bank/wallet: ${order.paymentBank.orEmpty()}", color = AppColors.TextSecondary)
-                        Text("Reference: ${order.paymentRef.orEmpty()}", color = AppColors.TextSecondary)
-                        order.paymentExtra?.takeIf(String::isNotBlank)?.let {
-                            Text("Sender details: $it", color = AppColors.TextSecondary)
+                        Column(
+                            modifier = Modifier.padding(AppSpacing.mediumSmall),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xSmall)
+                        ) {
+                            Text("Transfer payment details", color = AppColors.TextPrimary, fontWeight = FontWeight.Bold)
+                            Text("Bank/wallet: ${order.paymentBank.orEmpty()}", color = AppColors.TextSecondary)
+                            Text("Reference: ${order.paymentRef.orEmpty()}", color = AppColors.TextSecondary)
+                            order.paymentExtra?.takeIf(String::isNotBlank)?.let {
+                                Text("Sender details: $it", color = AppColors.TextSecondary)
+                            }
+                            Text(
+                                "Amount due: ETB ${"%,.2f".format(order.total)}",
+                                color = AppColors.Primary,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
-                        Text(
-                            "Amount due: ETB ${"%,.2f".format(order.total)}",
-                            color = AppColors.Primary,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
-                Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
             }
 
             if (order.paymentType == PaymentType.TRANSFER) {
@@ -471,7 +482,7 @@ fun VendorProfessionalOrderCard(
                     }
                 }
                 if (order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                    order.status == OrderStatus.READY
+                    order.status in setOf(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
                 ) {
                     TextButton(
                         onClick = onCheckNow,
@@ -565,7 +576,7 @@ fun VendorProfessionalOrderCard(
 
             if (order.paymentType == PaymentType.TRANSFER &&
                 order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                order.status == OrderStatus.READY
+                order.status in setOf(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
             ) {
                 Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                 Surface(
