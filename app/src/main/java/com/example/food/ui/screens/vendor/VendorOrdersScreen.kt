@@ -482,7 +482,7 @@ fun VendorProfessionalOrderCard(
                     }
                 }
                 if (order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                    order.status == OrderStatus.READY
+                    order.status in setOf(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
                 ) {
                     TextButton(
                         onClick = onCheckNow,
@@ -576,7 +576,7 @@ fun VendorProfessionalOrderCard(
 
             if (order.paymentType == PaymentType.TRANSFER &&
                 order.paymentStatus == PaymentStatus.PENDING_CHECK &&
-                order.status == OrderStatus.READY
+                order.status in setOf(OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY)
             ) {
                 Spacer(modifier = Modifier.height(AppSpacing.mediumSmall))
                 Surface(

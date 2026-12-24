@@ -162,9 +162,9 @@ service cloud.firestore {
     function validCustomerPaymentResubmission() {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
       return resource.data.customerId == request.auth.uid
-        && resource.data.status == 'READY'
+        && resource.data.status in ['PLACED', 'ACCEPTED', 'PREPARING', 'READY']
         && resource.data.paymentType == 'TRANSFER'
-        && resource.data.paymentStatus in ['AWAITING_PAYMENT', 'FAILED']
+        && resource.data.paymentStatus in ['AWAITING_PAYMENT', 'INITIATED', 'FAILED']
         && request.resource.data.paymentStatus == 'PENDING_CHECK'
         && changed.hasOnly([
           'paymentBank',
@@ -193,7 +193,7 @@ service cloud.firestore {
       let newPaymentStatus = request.resource.data.get('paymentStatus', oldPaymentStatus);
       return newPaymentStatus == oldPaymentStatus
         || (resource.data.paymentType == 'TRANSFER'
-          && resource.data.status == 'READY'
+          && resource.data.status in ['PLACED', 'ACCEPTED', 'PREPARING', 'READY']
           && oldPaymentStatus == 'PENDING_CHECK'
           && newPaymentStatus in ['PAID', 'FAILED']
           && (newPaymentStatus != 'PAID' || validPaymentReferenceAfter(orderId)))
@@ -214,7 +214,7 @@ service cloud.firestore {
         && refData.get('method', '') is string
         && refData.get('orderId', '') == orderId
         && refData.get('vendorId', '') == resource.data.vendorId
-        && resource.data.status == 'READY'
+        && resource.data.status in ['PLACED', 'ACCEPTED', 'PREPARING', 'READY']
         && request.auth.uid == resource.data.vendorId
         && refData.get('method', '') in ['manual', 'verify.et']
         && refData.get('amount', 0) is number
