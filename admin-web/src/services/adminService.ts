@@ -18,6 +18,7 @@ import type {
   AdminDashboardCounts,
   AdminDashboardData,
   AdminLog,
+  BillingConfig,
   DelivererPerformanceOrder,
   Order,
   OrderStatus,
@@ -29,6 +30,8 @@ import type {
   User,
   Vendor,
   VendorApplication,
+  VendorFeeRecord,
+  VendorFeeStatus,
   VendorStatus,
 } from "@/types/admin";
 
@@ -109,6 +112,7 @@ function mapVendor(id: string, value: Record<string, unknown>): Vendor {
     profileCompleted: value.profileCompleted === true,
     isActive: value.isActive !== false,
     createdAt: typeof value.createdAt === "number" ? value.createdAt : 0,
+    approvedAt: timestampMillis(value.approvedAt),
     latitude: typeof value.latitude === "number" ? value.latitude : null,
     longitude: typeof value.longitude === "number" ? value.longitude : null,
   };
@@ -212,7 +216,11 @@ export async function updateVendorStatus(
   userId: string,
   status: VendorStatus,
 ): Promise<void> {
-  await updateDoc(doc(getFirebaseDb(), "vendors", userId), { status });
+  const payload: Record<string, unknown> = { status };
+  if (status === "approved") {
+    payload.approvedAt = Date.now();
+  }
+  await updateDoc(doc(getFirebaseDb(), "vendors", userId), payload);
 }
 
 export async function getVendors(): Promise<Vendor[]> {
@@ -423,28 +431,33 @@ export function observeMonthlyDeliveredOrders(
     onError("Choose a valid month to load delivery totals.");
     return () => undefined;
   }
-  const start = Timestamp.fromDate(new Date(year, monthIndex, 1));
-  const end = Timestamp.fromDate(new Date(year, monthIndex + 1, 1));
+  const startMs = new Date(year, monthIndex, 1).getTime();
+  const endMs = new Date(year, monthIndex + 1, 1).getTime();
 
   return onSnapshot(
     query(
       collection(getFirebaseDb(), "orders"),
       where("status", "==", "DELIVERED"),
-      where("deliveredAt", ">=", start),
-      where("deliveredAt", "<", end),
     ),
     (snapshot) => {
       onData(
-        snapshot.docs.map((orderDoc) => {
+        snapshot.docs.flatMap((orderDoc) => {
           const value = orderDoc.data();
-          return {
-            delivererId:
-              typeof value.delivererId === "string" ? value.delivererId : "",
-            pickedUpAt: timestampMillis(value.pickedUpAt),
-            arrivedAt: timestampMillis(value.arrivedAt),
-            deliveredAt: timestampMillis(value.deliveredAt),
-            problemReported: value.problemReported === true,
-          };
+          const deliveredAt = timestampMillis(value.deliveredAt);
+          const refTime = deliveredAt ?? timestampMillis(value.createdAt);
+          if (refTime === null || refTime < startMs || refTime >= endMs) {
+            return [];
+          }
+          return [
+            {
+              delivererId:
+                typeof value.delivererId === "string" ? value.delivererId : "",
+              pickedUpAt: timestampMillis(value.pickedUpAt),
+              arrivedAt: timestampMillis(value.arrivedAt),
+              deliveredAt,
+              problemReported: value.problemReported === true,
+            },
+          ];
         }),
       );
     },
@@ -805,4 +818,139 @@ export function observeSystemWarnings(
       }),
     () => {},
   );
+}
+
+const CYCLE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function computeVendorCycle(
+  approvedAt: number | null | undefined,
+  createdAt: number,
+  now: number = Date.now(),
+): { cycleIndex: number; cycleStart: number; cycleEnd: number; daysRemaining: number } {
+  const anchor = approvedAt && approvedAt > 0 ? approvedAt : createdAt > 0 ? createdAt : now;
+  const elapsed = Math.max(0, now - anchor);
+  const cycleIndex = Math.floor(elapsed / CYCLE_MS);
+  const cycleStart = anchor + cycleIndex * CYCLE_MS;
+  const cycleEnd = cycleStart + CYCLE_MS;
+  const daysRemaining = Math.max(0, Math.ceil((cycleEnd - now) / (24 * 60 * 60 * 1000)));
+  return { cycleIndex, cycleStart, cycleEnd, daysRemaining };
+}
+
+export function observeBillingConfig(
+  onData: (config: BillingConfig) => void,
+  onError?: (message: string) => void,
+): () => void {
+  return onSnapshot(
+    doc(getFirebaseDb(), "system_config", "billing"),
+    (snap) => {
+      const data = snap.exists() ? snap.data() : {};
+      onData({
+        feeRate: typeof data.feeRate === "number" ? data.feeRate : 0.02,
+        accountType: typeof data.accountType === "string" ? data.accountType : "Telebirr",
+        accountNumber: typeof data.accountNumber === "string" ? data.accountNumber : "",
+        accountName: typeof data.accountName === "string" ? data.accountName : "",
+      });
+    },
+    (err) => onError?.(err.message),
+  );
+}
+
+export async function saveBillingConfig(config: BillingConfig): Promise<void> {
+  await setDoc(doc(getFirebaseDb(), "system_config", "billing"), config, { merge: true });
+}
+
+export function observeVendorFees(
+  onData: (fees: VendorFeeRecord[]) => void,
+  onError?: (message: string) => void,
+): () => void {
+  return onSnapshot(
+    collection(getFirebaseDb(), "vendor_fees"),
+    (snap) => {
+      onData(
+        snap.docs.map((d) => {
+          const data = d.data();
+          const status = data.status;
+          const validStatus: VendorFeeStatus =
+            status === "PENDING_CHECK" || status === "PAID" || status === "REJECTED"
+              ? status
+              : "UNPAID";
+          return {
+            id: d.id,
+            vendorId: String(data.vendorId ?? ""),
+            vendorName: String(data.vendorName ?? ""),
+            cycleIndex: Number(data.cycleIndex ?? 0),
+            cycleStart: Number(data.cycleStart ?? 0),
+            cycleEnd: Number(data.cycleEnd ?? 0),
+            totalSales: Number(data.totalSales ?? 0),
+            feeRate: Number(data.feeRate ?? 0.02),
+            feeAmount: Number(data.feeAmount ?? 0),
+            status: validStatus,
+            paymentRef: typeof data.paymentRef === "string" ? data.paymentRef : null,
+            notifiedAt: timestampMillis(data.notifiedAt),
+            submittedAt: timestampMillis(data.submittedAt),
+            paidAt: timestampMillis(data.paidAt),
+          };
+        }),
+      );
+    },
+    (err) => onError?.(err.message),
+  );
+}
+
+export async function sendVendorFeeNotice(params: {
+  vendorId: string;
+  vendorUserId: string;
+  vendorName: string;
+  cycleIndex: number;
+  cycleStart: number;
+  cycleEnd: number;
+  totalSales: number;
+  feeRate: number;
+  feeAmount: number;
+  billing: BillingConfig;
+}): Promise<void> {
+  const db = getFirebaseDb();
+  const id = `${params.vendorId}_${params.cycleIndex}`;
+  const now = Date.now();
+  await setDoc(
+    doc(db, "vendor_fees", id),
+    {
+      vendorId: params.vendorId,
+      vendorName: params.vendorName,
+      cycleIndex: params.cycleIndex,
+      cycleStart: params.cycleStart,
+      cycleEnd: params.cycleEnd,
+      totalSales: params.totalSales,
+      feeRate: params.feeRate,
+      feeAmount: params.feeAmount,
+      status: "UNPAID",
+      notifiedAt: now,
+    },
+    { merge: true },
+  );
+
+  const accountDetails = params.billing.accountNumber
+    ? `Send to ${params.billing.accountType}: ${params.billing.accountNumber} (${params.billing.accountName || "ZapFood Admin"}).`
+    : "Check your dashboard for payment instructions.";
+
+  await addDoc(collection(db, "notifications"), {
+    userId: params.vendorUserId,
+    title: "Monthly Platform Fee (2%)",
+    message: `Sales: ETB ${params.totalSales.toFixed(2)} · Fee due: ETB ${params.feeAmount.toFixed(2)}. ${accountDetails}`,
+    type: "PLATFORM_FEE",
+    createdAt: now,
+    isRead: false,
+    read: false,
+  });
+}
+
+export async function updateVendorFeeStatus(
+  feeId: string,
+  status: "PAID" | "REJECTED",
+): Promise<void> {
+  const payload: Record<string, unknown> = { status };
+  if (status === "PAID") {
+    payload.paidAt = Date.now();
+  }
+  await updateDoc(doc(getFirebaseDb(), "vendor_fees", feeId), payload);
 }

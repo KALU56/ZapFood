@@ -58,10 +58,7 @@ export default function VendorsPage() {
   };
 
   return (
-    <Layout
-      title="Vendor Management"
-      subtitle="Review applications and moderate stores"
-    >
+    <Layout title="Vendors">
       {error && (
         <div className="mb-4 px-4 py-3 rounded-lg bg-zf-error/10 dark:bg-zf-error/10 border border-zf-error/30 dark:border-zf-error/30 text-xs text-zf-error dark:text-zf-error">
           {error}

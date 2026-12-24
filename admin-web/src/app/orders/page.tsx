@@ -95,8 +95,7 @@ export default function OrdersPage() {
 
   return (
     <Layout
-      title="Order Monitoring"
-      subtitle="Real-time global order feed across all vendors"
+      title="Orders"
       actions={
         <button
           type="button"
@@ -110,49 +109,45 @@ export default function OrdersPage() {
       }
     >
       <div className="space-y-4">
-        <div className="flex flex-col md:flex-row gap-3 justify-between">
+        <div className="flex flex-col sm:flex-row gap-3 justify-between">
           <div className="relative flex-1 max-w-md">
             <Search className="h-4 w-4 text-zf-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by Order ID, customer, or vendor..."
+              placeholder="Search order, customer, or vendor..."
               className="w-full bg-zf-card border border-zf-border focus:border-zf-primary focus:outline-none rounded-lg pl-9 pr-3 py-2 text-sm text-zf-text placeholder:text-zf-muted"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {TYPE_FILTERS.map((t) => (
-              <button
-                key={t}
-                onClick={() => setTypeFilter(t)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer ${
-                  typeFilter === t
-                    ? "bg-zf-primary/10 text-zf-primary border-zf-primary"
-                    : "bg-zf-card text-zf-secondary-text border-zf-border hover:text-zf-text"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {STATUS_FILTERS.map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer ${
-                statusFilter === s
-                  ? "bg-zf-primary text-white border-zf-primary"
-                  : "bg-zf-card text-zf-secondary-text border-zf-border hover:text-zf-text"
-              }`}
+          <div className="flex items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as OrderStatus | "ALL")}
+              aria-label="Filter by status"
+              className="bg-zf-card border border-zf-border rounded-lg px-3 py-2 text-xs font-medium text-zf-text focus:border-zf-primary focus:outline-none"
             >
-              {s} ({statusCounts[s] || 0})
-            </button>
-          ))}
+              {STATUS_FILTERS.map((s) => (
+                <option key={s} value={s}>
+                  {s === "ALL" ? `All statuses (${statusCounts[s] || 0})` : `${s} (${statusCounts[s] || 0})`}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as OrderType | "ALL")}
+              aria-label="Filter by type"
+              className="bg-zf-card border border-zf-border rounded-lg px-3 py-2 text-xs font-medium text-zf-text focus:border-zf-primary focus:outline-none"
+            >
+              {TYPE_FILTERS.map((t) => (
+                <option key={t} value={t}>
+                  {t === "ALL" ? "All types" : t}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {error && (

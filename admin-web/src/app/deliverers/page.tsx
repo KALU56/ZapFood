@@ -175,38 +175,27 @@ export default function DeliverersPage() {
   };
 
   return (
-    <Layout
-      title="Deliverers"
-      subtitle="Review student applications and monthly delivery performance"
-    >
+    <Layout title="Deliverers">
       {error && (
-        <p role="alert" className="mb-4 text-sm text-zf-error dark:text-zf-error">
+        <p role="alert" className="mb-4 text-sm text-zf-error">
           {error}
         </p>
       )}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex items-center gap-3">
         <label
           htmlFor="deliverer-month"
-          className="text-sm font-medium text-zf-secondary-text dark:text-zf-secondary-text"
+          className="text-sm font-medium text-zf-secondary-text"
         >
-          Performance month
+          Month
         </label>
         <input
           id="deliverer-month"
           type="month"
           value={selectedMonth}
           onChange={(event) => setSelectedMonth(event.target.value)}
-          className="min-h-11 rounded-lg border border-zf-border bg-zf-card px-3 text-sm text-zf-text dark:border-zf-border dark:bg-zf-card dark:text-zf-text"
+          className="rounded-lg border border-zf-border bg-zf-card px-3 py-1.5 text-sm text-zf-text"
         />
-        <p className="text-sm text-zf-secondary-text dark:text-zf-muted">
-          3 or more late deliveries in a month: talk to the student, then suspend if needed.
-        </p>
       </div>
-      {!ordersLoading && orders.length === 0 && (
-        <p className="mb-4 text-sm text-zf-muted dark:text-zf-secondary-text">
-          No delivered orders for the selected month yet.
-        </p>
-      )}
 
       {loading ? (
         <p className="text-sm text-zf-muted dark:text-zf-secondary-text">
